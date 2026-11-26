@@ -1,37 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-rotation_360_test.py — Vitis Optima, test du balayage 360° + retour à l'angle utile
-=================================================================================
-Idée :
-  1) On tourne la branche sur 360° (à la main pour l'instant) pendant que la caméra 1 prend des photos.
-  2) Pour chaque photo on mesure "à quel point le bourgeon / la vrille dépasse" de la tige (profil).
-  3) Le meilleur angle = celui où le bourgeon dépasse le plus, du côté voulu (haut ou bas de l'image).
-  4) On ramène la branche à : meilleur angle + OFFSET_VERIN_DEG (angle entre l'axe caméra et le vérin de coupe).
-     En mode manuel : la caméra te guide en live jusqu'au pic (STOP en vert), puis tu ajoutes l'offset à la main.
-     Avec le moteur (plus tard) : retour = nombre de pas calculé, pas besoin de guidage.
 
-Sources possibles :  --source basler (défaut) | webcam | dossier (images déjà prises, nom = angle, ex. 045.png)
-Modes de balayage :  --mode pas (Entrée à chaque pas, défaut 30°) | continu (tu tournes 1 tour régulier, Entrée pour stop)
-
-Exemples :
-  python3 rotation_360_test.py                       # Basler, pas de 30°
-  python3 rotation_360_test.py --pas 15              # pas de 15° (24 photos)
-  python3 rotation_360_test.py --mode continu        # tour continu à la main
-  python3 rotation_360_test.py --source dossier --dossier ./images_test --sans-retour
-"""
 import argparse                       # lecture des options de la ligne de commande
 import csv                            # sauvegarde des résultats en CSV
 import os                             # chemins / dossiers
 import sys                            # sortie propre
 import threading                      # thread pour détecter "Entrée" en mode continu
-import time                           # chrono (mode continu)
+import time                           # chrono
 
-import cv2                            # traitement d'image
+import cv2                            # traitement d'image (OpenCV)
 import numpy as np                    # calcul
 
 # ---------------------------------------------------------------------------------------------
-# PARAMÈTRES (à ajuster pendant les essais)
+# PARAMÈTRES
 # ---------------------------------------------------------------------------------------------
 OFFSET_VERIN_DEG = 0.0      # angle (°) entre "bourgeon vu de profil" et "bourgeon face au vérin" -> à mesurer sur la machine
 COTE_VOULU = "haut"         # le bourgeon doit dépasser vers le "haut" ou le "bas" de l'image (lève l'ambiguïté θ / θ+180°)

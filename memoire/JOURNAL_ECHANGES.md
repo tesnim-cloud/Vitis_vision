@@ -7,6 +7,8 @@ Julien a lancé le prompt de cadrage et est parti jusqu'au lendemain matin. Règ
 - T1 (fait) : prompt enregistré mot pour mot ; plan de nuit écrit ; tâche planifiée filet le 01/12 à 06:30.
 - T2-T4 (fait) : lecture de Vitis_vision et de TTK (mémoire, format .xrs, outils, contrôles) ; synthèse dans `07_METHODE_TRAVAIL.md`.
 - T5 (fait) : mémoire créée depuis le prompt.
+- T6 (fait) : mémoire relue contre les sections 5 à 7 du prompt : tout est repris ; un statut corrigé (BEBL Trappes : [C]).
+- T7 (fait) : `schema_elec/` créé ; outils TTK copiés (xrs_gen, xrs_edit, xrs_tool, xrs_chevauchements, xrs_numeros, nomenclature, controles, librairie de secours, générateur d'implantation) ; chemins TTK en dur remplacés ; `VITIS_LIB` / `VITIS_DATE` ; `tout.sh` réécrit pour `vitis_schema.py`. Non repris : `ttk_schema.py`, `d11.py`, scripts de retouche de symboles TTK (ils écrivent dans le dépôt TTK).
 
 ## 30/11/2026 : cadrage de la machine vision 1 (chat Claude)
 Cadrage fait par Julien dans un chat Claude, transmis comme prompt à Claude Code (`PROMPT_INITIAL_2026-11-30.md`). Contenu de l'armoire, arrêt d'urgence simplifié (sans réarmement, décision de Julien), départs 48 V / 24 V / 5 V, voyants, machine (2 pas-à-pas, EV bistables), organisation de la mémoire et du dépôt. Décisions : `DECISIONS.md`, 30/11.

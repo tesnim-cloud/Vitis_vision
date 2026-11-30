@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+
+# Office / WinRelais : fichiers temporaires et sauvegardes
+~$*
+*.bak
+*.tmp
+*.~*
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Images collées par WinRelais dans le dossier release (images du projet : schema/images/)
+schema/generes/release/Image_Coll*.jpg
+
+# Copies de test (images relatives, 18/11) : non versionnées
+schema/generes/test_images/

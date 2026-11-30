@@ -1,0 +1,6 @@
+# Symboles WinRelais copiés octet pour octet depuis le PC (cp1252, CRLF) : ne pas convertir
+librairie_winrelais/** -text
+# Schémas et symboles WinRelais (UTF-8 BOM / cp1252, CRLF) : jamais de conversion de fin de ligne
+*.xrs -text
+*.xsy -text
+*.sh text eol=lf

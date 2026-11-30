@@ -3,7 +3,7 @@
 Source : cadrage du 30/11/2026 (`PROMPT_INITIAL_2026-11-30.md`), sauf mention.
 
 ## Bureau d'études
-- BEBL : Bureau d'étude Bailly Levert, Trappes [D].
+- BEBL : Bureau d'étude Bailly Levert, Trappes [C, prompt].
 - Julien Thro : ingénieur électronique et électrotechnique, seul ingénieur de BEBL. Dessinateur du schéma (THRO.J au cartouche).
 
 ## Client

@@ -51,9 +51,22 @@ Source : `10_CODE_RPI_PROTOTYPES.md` (dépôt `Vitis-Optima`, lecture seule). Po
 - AU des prototypes : câblé en dur, coupe tout **RPi comprise**, non vu par le logiciel [`config.py` l. 32-33]. Machine vision : l'AU ne coupe que la puissance [D] ; la RPi reste alimentée.
 - Programme lancé par un service systemd (`vitis-optima.service`, relance sur erreur, remise en sécurité sur SIGTERM).
 
+### Code de contrôle de la machine vision (contexte, tâche N3 du 30/11)
+Détail : `11_CONTEXTE_CODE.md` § 2. Rien n'est décidé.
+- Changements par rapport à la V3 : translation motorisée (M1, prise d'origine, fins de course [?]) ; EV bistables (2 sorties par EV, position inconnue au démarrage) ; la RPi survit à l'AU et doit le savoir ; sortie caméra ; voyants du pupitre.
+- Comptage indicatif : 4 EV bistables + caméra = 9 relais ; le PCB des prototypes en a 8 (05 B12).
+
 ## Liaison PC vision
 - [D] Mini PC vision hors armoire ; option prise XD2 dans l'armoire.
 - Liaison PC ↔ RPi : [?] (pas de switch Ethernet [D]).
+- Constaté (code de Tesnim, `camera/00rotation_test/rotation.py` l. 272-281) : esquisse « PLUS TARD » d'un client TCP vers la RPi (`192.168.1.50:5000`, message `ROT <degrés>`, réponse `OK`, « protocole à définir »). Valeurs d'essai, non décidées.
+- Options simples, non tranchées (`11_CONTEXTE_CODE.md` § 3) : A câble Ethernet direct + TCP ; B USB-série vers l'UART de la RPi ; C Wi-Fi ; D fils logiques via un module d'E/S USB. RPi et PC étant hors armoire, la liaison ne passe pas par l'armoire (A à C).
 
 ## Vision (Tesnim)
-Renseigné seulement avec ce que Julien ou Tesnim fournissent. Rien à ce jour.
+Renseigné seulement avec ce que Julien ou Tesnim fournissent.
+Constaté dans le code de Tesnim (`camera/`, lecture seule, commit `73ae75c` du 26/11 ; détail `11_CONTEXTE_CODE.md` § 4) :
+- Python 3, OpenCV, `pypylon` ; PC sous Ubuntu probable.
+- Caméras Basler USB 3, jusqu'à 2 testées ensemble ; modèle réel à confirmer (exemple en commentaire : a2A1920-160ucBAS).
+- Déclenchement libre ou **logiciel** seulement ; pas de déclenchement matériel dans le code (cadrage : relais du PCB, 05 C6).
+- Rétro-éclairage mentionné ; ni alimentation ni commande prévues au cadrage (05 C8).
+- La mesure attend une branche immobile, un angle de mandrin connu, une caméra et un éclairage fixes.

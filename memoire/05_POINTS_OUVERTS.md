@@ -1,0 +1,47 @@
+# 05 · Points ouverts
+
+Questions, valeurs à vérifier, incohérences, risques. Jamais sur les folios. Un point réglé sort d'ici (historique dans `DECISIONS.md`).
+Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
+
+## A. Données manquantes (à fournir par Julien)
+| N° | Point | Bloque |
+|---|---|---|
+| A1 | Liste complète du matériel déjà acheté (marques, références exactes), dont le contacteur Schneider et le différentiel | f10, f12, nomenclature |
+| A2 | Dimensions de la plaque de montage du coffret RS PRO 775-5338 | implantation, place des DM860H |
+| A3 | Électronique du pupitre et de la RPi (PCB, MCP23017, relais, entrées) | f22, f50, f60 |
+| A4 | Logo Vitis Optima (fichier image) | f01 |
+| A5 | Nom du client à écrire sur la page de garde | f01 |
+| A6 | Modèles des alimentations 48 V, 24 V (et 5 V si dédiée) | f20, f21, f22 |
+| A7 | Électrovannes : références, tension et puissance des bobines bistables, nombre (3 ou 4) | f21, calcul 24 V |
+| A8 | Calibres des disjoncteurs (prises, alimentations) | f10, f11 |
+
+## B. Choix non tranchés
+| N° | Point | Statut |
+|---|---|---|
+| B1 | Sectionnement : la fiche de la rallonge sert-elle de sectionneur (EN 60204-1 §5.3.2, à vérifier dans le texte) ou faut-il un interrupteur-sectionneur ? | [?] Julien n'a pas tranché |
+| B2 | Type du différentiel 30 mA (AC, A…) | [?] |
+| B3 | Le contacteur coupe-t-il le 230 V en amont des alimentations 48 V / 24 V, ou le continu en aval ? Probablement en amont | [?] à confirmer |
+| B4 | Voyants H1 / H2 : « après l'AU » ou « tension dans l'armoire » ? Après le différentiel (présence tension) ou après le contacteur (puissance active) | [?] ne pas trancher seul |
+| B5 | Emplacement de l'AU : pupitre ou porte | [?] |
+| B6 | Moteurs NEMA 24 ou 34 (voir C1) | [?] |
+| B7 | DM860H dans l'armoire ou dehors : calcul de place et de dissipation dans un coffret IP66 fermé | [?] à vérifier |
+| B8 | Niveau des signaux PUL / DIR / ENA des DM860H depuis le PCB de la RPi (5 V ou 24 V) | [?] |
+| B9 | Source du 5 V de la ligne RPi (alimentation 5 V dédiée ?) | [?] |
+| B10 | Liaison PC vision ↔ RPi (pas de switch Ethernet) | [?] |
+
+## C. Incohérences connues (non tranchées)
+| N° | Incohérence |
+|---|---|
+| C1 | Moteurs : NEMA 34 dans une décision d'octobre 2026, « NEMA 24 en principe » en novembre ; la V3 tourne en NEMA 24 StepperOnline 24IP65-30. |
+| C2 | Voyants : « après l'AU » contre « tension dans l'armoire » (B4). |
+| C3 | Dépôt de l'ancien prototype `Vitis-Optima` (github.com/JulienBEBL/Vitis-Optima) ≠ `Vitis_vision` (machine vision). Ne pas les confondre. |
+| C4 | Cartouche du modèle TTK (repris tel quel, décision de Julien) : adresse société « 70 BOULEVARD BEAUMARCHAIS PARIS 75011 » ; le cadrage situe BEBL à Trappes. Le modèle n'est pas modifié ; à confirmer par Julien (30/11, nuit). |
+| C5 | Le modèle TTK contient une image collée (section `¤#Logo¤`, chemin `C:\Users\Julien\Documents\10. TTK\Schema Elec\Image_Collée_U2ZYIWOR21.jpg`) sur son folio 4. Le générateur ne reprend pas les folios du modèle : sans effet sur les schémas générés. Laissée dans le modèle Vitis (copie), à confirmer (30/11, nuit). |
+
+## D. Risques (consignés une fois, non rediscutés)
+| N° | Risque |
+|---|---|
+| D1 | **AU sans réarmement** : à la libération de l'AU, la puissance revient seule. La RPi reste alimentée : si une sortie est encore active, un moteur ou une EV peut bouger sans action de l'opérateur. EN 60204-1 et EN ISO 13850 demandent que le réarmement de l'AU ne redémarre pas la machine. Mesure possible sans changer la décision : le contact auxiliaire vers la RPi et un acquittement logiciel avant tout mouvement. **Décision de Julien : pas de réarmement matériel.** |
+| D2 | L'AU coupe l'électricité, pas l'air. Avec des EV bistables, mandrin et vérin de coupe restent dans leur dernière position à la coupure du 24 V. |
+| D3 | RPi 5 alimentée en 5 V sans négociation USB-PD : la RPi limite le courant USB à 600 mA. À vérifier selon la façon dont le PCB alimente la RPi. |
+| D4 | Dissipation des 2 DM860H dans un coffret IP66 fermé (B7). |

@@ -15,6 +15,8 @@ Historique
   -H1, -H2) selon la « Spécification v1 » de memoire/04_REGLES_DESSIN.md. Symboles standard, champ 3 vide.
   Liaisons vers les folios pas encore dessinés : dictionnaires DEPART / ARRIVEE (renvoi posé quand les deux existent)
   et PE_DEST (peigne de terre du f10) ; centrage des folios 10 et plus à la toute fin.
+- 01/12/2026 (nuit n° 2, tâche N7) : f12 (AU -S1 sur +P1 par X12.11-13 et W2, bobine -KM1, contact auxiliaire
+  -KM1 en option vers la RPi par X12.21-22 et W9). Bobine et contact = esclaves (ref=()), repère + fonction.
 """
 import os
 import re
@@ -36,6 +38,7 @@ FOLIOS = [
     ("03", "SYNOPTIQUE", "ARCHITECTURE PAR LIEU : RESEAU, ARMOIRE +A1, HORS ARMOIRE, MACHINE +M, PUPITRE +P1"),
     ("10", "ARRIVEE ET PUISSANCE", "ARRIVEE 230 V, DIFFERENTIEL -QF1, CONTACTEUR -KM1, DISJONCTEURS 48 V ET 24 V"),
     ("11", "SERVICES 230 V", "DISJONCTEUR 5 V, PRISES RPI ET PC (OPTION), COMMANDE ET VOYANTS"),
+    ("12", "ARRET D'URGENCE ET CONTACTEUR", "ARRET D'URGENCE -S1 (PUPITRE), BOBINE -KM1, CONTACT AUXILIAIRE (OPTION)"),
 ]
 F = {n: g.folio(n, t, d) for n, t, d in FOLIOS}
 
@@ -255,6 +258,56 @@ W(f, [h2["X2"], b1122["1"]], "N")
 W(f, [b1122["2"], (XH2, NV)], "N")
 depart("f12:L", f, (q7["4"].x, 14400), "L")     # arrêt d'urgence -S1 et bobine -KM1 (f12, tâche N7)
 depart("f12:N", f, (q7["2"].x, 14400), "N")
+
+# ======================================================================== 12 ARRET D'URGENCE ET CONTACTEUR
+# [D] phase (-QF7) -> -S1 AU (NF) -> bobine -KM1 -> neutre ; pas de réarmement, pas d'auto-maintien, pas de relais de
+# sécurité. Pôles de -KM1 sur le f10 ; bobine et contact auxiliaire = esclaves (même repère, référence vide).
+# Bornes du pupitre (N7, [H]) : X12.11 terre à gauche (comme X10.11), X12.12 aller phase, X12.13 retour vers A1.
+f = "12"
+AU = "BP & Commut & Voyants\\Arret urgence NC déverr tournant.xsy"
+BOBINE = "Bobines\\Bobine KM.xsy"
+CONTACT_NO = "Contacteurs\\Contact NO - Contacteur - KM.xsy"
+
+
+def esclave(xsy, rep, f, x, y, des, **kw):
+    """Élément d'un appareil déjà décrit ailleurs (maître) : repère + fonction, sans référence."""
+    kw.setdefault("rep_size", 200)
+    return g.place(xsy, rep, F[f], x, y, champs={2: des}, ref=(), shown=(2,), wrap=22,
+                   prefix=re.match(r"[A-Z]+", rep).group(0), **kw)
+
+
+XA, YT = 4000, 2800                                 # colonne de l'AU ; départ des renvois du haut
+XK, XC = XA + 5600, XA + 10400                      # colonne de la bobine ; colonne du contact auxiliaire
+b1211 = borne("X12.11", f, XA - 800, 4400, "Pupitre +P1 : terre", pe=True, fpos=(-700, -250))
+b1212 = borne("X12.12", f, XA, 4400, "Pupitre +P1 : phase vers -S1")
+b1213 = borne("X12.13", f, XA + 800, 4400, "Pupitre +P1 : retour de -S1")
+W(f, [(XA, YT), b1212["1"]], "L")
+arrivee("f12:L", f, (XA, YT), "L")
+PE_DEST.append((f, W(f, [b1211["1"], (XA - 800, YT)], "PE")))
+g.cable(F[f], 0, 0, 6400, "W2", "3G", "Arrêt d'urgence pupitre", [XA, XA + 800], ovale=True, blinde=False, vj=[XA - 800])
+# pupitre +P1 : -S1 dans l'axe de X12.12, retour par la droite vers X12.13
+s1 = pose(AU, "S1", f, XA, 8400, "Arrêt d'urgence", "1 NF", loc="P1", fpos=(1400, 400))
+W(f, [b1212["2"], s1["1"]], "L")
+W(f, [s1["2"], (XA, 10800), (XA + 800, 10800), b1213["2"]], "L")
+W(f, [b1211["2"], (XA - 800, 8400)], "PE")         # terre du pupitre (masse du boîtier) : fil en attente
+g.cadre(F[f], XA - 1200, 7600, XA + 4400, 11600, width=20, dashed=True)
+texte(f, XA - 1000, 11150, "+P1 PUPITRE", 220, 0, 1)
+# bobine -KM1 : X12.13 -> A1 ; A2 -> neutre (renvoi depuis -QF7, f11)
+km1b = esclave(BOBINE, "KM1", f, XK, 6400, "Contacteur de puissance (AU)", fpos=(1400, 400))
+W(f, [b1213["1"], (XA + 800, 3600), (XK, 3600), km1b["A1"]], "L")
+arrivee("f12:N", f, W(f, [km1b["A2"], (XK, 9600)], "N"), "N")
+# contact auxiliaire -KM1 (option) : état de la puissance vers la RPi, par X12.21 / X12.22 et le câble W9
+km1c = esclave(CONTACT_NO, "KM1", f, XC, 4400, "Option : état puissance vers RPi", fpos=(1400, 400))
+b1221 = borne("X12.21", f, XC, 7600, "Contact aux. -KM1 vers RPi (option)")
+b1222 = borne("X12.22", f, XC + 800, 7600, "Contact aux. -KM1 vers RPi (option)")
+W(f, [km1c["1"], (XC, 3600), (XC + 800, 3600), b1222["1"]], "PDC")
+W(f, [km1c["2"], b1221["1"]], "PDC")
+g.cable(F[f], 0, 0, 9600, "W9", "2 conducteurs", "Etat puissance vers RPi (option)", [XC, XC + 800], ovale=True,
+        blinde=False)
+for b in (b1221, b1222):                            # côté PCB pas encore dessiné (électronique à fournir) : fils en attente
+    W(f, [b["2"], (b["2"].x, 11200)], "PDC")
+g.cadre(F[f], XC - 800, 10400, XC + 3600, 12400, width=20, dashed=True)
+texte(f, XC - 600, 11800, "K1 RPi / PCB (hors armoire)", 220, 0, 1)
 
 # ======================================================================== liaisons entre folios, terre, centrage
 # (à garder en fin de script : les folios ajoutés plus haut remplissent ARRIVEE et PE_DEST)

@@ -5,6 +5,7 @@ Pour chaque question : lecture prise par défaut cette nuit. Réponses à report
 
 ## Thème 1 : dépôt et organisation
 Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et dans chaque dossier ; Tesnim prévenue ; push final autorisé.
+1. CLAUDE.md dans les dossiers de Tesnim (`camera/`, `machine/`, `connection/`) : à proposer à Tesnim, ou à elle de les écrire ? *Défaut : aucun (règle « ne pas modifier » ; N4, nuit n° 2).*
 
 ## Thème 2 : données à fournir (Julien les envoie le 01/12 ; la nuit n° 2 dessine sans, choix [H] simples)
 1. Liste du matériel déjà acheté, avec marques et références exactes (contacteur Schneider, différentiel, disjoncteurs, alimentations, voyants, AU, borniers, électrovannes).

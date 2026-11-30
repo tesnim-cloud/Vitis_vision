@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N4, CLAUDE.md par dossier (Claude Code, Julien absent)
+Demande de Julien (soir du 30/11) : un CLAUDE.md dans chaque dossier. Écrits, courts (rôle, fichiers clés, règles, renvoi vers `memoire/`) : `memoire/`, `schema_elec/`, `outils/`, `outils/controles/`, `schema/`, `implantation/`, `librairie_winrelais/`. Aucun dans les dossiers de Tesnim (question 1, thème 1). CLAUDE.md racine mis à jour : objet du dépôt (machine vision 1, puis peut-être tri), liens vers 09-11, dépôt des prototypes en lecture seule. Vérifié : les contrôles ne lisent que `*.xsy` / `*.xrs`, les CLAUDE.md ne les gênent pas. Une décision [H].
+
 ## 30/11/2026, nuit n° 2 : tâche N3, contexte du code à venir (Claude Code, Julien absent)
 Lecture seule de `camera/` (Tesnim) et des sorties de N1 / N2. Créé `11_CONTEXTE_CODE.md` : contrôle RPi (apports des prototypes, changements pour la machine vision), liaison RPi ↔ PC (esquisse TCP de Tesnim, 4 options simples non tranchées), vision (Basler USB 3, `pypylon`, déclenchement logiciel seulement, rétro-éclairage, entrées attendues). Complété 03 (RPi, liaison PC, Vision) et 05 (points de N1 / N2 reportés ; incohérences C6 déclenchement caméra, C7 nombre de caméras, C8 éclairage). 4 questions (thème 6). Aucune décision.
 

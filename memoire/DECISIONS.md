@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N4
+- [H] CLAUDE.md seulement dans `memoire/` et les dossiers de Julien ; aucun dans `camera/`, `machine/`, `connection/` (dossiers de Tesnim). Question 1, thème 1.
+
 ## 30/11/2026 soir : retours de Julien (`CONSIGNES_JULIEN_2026-11-30_soir.md`)
 - [D] `schema_elec/` validé ; un `CLAUDE.md` dans chaque dossier ; Tesnim prévenue.
 - [D] Cartouche : adresse de l'entreprise à Paris (boîte postale), lieu d'exécution à Trappes ; on les sépare. Le modèle n'est pas modifié.

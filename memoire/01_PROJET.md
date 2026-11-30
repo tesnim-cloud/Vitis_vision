@@ -3,7 +3,7 @@
 Source : cadrage du 30/11/2026 (`PROMPT_INITIAL_2026-11-30.md`), sauf mention.
 
 ## Bureau d'études
-- BEBL : Bureau d'étude Bailly Levert, Trappes [C, prompt].
+- BEBL : Bureau d'étude Bailly Levert. Adresse de l'entreprise (cartouche) : 70 boulevard Beaumarchais, Paris 75011 (boîte postale). Lieu d'exécution (où l'on travaille) : Trappes [D 30/11 soir]. Les deux sont distincts.
 - Julien Thro : ingénieur électronique et électrotechnique, seul ingénieur de BEBL. Dessinateur du schéma (THRO.J au cartouche).
 
 ## Client
@@ -13,7 +13,8 @@ Source : cadrage du 30/11/2026 (`PROMPT_INITIAL_2026-11-30.md`), sauf mention.
 | Machine | Statut | Remarque |
 |---|---|---|
 | V1, V2, V3 | historiques (prototypes) | La V2 utilisait une MeanWell NDR-240-48 [C, prompt]. La V3 tourne en NEMA 24 StepperOnline 24IP65-30 [C, prompt]. Dépôt de l'ancien prototype : `Vitis-Optima` (github.com/JulienBEBL/Vitis-Optima). |
-| Machine vision 1 | en cours (ce schéma) | Échéance ferme : **10/01/2027** [D]. |
+| Machine vision 1 | en cours (ce schéma) | Échéance ferme : **10/01/2027** [D]. Plus des protos : « ça commence à être des machines » (Julien, 30/11 soir). |
+| Machine de tri | éventuelle, plus tard [D 30/11 soir] | Le dépôt `Vitis_vision` pourra la servir aussi. |
 | Machines vision 2 et 3 | hors sujet pour l'instant [D] | |
 
 Ne pas confondre `Vitis-Optima` (ancien prototype) et `Vitis_vision` (machine vision, ce dépôt).

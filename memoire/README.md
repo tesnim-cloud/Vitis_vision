@@ -19,7 +19,8 @@ Créée le 30/11/2026 (nuit, Claude Code, sans Julien) à partir de `PROMPT_INIT
 | [QUESTIONS_POUR_JULIEN.md](QUESTIONS_POUR_JULIEN.md) | Questions en attente de réponse, par thème |
 | [revues/](revues/) | Retours de Julien par version (`AAAA-MM-JJ_retours_julien_vNN.md`) |
 | `PROMPT_INITIAL_2026-11-30.md` | Cadrage du 30/11/2026, mot pour mot (référence, ne pas modifier) |
-| `PLAN_NUIT_2026-11-30.md`, `RAPPORT_NUIT_2026-11-30.md` | Travail de la nuit du 30/11 |
+| `PLAN_NUIT_2026-11-30.md`, `RAPPORT_NUIT_2026-11-30.md` | Nuit n° 1 du 30/11 (faite) |
+| `CONSIGNES_JULIEN_2026-11-30_soir.md`, `SUIVI_NUIT_2026-11-30.md` | Nuit n° 2 : retours de Julien et suivi des 12 tâches |
 
 ## Statuts
 - **[D]** décision de Julien

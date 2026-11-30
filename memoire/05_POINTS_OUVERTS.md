@@ -35,7 +35,6 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | C1 | Moteurs : NEMA 34 dans une décision d'octobre 2026, « NEMA 24 en principe » en novembre ; la V3 tourne en NEMA 24 StepperOnline 24IP65-30. |
 | C2 | Voyants : « après l'AU » contre « tension dans l'armoire » (B4). |
 | C3 | Dépôt de l'ancien prototype `Vitis-Optima` (github.com/JulienBEBL/Vitis-Optima) ≠ `Vitis_vision` (machine vision). Ne pas les confondre. |
-| C4 | Cartouche du modèle TTK (repris tel quel, décision de Julien) : adresse société « 70 BOULEVARD BEAUMARCHAIS PARIS 75011 » ; le cadrage situe BEBL à Trappes. Le modèle n'est pas modifié ; à confirmer par Julien (30/11, nuit). |
 | C5 | Le modèle TTK contient une image collée (section `¤#Logo¤`, chemin `C:\Users\Julien\Documents\10. TTK\Schema Elec\Image_Collée_U2ZYIWOR21.jpg`) sur son folio 4. Le générateur ne reprend pas les folios du modèle : sans effet sur les schémas générés. Laissée dans le modèle Vitis (copie), à confirmer (30/11, nuit). |
 
 ## D. Risques (consignés une fois, non rediscutés)

@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 30/11/2026 soir : retours de Julien (`CONSIGNES_JULIEN_2026-11-30_soir.md`)
+- [D] `schema_elec/` validé ; un `CLAUDE.md` dans chaque dossier ; Tesnim prévenue.
+- [D] Cartouche : adresse de l'entreprise à Paris (boîte postale), lieu d'exécution à Trappes ; on les sépare. Le modèle n'est pas modifié.
+- [D] Ajouter à la mémoire le contexte des prototypes (dépôt `Vitis-Optima`) : client, attendus, code RPi ; contexte pour le code RPi, la liaison RPi ↔ PC vision et la vision de Tesnim.
+- [D] Le dépôt `Vitis_vision` sert la machine vision, peut-être une machine de tri plus tard.
+- [D] Dessiner sans les références (envoyées le 01/12) : simple et propre. L'assistant fait seul ses contrôles, en comparant à TTK.
+- [D] Nuit n° 2 : 12 tâches planifiées, une par heure, Opus 5.5 effort Medium, fichier de suivi commun, aucune tâche ne bloque les autres ; commits petit à petit ; push final autorisé.
+
 ## 30/11/2026 (nuit) : travail autonome de l'assistant, sans Julien
 - [H] Dossier du schéma nommé `schema_elec/` (« schema elec » de Julien). Question 1.1.
 - [H] Exécution de la nuit dans la session courante, tâches enchaînées ; une tâche planifiée unique le 01/12 à 06:30 sert de filet (reprend le plan si une tâche est restée en route).

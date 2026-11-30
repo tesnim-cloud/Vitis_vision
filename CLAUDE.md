@@ -2,20 +2,27 @@
 
 Lu automatiquement au démarrage d'une session Claude Code dans ce dépôt.
 
+## Objet du dépôt
+Machine **vision 1** de Vitis Optima (bois de vigne) : vision (Tesnim), contrôle RPi, schéma électrique (Julien, BEBL). Plus tard, peut-être une machine de **tri** sur la même base.
+Avant : prototypes V1-V3 sans vision (dépôt `Vitis-Optima`, lecture seule) ; voir `memoire/09` à `11`.
+
 ## Partage du dépôt
 | Partie | Responsable | Dossiers |
 |---|---|---|
-| Vision | Tesnim (propriétaire du dépôt) | `camera/`, `machine/`, `connection/`, `test.txt` : **ne pas modifier, ne pas committer** |
+| Vision | Tesnim (propriétaire du dépôt) | `camera/`, `machine/`, `connection/`, `test.txt` : **ne pas modifier, ne pas committer** (pas de CLAUDE.md non plus) |
 | Schéma électrique et RPi | Julien (BEBL, contributeur) | `schema_elec/` |
 | Mémoire du projet entier | partagée | `memoire/` |
 
+Chaque dossier de Julien et `memoire/` a son `CLAUDE.md` court (rôle, fichiers clés, règles).
+
 ## Avant de répondre
 1. Lire `memoire/` : `README.md`, puis `07_METHODE_TRAVAIL.md`, puis 01 à 08, `05_POINTS_OUVERTS.md` et `QUESTIONS_POUR_JULIEN.md`.
-2. Consigner chaque échange, même une simple question : fichier du thème, `memoire/DECISIONS.md`, `memoire/JOURNAL_ECHANGES.md`.
+2. Selon le sujet : `09_HISTORIQUE_PROTOTYPES.md` (client, principe, V1-V3), `10_CODE_RPI_PROTOTYPES.md` (brochage, drivers, timings), `11_CONTEXTE_CODE.md` (contrôle RPi, liaison RPi ↔ PC vision, entrées de la vision).
+3. Consigner chaque échange, même une simple question : fichier du thème, `memoire/DECISIONS.md`, `memoire/JOURNAL_ECHANGES.md`.
 
 ## Règles
 - Schéma **généré** par `schema_elec/outils/vitis_schema.py` ; jamais de .xrs modifié à la main ; ne jamais toucher `schema_elec/schema/modele/SCHEMA_ELEC_VITIS.xrs`.
 - Contrôle par calcul : `sh schema_elec/outils/controles/tout.sh <essai.xrs> JJ/MM/AAAA`, tout à 0. Pas d'aperçu image. Pas de note encadrée sur les folios.
 - Aucune valeur inventée (« à vérifier »). Français, phrases courtes, au plus 3-4 questions numérotées.
-- Dépôt TTK (`C:\Users\Julien\Documents\10. TTK\TTK-SCHEMA-ELEC`) : référence en **lecture seule**.
+- Dépôts en **lecture seule** : TTK (`C:\Users\Julien\Documents\10. TTK\TTK-SCHEMA-ELEC`, référence de méthode) et prototypes (`C:\Users\Julien\Documents\9. Vitis Optima\Code\Vitis-Optima`).
 - Git : commits en anglais sans préfixe ; `git pull --rebase` avant de travailler ; **jamais de push sans l'accord de Julien** ; jamais de `--force`.

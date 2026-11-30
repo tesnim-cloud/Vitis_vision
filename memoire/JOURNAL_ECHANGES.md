@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N5, choix par défaut et spécification v1 (Claude Code, Julien absent)
+Consigne de Julien (soir du 30/11) : dessiner sans les références, simple et propre. Un choix [H] par point B1-B10 de 05, motivé en une ligne (DECISIONS) ; B14 ajouté (0 V flottants). Lu par calcul TTK v46 (f10, f12, f13, f20, f21) et les broches des symboles standard. Écrit la « Spécification v1 » de f10, f11, f12, f20, f21, f22 en fin de `04_REGLES_DESSIN.md` (symboles, bornes, câbles W1-W9, renvois). Ajouts : QF7 « commande et voyants » (02), défauts du thème 3 des questions. Aucune valeur inventée : références, calibres et sections laissés vides.
+
 ## 30/11/2026, nuit n° 2 : tâche N4, CLAUDE.md par dossier (Claude Code, Julien absent)
 Demande de Julien (soir du 30/11) : un CLAUDE.md dans chaque dossier. Écrits, courts (rôle, fichiers clés, règles, renvoi vers `memoire/`) : `memoire/`, `schema_elec/`, `outils/`, `outils/controles/`, `schema/`, `implantation/`, `librairie_winrelais/`. Aucun dans les dossiers de Tesnim (question 1, thème 1). CLAUDE.md racine mis à jour : objet du dépôt (machine vision 1, puis peut-être tri), liens vers 09-11, dépôt des prototypes en lecture seule. Vérifié : les contrôles ne lisent que `*.xsy` / `*.xrs`, les CLAUDE.md ne les gênent pas. Une décision [H].
 

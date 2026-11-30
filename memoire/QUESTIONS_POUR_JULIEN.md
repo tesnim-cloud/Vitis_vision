@@ -14,10 +14,10 @@ Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et da
 4. Électronique du pupitre et de la RPi (PCB, MCP23017, relais, entrées, niveau des signaux vers les DM860H).
 
 ## Thème 3 : choix électriques non tranchés
-1. Voyants H1 / H2 : présence tension (après le différentiel) ou puissance active (après le contacteur) ? *Défaut : non dessinés en v0.*
-2. Contacteur : coupe le 230 V en amont des alimentations 48 V / 24 V (probable) ou le continu en aval ? *Défaut : non dessiné en v0.*
-3. Sectionnement : fiche de la rallonge ou interrupteur-sectionneur ? *Défaut : rien dessiné entre les bornes d'arrivée et le différentiel.*
-4. AU : sur le pupitre ou sur la porte ? *Défaut : non dessiné en v0.*
+1. Voyants H1 / H2 : présence tension (après le différentiel) ou puissance active (après le contacteur) ? *Défaut v1 (N5) : présence tension, après un disjoncteur QF7 « commande et voyants ».*
+2. Contacteur : coupe le 230 V en amont des alimentations 48 V / 24 V (probable) ou le continu en aval ? *Défaut v1 (N5) : amont, 2 pôles L + N entre QF1 et QF2 / QF3.*
+3. Sectionnement : fiche de la rallonge ou interrupteur-sectionneur ? *Défaut v1 (N5) : la fiche sectionne, pas de QS1.*
+4. AU : sur le pupitre ou sur la porte ? *Défaut v1 (N5) : pupitre +P1.* Autres choix par défaut (différentiel type A, NEMA 24, DM860H dedans, signaux 5 V, alimentation 5 V dédiée, Ethernet direct, 0 V flottants) : `DECISIONS.md` (N5), à valider en bloc ?
 
 ## Thème 4 : schéma
 1. Plan des folios proposé dans `04_REGLES_DESSIN.md` [H] : validé tel quel ? Je garde les numéros internes = numéros affichés (pas de table `NUMFOL` comme sur TTK).

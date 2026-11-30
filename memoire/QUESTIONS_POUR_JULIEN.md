@@ -25,3 +25,4 @@ Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et da
 ## Thème 5 : contexte des prototypes (nuit n° 2, N1 ; détail : `09_HISTORIQUE_PROTOTYPES.md`)
 1. La machine sert-elle au greffage de la vigne (poste fille = greffon, poste mère = porte-greffe) ? Le mot n'est pas écrit dans `Vitis-Optima`. *Défaut : lecture [H] notée dans 09, rien de plus.*
 2. Les prototypes V2 / V3 avaient des EV à 1 bobine (relais à 0 = mandrin ouvert, état sûr). La machine vision passe aux bistables : voulu, sachant qu'à l'AU l'organe reste en place ? *Défaut : bistables, comme décidé le 30/11.*
+3. (N2) Le PCB Clean and Protech des prototypes a 8 relais (6 sur MCP 0x24 + 2 en GPIO 16 / 20). 4 EV bistables prennent 8 relais, la caméra 1 un de plus. Même PCB sur la machine vision, ou un autre ? *Défaut : rien supposé ; voir `10_CODE_RPI_PROTOTYPES.md`.*

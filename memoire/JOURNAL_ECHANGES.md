@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N2, code RPi des prototypes (Claude Code, Julien absent)
+Lecture seule du code de `Vitis-Optima` (`indus_V3/config.py` en entier, `main.py`, `vitis-optima.service`, `libs/*`, en-tête des tests ; `indus/config.py`, `indus/mcp23017.py`). Créé `10_CODE_RPI_PROTOTYPES.md` (brochage des 3 MCP23017, GPIO, drivers, timings, défauts, journal, service, cas bistable de la V1) ; complété `02_MATERIEL.md` et `03_ARCHITECTURE.md` (sections « constaté sur les prototypes », source fichier + ligne). Constats : tensions des relais, EV et entrées drivers absentes du code ; 8 drivers excités à la mise sous tension avant le programme ; commentaire de `config.py` l. 261 en retard sur le code (moteurs excités en défaut). 1 question ajoutée (thème 5). Aucune décision.
+
 ## 30/11/2026, 17:50 : retours de Julien sur la nuit n° 1, avant de partir
 Message dicté, résumé dans `CONSIGNES_JULIEN_2026-11-30_soir.md`. Nouvelle tâche (contexte des prototypes `Vitis-Optima`), cartouche Paris / Trappes expliqué, `schema_elec/` validé, CLAUDE.md partout, dessiner sans les références, 12 tâches horaires, push final autorisé. Réponse : plan de la nuit n° 2 dans `SUIVI_NUIT_2026-11-30.md`, 12 tâches planifiées de 18:30 à 05:30, ancienne tâche filet supprimée.
 

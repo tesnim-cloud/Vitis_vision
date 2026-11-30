@@ -92,14 +92,14 @@ Base : folios 10, 12, 13, 20, 21 de TTK v46 lus par calcul (`folio.py`, 30/11) ;
 ### Symboles retenus
 | Repère | Symbole | Broches |
 |---|---|---|
-| QF1 | `Disjoncteurs\Disj Différentiel PN.xsy` | 1→2, 3→4 (lire le .xsy pour savoir laquelle porte le N) |
-| QF2 à QF7 | `Disjoncteurs\Disjoncteur PN.xsy` | 1→2, 3→4 (idem) |
-| KM1 pôles | `Contacteurs\Contacteur bipolaire.xsy` | 1/L1→2/T1 (L), 3/L2→4/T2 (N) |
+| QF1 | `Disjoncteurs\Disj Différentiel PN.xsy` | 1→2 = N, 3→4 = L (déclencheur sur 3-4, lu au .xsy par N6) |
+| QF2 à QF7 | `Disjoncteurs\Disjoncteur PN.xsy` | 1→2 = N, 3→4 = L (idem) |
+| KM1 pôles | `Contacteurs\Contacteur bipolaire.xsy` | dessiné (N6) : 1/L1→2/T1 (N), 3/L2→4/T2 (L), N à gauche partout |
 | KM1 bobine | `Bobines\Bobine KM.xsy` | A1, A2 |
 | KM1 contact aux. | `Contacteurs\Contact NO - Contacteur - KM.xsy` | 1, 2 |
 | S1 | `BP & Commut & Voyants\Arret urgence NC déverr tournant.xsy` | 1, 2 |
 | H1, H2 | `Signalisation et voyants\Voyant.xsy` (comme TTK H2) | X1, X2 |
-| XD1, XD2 | `Prises de courant\Prise de courant MONO armoire.xsy` | 1, 2, 3 (lire le .xsy : PE) |
+| XD1, XD2 | `Prises de courant\Prise de courant MONO armoire.xsy` | 1 = N, 2 = L, 3 = PE (en bas) |
 | G1, G2, G3 | `Alimentations\Alim 230ac_24dc.xsy` | L, N, GND (PE), 2 × 24V, 2 × 0V ; noms de broches **masqués** sur G1 (48 V) et G3 (5 V) |
 | U1, U2 | `CUSTOM\Jkongmotor_JKDM860H_driver_pas-a-pas.xsy` | +V, -V, PUL±, DIR±, ENA±, A±, B± |
 | M1, M2 | `CUSTOM\Moteur_pas-a-pas_bipolaire_generique.xsy` **à créer par N8** : copie de `StepperOnline_34IP65-85_moteur_pas-a-pas.xsy`, champs 3 et 4 vides, nom de fichier changé ; librairie du PC **et** `schema_elec/librairie_winrelais/` (cp1252, CRLF) | A+, A-, B+, B- |

@@ -8,6 +8,7 @@
   - Contrôles (`tout.sh`) : 0 problème, 0 erreur au verifier (1 info : pas de numéros de fil), 0 chevauchement, cadres 0, textes 0, bornes 0, symboles CUSTOM 0.
 
 ## Travail en cours
+- Nuit n° 2, N6 (30/11, 23:30) : f10 et f11 dessinés dans `vitis_schema.py` (pas de nouvelle version générée). Essai : 5 folios, 17 symboles, 65 fils, 4 renvois ; `tout.sh` à 0 (0 problème, 0 erreur au verifier, 0 chevauchement, cadres 0, textes 0, bornes 0, CUSTOM 0). 11 « fils en attente » au verifier : arrivée (3, normal) et départs vers f12, f20, f21, f22 (8, renvois posés par N7 à N9 via `ARRIVEE`).
 - Attente des réponses de Julien : `QUESTIONS_POUR_JULIEN.md`.
 - Ensuite (section 10 du prompt) : validation du plan des folios (`04_REGLES_DESSIN.md`), puis v1 quand Julien la demande.
 - À faire avant la v1 : créer les symboles manquants (02), remplir `schema_elec/implantation/generateur/saisie.json`, adapter le générateur d'implantation.

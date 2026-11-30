@@ -63,7 +63,7 @@ Lu : `CLAUDE.md`, `README.md`, `memoire/README.md`, `10_REPRISE_AUTRE_MODELE.md`
 | Outil | Rôle | Adaptation Vitis |
 |---|---|---|
 | `xrs_gen.py` | Classe `Gen` : pose de symboles (`place`), fils (`wire`, `link`), renvois, textes, cadres, tableaux, câbles ; écriture du .xrs à partir de l'en-tête et du folio 1 du modèle ; `check()` (équipotentielles voulues = relues, géométrie, verifier) | `VITIS_LIB`, `VITIS_DATE` (repli sur `TTK_*`) |
-| `xrs_edit.py` | `XrsDoc` : lecture / écriture sûre (encodage, CRLF), `shift_block` | aucune |
+| `xrs_edit.py` | `XrsDoc` : lecture / écriture sûre (encodage, CRLF), `shift_block` | `shift_block` accepte la section `¤#Contacts¤` des contacteurs standard (N6, 30/11) |
 | `xrs_tool.py` | `parse`, `build_nets`, `verifier`, `nomenclature`, `resume` | aucune |
 | `xrs_chevauchements.py` | Chevauchements (numéros, textes, renvois, câbles, corps de symboles) | accepte un schéma sans section `¤#Numero¤` (30/11) |
 | `xrs_numeros.py` | Contrôle des numéros de fil (un numéro = un potentiel) | aucune |

@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N6, dessin de f10 et f11 (Claude Code, Julien absent)
+Dessin de f10 (arrivée W1 3G, X10.11-13, QF1 différentiel 30 mA, pôles KM1, QF2 48 V, QF3 24 V, peigne de terre) et f11 (QF4 5 V, QF5 / XD1 et QF6 / XD2 en option, QF7, H1, H2 par X11.21 / X11.22) dans `vitis_schema.py`, selon la spécification v1 de N5. Symboles standard, référence vide. Départs vers f12, f20, f21, f22 en attente (dictionnaires `DEPART` / `ARRIVEE`, `PE_DEST`) pour N7 à N9. Correction d'outil : section `¤#Contacts¤` acceptée. Contrôles à 0 (11 fils en attente signalés par le verifier, attendus). Choix dans DECISIONS (N6).
+
 ## 30/11/2026, nuit n° 2 : tâche N5, choix par défaut et spécification v1 (Claude Code, Julien absent)
 Consigne de Julien (soir du 30/11) : dessiner sans les références, simple et propre. Un choix [H] par point B1-B10 de 05, motivé en une ligne (DECISIONS) ; B14 ajouté (0 V flottants). Lu par calcul TTK v46 (f10, f12, f13, f20, f21) et les broches des symboles standard. Écrit la « Spécification v1 » de f10, f11, f12, f20, f21, f22 en fin de `04_REGLES_DESSIN.md` (symboles, bornes, câbles W1-W9, renvois). Ajouts : QF7 « commande et voyants » (02), défauts du thème 3 des questions. Aucune valeur inventée : références, calibres et sections laissés vides.
 

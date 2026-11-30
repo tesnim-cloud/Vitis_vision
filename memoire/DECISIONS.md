@@ -2,6 +2,17 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N6, dessin de f10 et f11
+Tous [H], réversibles. Détail : `vitis_schema.py` (sections 10, 11 et « liaisons entre folios »).
+- [H] Pôles de KM1 : N sur 1/L1 - 2/T1, L sur 3/L2 - 4/T2 (la spécification v1 disait l'inverse). Motif : N à gauche partout (QF1 à QF7 : le pôle sans déclencheur 1-2 est à gauche dans le symbole), pas de croisement.
+- [H] Disjoncteurs `Disjoncteur PN` / `Disj Différentiel PN` : 1-2 = N, 3-4 = L. Motif : lu dans le dessin du .xsy (déclencheur sur le pôle 3-4).
+- [H] Prises XD1, XD2 : N sur 1, L sur 2, PE sur 3 (en bas du symbole).
+- [H] Arrivée : bornes dans l'ordre N (X10.12), L (X10.13), PE (X10.11) de gauche à droite ; le peigne de terre part à droite sans croiser L et N.
+- [H] KM1 champ 4 « 2P - bobine 230 V CA (f12) » : la bobine est sur la phase de QF7 (cadrage : phase, AU, bobine, neutre).
+- [H] Voyants H1, H2 et prises : champ 4 « 230 V CA » / « 2P+T » (sûr d'après le circuit) ; disjoncteurs QF2 à QF7 « 1P+N ».
+- [H] Liaisons vers les folios pas encore dessinés (f12, f20, f21, f22) : fil d'attente + dictionnaires `DEPART` / `ARRIVEE` (renvoi posé à la fin quand les deux bouts existent) et `PE_DEST` (un départ PE par appareil sur le peigne du f10, comme TTK). Centrage des folios 10 et plus à la toute fin du script ; f11 centré horizontalement seulement (barres L / N en haut).
+- [H] Outil : `xrs_edit.shift_block` accepte la section `¤#Contacts¤` (liste des contacts du contacteur standard, sans coordonnée).
+
 ## 30/11/2026, nuit n° 2 : tâche N5, choix par défaut pour dessiner sans les références
 Tous [H], réversibles, à confirmer par Julien le 01/12. Détail : `04_REGLES_DESSIN.md`, « Spécification v1 ».
 - [H] B1 : la fiche de la rallonge sert de sectionneur, pas de QS1. Motif : le moins d'appareils ; ajout de QS1 entre X10 et QF1 si Julien le veut (EN 60204-1 § 5.3.2, texte à vérifier).

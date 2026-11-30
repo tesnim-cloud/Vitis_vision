@@ -13,6 +13,7 @@ Julien a lancé le prompt de cadrage et est parti jusqu'au lendemain matin. Règ
 - T9 (fait) : inventaire des symboles dans `02_MATERIEL.md` ; DM860H et borne de terre copiés dans `schema_elec/librairie_winrelais/` ; aucun symbole créé (références inconnues).
 - T10 (fait) : plan des folios proposé [H] dans `04_REGLES_DESSIN.md` (base du prompt, section 10.4).
 - T11 (fait) : `vitis_schema.py` minimal ; brouillon v0 (garde, sommaire, synoptique) dans `schema_elec/schema/generes/brouillon/` ; `tout.sh` à 0 partout. Corrections d'outils : `xrs_chevauchements.py` accepte un schéma sans numéros de fil ; `saisie.json` de TTK renommée `saisie_TTK_exemple.json`, `saisie.json` Vitis vide créée (sinon le contrôle des bornes listait les bornes de TTK). `CLAUDE.md` racine et `schema_elec/README.md` écrits.
+- T12 (fait) : contrôle croisé (TTK intact, fichiers de Tesnim intacts, librairie du PC non modifiée, plan à jour) ; rapport du matin `RAPPORT_NUIT_2026-11-30.md`.
 
 ## 30/11/2026 : cadrage de la machine vision 1 (chat Claude)
 Cadrage fait par Julien dans un chat Claude, transmis comme prompt à Claude Code (`PROMPT_INITIAL_2026-11-30.md`). Contenu de l'armoire, arrêt d'urgence simplifié (sans réarmement, décision de Julien), départs 48 V / 24 V / 5 V, voyants, machine (2 pas-à-pas, EV bistables), organisation de la mémoire et du dépôt. Décisions : `DECISIONS.md`, 30/11.

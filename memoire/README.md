@@ -35,4 +35,4 @@ Créée le 30/11/2026 (nuit, Claude Code, sans Julien) à partir de `PROMPT_INIT
 - Aucune valeur inventée : source citée, ou « à vérifier ».
 - Partie vision : seulement ce que Julien ou Tesnim fournissent (sections « Vision (Tesnim) » de 01 et 03).
 
-Dernière mise à jour : 30/11/2026 (création, nuit).
+Dernière mise à jour : 30/11/2026 (création, nuit ; brouillon v0 ; rapport `RAPPORT_NUIT_2026-11-30.md`).

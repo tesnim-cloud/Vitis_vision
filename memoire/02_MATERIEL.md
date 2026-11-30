@@ -40,6 +40,18 @@ Repères : proposés par l'assistant le 30/11 [H], sur la règle TTK (lettres de
 
 Pas de switch Ethernet, pas de colonne lumineuse [D].
 
+## Constaté sur les prototypes V3 (code, 30/11 nuit, tâche N2)
+Source : dépôt `Vitis-Optima` (lecture seule, commit `0abe89e`). Détail : `10_CODE_RPI_PROTOTYPES.md`. **Rien de ceci n'est décidé pour la machine vision.**
+| Appareil | Constaté | Source |
+|---|---|---|
+| PCB RPi | « indus V1 » Clean and Protech : 3 MCP23017 (0x24 relais + boutons, 0x25 DIR / ENA des 8 drivers, 0x26 entrées), 6 relais (0x24 A2..A7) + 2 relais en GPIO 16 / 20, buzzer passif 5 V (GPIO 26) | `indus_V3/config.py` l. 35-36, 105-107, 136-141, 151-152 |
+| Drivers JK-DM860H | PUL en GPIO direct (17, 27), DIR / ENA par MCP 0x25 ; ENA 0 = excité ; pas de sortie d'alarme ; DIP `11011101` (4,28 A RMS, 6400 pas / tr) | `config.py` l. 134-135, 245-254, 527-542 |
+| Moteurs V3 | StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A / phase, IP65 | `config.py` l. 526 |
+| EV V2 / V3 | 1 bobine, 1 relais chacune ; relais à 0 = état sûr | `config.py` l. 147-149 |
+| EV V1 | 1 distributeur 5/2 **bistable** à 2 bobines (2 relais), bobine maintenue, jamais les deux ensemble | `indus/config.py` l. 35-43 |
+| Boutons, fins de course | contacts NO vers la masse, pull-up interne du MCP ; fins de course à galet | `config.py` l. 190-192, 215-219 |
+| Tensions des relais, bobines d'EV, entrées des drivers | **absentes du code** : à vérifier | — |
+
 ## Symboles WinRelais (inventaire du 30/11, nuit)
 Règle : un symbole CUSTOM n'est réutilisé que si la référence correspond **exactement** au matériel acheté. Librairie lue : `C:\Users\Public\Documents\Elec-CAO\sym_electrotech`.
 

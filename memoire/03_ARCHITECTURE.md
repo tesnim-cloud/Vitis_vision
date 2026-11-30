@@ -42,6 +42,15 @@ Rallonge 230 V (W1) -> X10 -> [sectionnement QS1 ?] -> QF1 différentiel 30 mA
 - [D] E/S : PCB indus avec MCP23017, sorties relais 5 V ; caméra 1 déclenchée par un relais. À revoir avec Julien.
 - Électronique du pupitre et de la RPi : à préciser par Julien, ne pas l'inventer.
 
+### Constaté sur les prototypes (code V1 / V3, tâche N2 du 30/11)
+Source : `10_CODE_RPI_PROTOTYPES.md` (dépôt `Vitis-Optima`, lecture seule). Pour mémoire, non décidé pour la machine vision.
+- RPi 5, Python 3, I2C bus 1 à 400 kHz, 3 MCP23017 (0x24, 0x25, 0x26) ; boucle à 1 kHz [`indus_V3/config.py` l. 79-107, 471].
+- Commande des drivers : PUL en GPIO direct (front descendant, impulsion 50 µs), DIR / ENA par MCP ; moteurs excités en permanence après l'initialisation [`config.py` l. 245-285].
+- Mise sous tension : les 8 drivers sont excités tant que le programme n'a pas écrit ENA = 1 (pull-down sur les sorties du MCP) [`config.py` l. 255-257].
+- EV : relais à 0 = état sûr (monostables V2 / V3). Bistable (V1) : 2 relais, jamais ensemble, RESET exigé au démarrage car la position est inconnue [`indus/config.py` l. 35-43, 87-92].
+- AU des prototypes : câblé en dur, coupe tout **RPi comprise**, non vu par le logiciel [`config.py` l. 32-33]. Machine vision : l'AU ne coupe que la puissance [D] ; la RPi reste alimentée.
+- Programme lancé par un service systemd (`vitis-optima.service`, relance sur erreur, remise en sécurité sur SIGTERM).
+
 ## Liaison PC vision
 - [D] Mini PC vision hors armoire ; option prise XD2 dans l'armoire.
 - Liaison PC ↔ RPi : [?] (pas de switch Ethernet [D]).

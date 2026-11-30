@@ -13,7 +13,8 @@ box = {k: [] for k in num}
 zone = {k: [] for k in num}     # v38 : ellipses / repères de câble, bords des cadres pointillés (pas de texte dessus)
 W = largeur                     # chasse Arial (02/11), plus juste que 0,55 par caractère
 # numéros de fil
-i = L.index("\u00a4#Numero\u00a4") + 1
+# Vitis (30/11) : section absente tant que le schéma n'est pas numéroté (on saute sur le ¤#FIN¤ final)
+i = L.index("\u00a4#Numero\u00a4") + 1 if "\u00a4#Numero\u00a4" in L else L.index("\u00a4#FIN\u00a4", len(L) - 3)
 while not L[i].startswith("\u00a4#"):
     f = L[i].split(SEP)
     if len(f) > 7:

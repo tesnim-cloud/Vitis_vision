@@ -8,6 +8,10 @@ Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant,
 - [H] Numéros de folio internes = numéros affichés dans `vitis_schema.py` (pas de table `NUMFOL`).
 - [H] Repères proposés (02_MATERIEL) ; alimentations en G1 à G3.
 - [H] Brouillon v0 rangé dans `schema_elec/schema/generes/brouillon/`, pas dans `release/` : aucune version demandée par Julien.
+- [H] Brouillon v0 limité à garde, sommaire, synoptique : aucun folio électrique n'a son matériel entièrement connu (même U1 / U2, sûrs, dépendent de G1, des moteurs et du PCB).
+- [H] `saisie.json` Vitis vide ; celle de TTK gardée comme exemple (`saisie_TTK_exemple.json`).
+- [H] Garde : pas de ligne « Client » tant que le client n'est pas connu ; cadre du logo Vitis vide ; logo BEBL repris de TTK.
+- [H] `CLAUDE.md` racine créé et commité en local (à relire par Julien avant push).
 - [H] Modèle Vitis : copie du modèle TTK, seul le titre du folio de garde change ; logo vide ; adresse société inchangée (C4 de 05).
 
 ## 30/11/2026 : cadrage de la machine vision 1 (chat Claude)

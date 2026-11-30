@@ -65,9 +65,9 @@ Lu : `CLAUDE.md`, `README.md`, `memoire/README.md`, `10_REPRISE_AUTRE_MODELE.md`
 | `xrs_gen.py` | Classe `Gen` : pose de symboles (`place`), fils (`wire`, `link`), renvois, textes, cadres, tableaux, câbles ; écriture du .xrs à partir de l'en-tête et du folio 1 du modèle ; `check()` (équipotentielles voulues = relues, géométrie, verifier) | `VITIS_LIB`, `VITIS_DATE` (repli sur `TTK_*`) |
 | `xrs_edit.py` | `XrsDoc` : lecture / écriture sûre (encodage, CRLF), `shift_block` | aucune |
 | `xrs_tool.py` | `parse`, `build_nets`, `verifier`, `nomenclature`, `resume` | aucune |
-| `xrs_chevauchements.py` | Chevauchements (numéros, textes, renvois, câbles, corps de symboles) | aucune |
+| `xrs_chevauchements.py` | Chevauchements (numéros, textes, renvois, câbles, corps de symboles) | accepte un schéma sans section `¤#Numero¤` (30/11) |
 | `xrs_numeros.py` | Contrôle des numéros de fil (un numéro = un potentiel) | aucune |
-| `nomenclature.py` | Nomenclature f90 et liste des câbles f80 (lit `implantation/generateur/saisie.json`) | chemin de `saisie.json` dans `schema_elec/implantation/` ; à reprendre quand la saisie Vitis existera |
+| `nomenclature.py` | Nomenclature f90 et liste des câbles f80 (lit `implantation/generateur/saisie.json`) | lit `schema_elec/implantation/generateur/saisie.json` (Vitis, vide au 30/11) ; pas encore appelé par `vitis_schema.py` |
 | `controles/` | `tout.sh`, `symboles.py`, `cadres.py`, `textes.py`, `bornes.py`, `bbox.py`, `folio.py`, `retouche.py`, `centrage.py` | chemins TTK en dur remplacés par des chemins relatifs ; `d11.py` (24 V / 0 V des alimentations T1-T3 de TTK) non copié |
 | `vitis_schema.py` | Le schéma Vitis (nouveau) | — |
 | `ttk_schema.py` | **Non copié** : spécifique TTK (lit le classeur Excel de TTK). Référence de lecture seulement. | — |

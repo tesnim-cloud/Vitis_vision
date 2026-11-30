@@ -9,4 +9,4 @@
 ## Générateur
 - Modèle : TTK `implantation/generateur/` (`extraire.py` lit la release + `saisie.json` → `donnees.json` ; `generer.py` + `svg.py` → PDF via Edge ; vérification sans chevauchement).
 - Copié dans `schema_elec/implantation/generateur/` le 30/11 (nuit), **non adapté** : il contient les données et la mise en page de TTK (armoire, rails, boîte +BJM). Adaptation après les dimensions de la plaque et la liste du matériel.
-- `saisie.json` (TTK) : rails, bornes, types de bornes, câbles. La nomenclature et la liste des câbles du schéma la lisent : une `saisie.json` Vitis sera à créer.
+- `saisie.json` : rails, bornes, types de bornes, câbles. La nomenclature, la liste des câbles et `bornes.py` la lisent. Celle de Vitis est **vide** (30/11) ; celle de TTK est gardée comme exemple de structure (`saisie_TTK_exemple.json`).

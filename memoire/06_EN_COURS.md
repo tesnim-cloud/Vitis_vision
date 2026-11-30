@@ -1,9 +1,13 @@
 # 06 · En cours
 
 ## Version actuelle
-- Aucune version livrée. Pas de release.
-- Brouillon **v0** (nuit du 30/11) : voir `RAPPORT_NUIT_2026-11-30.md` et `schema_elec/schema/generes/brouillon/`. Non demandé par Julien : base de discussion seulement.
+- Aucune release.
+- Brouillon **v0** (30/11, nuit, non demandé par Julien) : `schema_elec/schema/generes/brouillon/VITIS_2026-11-30_v0.xrs` + `_verification.md`.
+  - 3 folios : 01 garde (titre, alimentation 230 V mono, -QF1 30 mA, cadre du logo Vitis vide, logo BEBL), 02 sommaire (généré), 03 synoptique par lieu (réseau, armoire +A1, hors armoire, machine +M, pupitre +P1 ; blocs sans référence).
+  - Aucun symbole : tous les folios électriques attendent des références (05, A1 à A8) ou des choix (05, B1 à B10).
+  - Contrôles (`tout.sh`) : 0 problème, 0 erreur au verifier (1 info : pas de numéros de fil), 0 chevauchement, cadres 0, textes 0, bornes 0, symboles CUSTOM 0.
 
 ## Travail en cours
 - Attente des réponses de Julien : `QUESTIONS_POUR_JULIEN.md`.
 - Ensuite (section 10 du prompt) : validation du plan des folios (`04_REGLES_DESSIN.md`), puis v1 quand Julien la demande.
+- À faire avant la v1 : créer les symboles manquants (02), remplir `schema_elec/implantation/generateur/saisie.json`, adapter le générateur d'implantation.

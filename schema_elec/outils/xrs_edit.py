@@ -73,7 +73,7 @@ class XrsDoc:
         coord_fields = {"Contour": (0, 2), "Arc": (0,), "MDessin": (1,), "Broche": (1, 3, 5),
                         "RefCroise": (5,), "VueArmoire": (1,)}
         no_coord = {"RefConstructeur", "LienInternet", "VersionSymbole", "AuteurSymbole", "WinEcad",
-                    "RefBaseData"}
+                    "RefBaseData", "Contacts"}    # Contacts (Vitis, 30/11) : liste des contacts d'un contacteur standard, sans coordonnée
         out, sec, k = [], None, 0
         for l in block:
             if l.startswith("¤#"):

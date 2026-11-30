@@ -9,6 +9,9 @@ Julien a lancé le prompt de cadrage et est parti jusqu'au lendemain matin. Règ
 - T5 (fait) : mémoire créée depuis le prompt.
 - T6 (fait) : mémoire relue contre les sections 5 à 7 du prompt : tout est repris ; un statut corrigé (BEBL Trappes : [C]).
 - T7 (fait) : `schema_elec/` créé ; outils TTK copiés (xrs_gen, xrs_edit, xrs_tool, xrs_chevauchements, xrs_numeros, nomenclature, controles, librairie de secours, générateur d'implantation) ; chemins TTK en dur remplacés ; `VITIS_LIB` / `VITIS_DATE` ; `tout.sh` réécrit pour `vitis_schema.py`. Non repris : `ttk_schema.py`, `d11.py`, scripts de retouche de symboles TTK (ils écrivent dans le dépôt TTK).
+- T8 (fait) : modèle `schema_elec/schema/modele/SCHEMA_ELEC_VITIS.xrs` = copie du modèle TTK, seul le titre du folio de garde change (diff : 1 ligne). Logo vide ; adresse du cartouche inchangée (05, C4).
+- T9 (fait) : inventaire des symboles dans `02_MATERIEL.md` ; DM860H et borne de terre copiés dans `schema_elec/librairie_winrelais/` ; aucun symbole créé (références inconnues).
+- T10 (fait) : plan des folios proposé [H] dans `04_REGLES_DESSIN.md` (base du prompt, section 10.4).
 
 ## 30/11/2026 : cadrage de la machine vision 1 (chat Claude)
 Cadrage fait par Julien dans un chat Claude, transmis comme prompt à Claude Code (`PROMPT_INITIAL_2026-11-30.md`). Contenu de l'armoire, arrêt d'urgence simplifié (sans réarmement, décision de Julien), départs 48 V / 24 V / 5 V, voyants, machine (2 pas-à-pas, EV bistables), organisation de la mémoire et du dépôt. Décisions : `DECISIONS.md`, 30/11.

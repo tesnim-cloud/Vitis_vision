@@ -40,5 +40,45 @@ Repères : proposés par l'assistant le 30/11 [H], sur la règle TTK (lettres de
 
 Pas de switch Ethernet, pas de colonne lumineuse [D].
 
-## Symboles WinRelais
-Inventaire : voir la section « Symboles » ci-dessous (tâche T9).
+## Symboles WinRelais (inventaire du 30/11, nuit)
+Règle : un symbole CUSTOM n'est réutilisé que si la référence correspond **exactement** au matériel acheté. Librairie lue : `C:\Users\Public\Documents\Elec-CAO\sym_electrotech`.
+
+### Réutilisables tels quels
+| Appareil | Symbole | Remarque |
+|---|---|---|
+| U1, U2 JK-DM860H | `CUSTOM\Jkongmotor_JKDM860H_driver_pas-a-pas.xsy` | Broches +V, -V, PUL±, DIR±, ENA±, A±, B± ; copié dans `schema_elec/librairie_winrelais/` |
+| Bornes | `Bornes - Standard\Borne 4 mm.xsy` | Librairie standard |
+| Bornes de terre | `CUSTOM\Borne_4mm_terre_vert-jaune.xsy` | Copié dans `schema_elec/librairie_winrelais/` |
+
+### Réutilisables si Julien confirme que c'est le matériel acheté
+| Appareil | Symbole existant | À confirmer |
+|---|---|---|
+| G1 alimentation 48 V | `CUSTOM\MeanWell_NDR-240-48_alim_48V_240W.xsy` | NDR-240-48 achetée pour la machine 1 ? (utilisée sur la V2) |
+| G2 alimentation 24 V | `CUSTOM\RSPRO_284-0491_alim_24V_240W.xsy` | Seulement si c'est ce modèle |
+| QF1 différentiel | `CUSTOM\IMO_B6CR1N1630A_disj_diff_1P+N_16A_30mA.xsy` | Seulement si c'est ce modèle (type AC / A [?]) |
+| QF2 à QF6 | `CUSTOM\Hager_NFT702_...2A_C`, `Hager_NFT706_...6A_C`, `Schneider_A9P71606_iDT40K_...6A_C` | Référence et calibre |
+| XD1, XD2 prises | `CUSTOM\Legrand_004280_prise_2P+T_16A.xsy` | Référence des prises |
+
+### Ne correspondent pas (ne pas réutiliser)
+| Symbole | Raison |
+|---|---|
+| `CUSTOM\Schneider_LC1D09BD_*` | Bobine 24 V CC (BD) ; le contacteur de Vitis a sa bobine dans le circuit 230 V (phase → AU → bobine → neutre). Référence du contacteur acheté à fournir. |
+| `CUSTOM\StepperOnline_34IP65-85_moteur_pas-a-pas.xsy` | NEMA 34 de TTK ; moteurs Vitis NEMA 24 ou 34 [?] (la V3 : 24IP65-30). |
+
+### Librairie standard (sans référence fabricant)
+| Appareil | Symbole |
+|---|---|
+| H1, H2 voyants | `Signalisation et voyants\Voyant.xsy` (X1 / X2) ou `BP & Commut & Voyants\Voyant Blanc.xsy` |
+| S1 AU | `BP & Commut & Voyants\Arret urgence NC déverr tournant.xsy` (1 / 2) |
+| W1 fiche de la rallonge (si sectionnement par la fiche) | `Prises de courant\Prise mâle type E-F (européenne).xsy` |
+
+### Manquants (à créer quand la référence sera connue)
+| Appareil | Raison |
+|---|---|
+| KM1 contacteur Schneider (bobine, pôles, contact auxiliaire) | Référence inconnue |
+| G3 alimentation 5 V (si dédiée) | Modèle inconnu |
+| K1 RPi 5 + PCB indus (entrée 5 V, MCP23017, relais) | Électronique à préciser par Julien |
+| YV1 à YV4 électrovannes bistables 24 V (2 bobines chacune) | Référence inconnue |
+| M1, M2 moteurs pas-à-pas | NEMA 24 / 34 [?] ; si StepperOnline 24IP65-30 : symbole à créer sur le modèle du 34IP65-85 |
+| Pupitre +P1 (boutons, voyants RPi) | Électronique à préciser |
+| Mini PC vision, caméra 1 | Hors armoire ; à dessiner ? [?] |

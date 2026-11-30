@@ -8,7 +8,7 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 |---|---|---|
 | A1 | Liste complète du matériel déjà acheté (marques, références exactes), dont le contacteur Schneider et le différentiel | f10, f12, nomenclature |
 | A2 | Dimensions de la plaque de montage du coffret RS PRO 775-5338 | implantation, place des DM860H |
-| A3 | Électronique du pupitre et de la RPi (PCB, MCP23017, relais, entrées) | f22, f50, f60 |
+| A3 | Électronique du pupitre et de la RPi (PCB, MCP23017, relais, entrées). Tensions des relais, des bobines d'EV et des entrées PUL / DIR / ENA absentes du code des prototypes (`10`, 30/11 N2) | f22, f50, f60 |
 | A4 | Logo Vitis Optima (fichier image) | f01 |
 | A5 | Nom du client à écrire sur la page de garde | f01 |
 | A6 | Modèles des alimentations 48 V, 24 V (et 5 V si dédiée) | f20, f21, f22 |
@@ -27,7 +27,10 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | B7 | DM860H dans l'armoire ou dehors : calcul de place et de dissipation dans un coffret IP66 fermé | [?] à vérifier |
 | B8 | Niveau des signaux PUL / DIR / ENA des DM860H depuis le PCB de la RPi (5 V ou 24 V) | [?] |
 | B9 | Source du 5 V de la ligne RPi (alimentation 5 V dédiée ?) | [?] |
-| B10 | Liaison PC vision ↔ RPi (pas de switch Ethernet) | [?] |
+| B10 | Liaison PC vision ↔ RPi (pas de switch Ethernet). Options A à D dans `11_CONTEXTE_CODE.md` § 3 ; esquisse TCP de Tesnim (`rotation.py` l. 272-281) | [?] |
+| B11 | Translation M1 motorisée (à la main sur la V3) : fins de course, nombre, type (galet NO actif bas comme la V3 ?), prise d'origine (09, 30/11 N1) | [?] |
+| B12 | PCB de la RPi : celui des prototypes (Clean and Protech, 8 relais) ou un autre ? 4 EV bistables + caméra = 9 relais (10, 30/11 N2) | [?] |
+| B13 | Séquence machine + vision : qui la mène (RPi ou PC), messages, conduite si l'autre ne répond plus (`11` § 3) | [?] |
 
 ## C. Incohérences connues (non tranchées)
 | N° | Incohérence |
@@ -36,6 +39,13 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | C2 | Voyants : « après l'AU » contre « tension dans l'armoire » (B4). |
 | C3 | Dépôt de l'ancien prototype `Vitis-Optima` (github.com/JulienBEBL/Vitis-Optima) ≠ `Vitis_vision` (machine vision). Ne pas les confondre. |
 | C5 | Le modèle TTK contient une image collée (section `¤#Logo¤`, chemin `C:\Users\Julien\Documents\10. TTK\Schema Elec\Image_Collée_U2ZYIWOR21.jpg`) sur son folio 4. Le générateur ne reprend pas les folios du modèle : sans effet sur les schémas générés. Laissée dans le modèle Vitis (copie), à confirmer (30/11, nuit). |
+| C6 | Caméra : déclenchement par un relais du PCB [D, cadrage] ; le code de Tesnim n'utilise que le mode libre ou le déclenchement logiciel (`camera/1test_init_camera/cam.py` l. 73-74, 143-150). Entrée de déclenchement de la caméra (tension, isolement) à vérifier. |
+| C7 | Nombre de caméras : « caméra 1 » au cadrage ; le code de Tesnim teste jusqu'à 2 caméras Basler USB 3 (`cam.py` l. 41). |
+| C8 | Éclairage : le code de Tesnim suppose un rétro-éclairage (`rotation.py` l. 19) ; ni alimentation ni commande d'éclairage au cadrage de l'armoire. |
+| C9 | Usage : « greffage » non écrit dans `Vitis-Optima` (poste fille = « greffon ») ; lecture [H] dans 09. |
+| C10 | EV : 1 bobine sur V2 / V3 (relais à 0 = mandrin ouvert, lame haute : état sûr) ; bistables sur la machine vision (pas d'état sûr par coupure, voir D2). |
+| C11 | Mandrin sans joint tournant sur la V3 (tuyau protégé par comptage de pas) : même contrainte sur M2 ? |
+| C12 | Prototypes, pour mémoire : commentaire de `indus_V3/config.py` l. 261 (« moteurs libres en défaut ») en retard sur le code (excités) ; code « V4 » (`libs/io_board.py`) cité mais absent du dépôt. |
 
 ## D. Risques (consignés une fois, non rediscutés)
 | N° | Risque |
@@ -44,3 +54,4 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | D2 | L'AU coupe l'électricité, pas l'air. Avec des EV bistables, mandrin et vérin de coupe restent dans leur dernière position à la coupure du 24 V. |
 | D3 | RPi 5 alimentée en 5 V sans négociation USB-PD : la RPi limite le courant USB à 600 mA. À vérifier selon la façon dont le PCB alimente la RPi. |
 | D4 | Dissipation des 2 DM860H dans un coffret IP66 fermé (B7). |
+| D5 | Sur les prototypes, les 8 drivers sont excités à la mise sous tension, avant que le programme écrive ENA = 1 (pull-down des sorties du MCP, `indus_V3/config.py` l. 255-257). Sur la machine vision, l'AU laisse la RPi alimentée : à revoir pour le démarrage de la RPi avec le 48 V présent. |

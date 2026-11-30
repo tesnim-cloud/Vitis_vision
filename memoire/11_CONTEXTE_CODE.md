@@ -85,4 +85,4 @@ Sur une image de la branche : tige, nœud (limites, renflement), oblong et diam�
 - Rétro-éclairage : alimentation et commande non prévues au cadrage (05 C8).
 
 ## 5. Points reportés dans 05 (30/11, N3)
-Incohérences et points relevés par N1, N2 et N3 : 05 B11-B13, C6-C11, D5. Questions : `QUESTIONS_POUR_JULIEN.md` thème 6.
+Incohérences et points relevés par N1, N2 et N3 : 05 A3 (complété), B10 (complété), B11-B13, C6-C12, D5. Questions : `QUESTIONS_POUR_JULIEN.md` thème 6.

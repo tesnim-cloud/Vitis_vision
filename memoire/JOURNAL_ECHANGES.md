@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N3, contexte du code à venir (Claude Code, Julien absent)
+Lecture seule de `camera/` (Tesnim) et des sorties de N1 / N2. Créé `11_CONTEXTE_CODE.md` : contrôle RPi (apports des prototypes, changements pour la machine vision), liaison RPi ↔ PC (esquisse TCP de Tesnim, 4 options simples non tranchées), vision (Basler USB 3, `pypylon`, déclenchement logiciel seulement, rétro-éclairage, entrées attendues). Complété 03 (RPi, liaison PC, Vision) et 05 (points de N1 / N2 reportés ; incohérences C6 déclenchement caméra, C7 nombre de caméras, C8 éclairage). 4 questions (thème 6). Aucune décision.
+
 ## 30/11/2026, nuit n° 2 : tâche N2, code RPi des prototypes (Claude Code, Julien absent)
 Lecture seule du code de `Vitis-Optima` (`indus_V3/config.py` en entier, `main.py`, `vitis-optima.service`, `libs/*`, en-tête des tests ; `indus/config.py`, `indus/mcp23017.py`). Créé `10_CODE_RPI_PROTOTYPES.md` (brochage des 3 MCP23017, GPIO, drivers, timings, défauts, journal, service, cas bistable de la V1) ; complété `02_MATERIEL.md` et `03_ARCHITECTURE.md` (sections « constaté sur les prototypes », source fichier + ligne). Constats : tensions des relais, EV et entrées drivers absentes du code ; 8 drivers excités à la mise sous tension avant le programme ; commentaire de `config.py` l. 261 en retard sur le code (moteurs excités en défaut). 1 question ajoutée (thème 5). Aucune décision.
 

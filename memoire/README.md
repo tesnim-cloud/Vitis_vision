@@ -16,6 +16,7 @@ Créée le 30/11/2026 (nuit, Claude Code, sans Julien) à partir de `PROMPT_INIT
 | [08_IMPLANTATION.md](08_IMPLANTATION.md) | Implantation de l'armoire |
 | [09_HISTORIQUE_PROTOTYPES.md](09_HISTORIQUE_PROTOTYPES.md) | Prototypes V1-V3 (dépôt `Vitis-Optima`) : client, principe, historique, ce qui a marché ou non |
 | [10_CODE_RPI_PROTOTYPES.md](10_CODE_RPI_PROTOTYPES.md) | Code RPi des prototypes : brochage MCP23017, drivers, timings, défauts, journal, service systemd |
+| [11_CONTEXTE_CODE.md](11_CONTEXTE_CODE.md) | Contexte du code à venir : contrôle RPi, options de liaison RPi ↔ PC vision, entrées attendues par la vision de Tesnim |
 | [DECISIONS.md](DECISIONS.md) | Décisions datées avec statut |
 | [JOURNAL_ECHANGES.md](JOURNAL_ECHANGES.md) | Un paragraphe par échange |
 | [QUESTIONS_POUR_JULIEN.md](QUESTIONS_POUR_JULIEN.md) | Questions en attente de réponse, par thème |

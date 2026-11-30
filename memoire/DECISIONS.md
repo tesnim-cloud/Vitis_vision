@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N7, dessin de f12
+Tous [H], réversibles. Détail : `vitis_schema.py` (section 12). AU sans réarmement ni auto-maintien : décision [D] de Julien, appliquée telle quelle.
+- [H] Bornes du pupitre : X12.11 terre (à gauche, comme X10.11), X12.12 phase vers S1, X12.13 retour vers KM1 A1 (la spécification v1 disait X12.11 L, X12.12 retour, X12.13 PE). Motif : le renvoi PE monte sans croiser le fil X12.13 → A1 ; bornes du câble W2 à la suite.
+- [H] S1 champ 4 « 1 NF » (sûr : AU sur contact NF, décision du 30/11) ; référence vide. Localisation P1.
+- [H] Bobine et contact auxiliaire de KM1 : esclaves (même repère, référence effacée), repère + fonction affichés ; maître = pôles du f10. WinRelais relie les références croisées ; le verifier le signale en attention (comme TTK v46).
+- [H] Terre du pupitre : 3e conducteur de W2, fil en attente dans le cadre +P1 (masse du boîtier, pas de symbole).
+- [H] Contact auxiliaire (option) : fils de type `PDC` (signal TBT vers la RPi, tension à fixer avec le PCB) ; côté PCB en fils en attente dans le cadre « K1 RPi / PCB (hors armoire) », sans « f60 » (folio absent).
+
 ## 30/11/2026, nuit n° 2 : tâche N6, dessin de f10 et f11
 Tous [H], réversibles. Détail : `vitis_schema.py` (sections 10, 11 et « liaisons entre folios »).
 - [H] Pôles de KM1 : N sur 1/L1 - 2/T1, L sur 3/L2 - 4/T2 (la spécification v1 disait l'inverse). Motif : N à gauche partout (QF1 à QF7 : le pôle sans déclencheur 1-2 est à gauche dans le symbole), pas de croisement.

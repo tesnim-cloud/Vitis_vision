@@ -124,6 +124,7 @@ Base : folios 10, 12, 13, 20, 21 de TTK v46 lus par calcul (`folio.py`, 30/11) ;
 - L de QF7 (renvoi f11) → X12.11 → câble W2 « 3G » → S1 « Arrêt d'urgence » 1-2 dans le cadre pointillé « +P1 pupitre » → W2 → X12.12 → KM1 A1 ; A2 → N (renvoi f11). PE du pupitre : X12.13 (borne de terre), 3e conducteur de W2.
 - Contact auxiliaire KM1 1-2 « Option : état puissance vers RPi » → X12.21, X12.22 → câble W9 « 2 conducteurs » → cadre pointillé « K1 RPi / PCB (hors armoire, f60) ». Côté PCB non dessiné.
 - Références croisées : bobine, pôles (f10) et contact aux. portent le même repère KM1 ; WinRelais les relie (« Références croisées automatique »).
+- Dessiné (N7, 01/12) avec un écart : X12.11 = terre (à gauche), X12.12 = phase vers S1, X12.13 = retour vers A1 (DECISIONS, N7).
 
 ### f20 48 V, drivers et moteurs
 - G1 « Alimentation 48 V CC » ; champ 4 « 48 V CC » ; L / N / PE en renvoi depuis f10.

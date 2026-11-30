@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N7, dessin de f12 (Claude Code, Julien absent)
+Dessin de f12 dans `vitis_schema.py` selon la spécification v1 : AU S1 (NF) sur le pupitre +P1 par X12.11-13 et W2 3G, en série avec la bobine KM1 (phase et neutre en renvoi depuis QF7, f11) ; contact auxiliaire KM1 en option vers la RPi par X12.21-22 et W9. Sans réarmement (décision de Julien). Écart : ordre des bornes X12 (terre à gauche). Contrôles à 0 (attentions : fils en attente voulus, références croisées KM1 comme TTK). Erreur de suivi corrigée : N8 et N9 marquées « fait » par erreur par N6, remises à « à faire ». Choix dans DECISIONS (N7).
+
 ## 30/11/2026, nuit n° 2 : tâche N6, dessin de f10 et f11 (Claude Code, Julien absent)
 Dessin de f10 (arrivée W1 3G, X10.11-13, QF1 différentiel 30 mA, pôles KM1, QF2 48 V, QF3 24 V, peigne de terre) et f11 (QF4 5 V, QF5 / XD1 et QF6 / XD2 en option, QF7, H1, H2 par X11.21 / X11.22) dans `vitis_schema.py`, selon la spécification v1 de N5. Symboles standard, référence vide. Départs vers f12, f20, f21, f22 en attente (dictionnaires `DEPART` / `ARRIVEE`, `PE_DEST`) pour N7 à N9. Correction d'outil : section `¤#Contacts¤` acceptée. Contrôles à 0 (11 fils en attente signalés par le verifier, attendus). Choix dans DECISIONS (N6).
 

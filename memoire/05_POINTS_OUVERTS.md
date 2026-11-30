@@ -18,19 +18,20 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 ## B. Choix non tranchés
 | N° | Point | Statut |
 |---|---|---|
-| B1 | Sectionnement : la fiche de la rallonge sert-elle de sectionneur (EN 60204-1 §5.3.2, à vérifier dans le texte) ou faut-il un interrupteur-sectionneur ? | [?] Julien n'a pas tranché |
-| B2 | Type du différentiel 30 mA (AC, A…) | [?] |
-| B3 | Le contacteur coupe-t-il le 230 V en amont des alimentations 48 V / 24 V, ou le continu en aval ? Probablement en amont | [?] à confirmer |
-| B4 | Voyants H1 / H2 : « après l'AU » ou « tension dans l'armoire » ? Après le différentiel (présence tension) ou après le contacteur (puissance active) | [?] ne pas trancher seul |
-| B5 | Emplacement de l'AU : pupitre ou porte | [?] |
-| B6 | Moteurs NEMA 24 ou 34 (voir C1) | [?] |
-| B7 | DM860H dans l'armoire ou dehors : calcul de place et de dissipation dans un coffret IP66 fermé | [?] à vérifier |
-| B8 | Niveau des signaux PUL / DIR / ENA des DM860H depuis le PCB de la RPi (5 V ou 24 V) | [?] |
-| B9 | Source du 5 V de la ligne RPi (alimentation 5 V dédiée ?) | [?] |
-| B10 | Liaison PC vision ↔ RPi (pas de switch Ethernet). Options A à D dans `11_CONTEXTE_CODE.md` § 3 ; esquisse TCP de Tesnim (`rotation.py` l. 272-281) | [?] |
+| B1 | Sectionnement : la fiche de la rallonge sert-elle de sectionneur (EN 60204-1 §5.3.2, à vérifier dans le texte) ou faut-il un interrupteur-sectionneur ? | [?] ; défaut [H] N5 : la fiche de la rallonge sert de sectionneur, pas de QS1 (texte de la norme à vérifier) |
+| B2 | Type du différentiel 30 mA (AC, A…) | [?] ; défaut [H] N5 : type A |
+| B3 | Le contacteur coupe-t-il le 230 V en amont des alimentations 48 V / 24 V, ou le continu en aval ? Probablement en amont | [?] ; défaut [H] N5 : amont, 2 pôles L + N de KM1 entre QF1 et QF2 / QF3 |
+| B4 | Voyants H1 / H2 : « après l'AU » ou « tension dans l'armoire » ? Après le différentiel (présence tension) ou après le contacteur (puissance active) | [?] ; défaut [H] N5 : présence tension, après QF7 (commande et voyants) |
+| B5 | Emplacement de l'AU : pupitre ou porte | [?] ; défaut [H] N5 : pupitre +P1 |
+| B6 | Moteurs NEMA 24 ou 34 (voir C1) | [?] ; défaut [H] N5 : NEMA 24 comme la V3, symbole générique sans référence |
+| B7 | DM860H dans l'armoire ou dehors : calcul de place et de dissipation dans un coffret IP66 fermé | [?] ; défaut [H] N5 : dans l'armoire |
+| B8 | Niveau des signaux PUL / DIR / ENA des DM860H depuis le PCB de la RPi (5 V ou 24 V) | [?] ; défaut [H] N5 : 5 V ; câblage côté PCB non dessiné (f60) |
+| B9 | Source du 5 V de la ligne RPi (alimentation 5 V dédiée ?) | [?] ; défaut [H] N5 : alimentation 5 V dédiée G3 sur rail |
+| B10 | Liaison PC vision ↔ RPi (pas de switch Ethernet). Options A à D dans `11_CONTEXTE_CODE.md` § 3 ; esquisse TCP de Tesnim (`rotation.py` l. 272-281) | [?] ; défaut [H] N5 : option A, Ethernet direct, hors armoire, synoptique seulement |
 | B11 | Translation M1 motorisée (à la main sur la V3) : fins de course, nombre, type (galet NO actif bas comme la V3 ?), prise d'origine (09, 30/11 N1) | [?] |
 | B12 | PCB de la RPi : celui des prototypes (Clean and Protech, 8 relais) ou un autre ? 4 EV bistables + caméra = 9 relais (10, 30/11 N2) | [?] |
 | B13 | Séquence machine + vision : qui la mène (RPi ou PC), messages, conduite si l'autre ne répond plus (`11` § 3) | [?] |
+| B14 | 0 V des alimentations 48 V, 24 V, 5 V : relié à la terre (TBTP) ou flottant (TBTS) ? (N5, 30/11) | [?] ; défaut [H] N5 : flottant, aucune liaison dessinée |
 
 ## C. Incohérences connues (non tranchées)
 | N° | Incohérence |

@@ -2,6 +2,24 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 30/11/2026, nuit n° 2 : tâche N5, choix par défaut pour dessiner sans les références
+Tous [H], réversibles, à confirmer par Julien le 01/12. Détail : `04_REGLES_DESSIN.md`, « Spécification v1 ».
+- [H] B1 : la fiche de la rallonge sert de sectionneur, pas de QS1. Motif : le moins d'appareils ; ajout de QS1 entre X10 et QF1 si Julien le veut (EN 60204-1 § 5.3.2, texte à vérifier).
+- [H] B2 : différentiel de type A. Motif : 3 alimentations à découpage en aval ; TTK a choisi le type A (QF9, v46).
+- [H] B3 : KM1 coupe le 230 V en amont, 2 pôles (L et N) entre QF1 et les départs QF2 / QF3. Motif : une seule coupure pour les deux alimentations, contacteur CA (pas d'arc en continu), 2 pôles suffisent.
+- [H] B4 : H1 et H2 signalent la présence tension, piqués après QF7. Motif : dernière formulation de Julien (« tension dans l'armoire ») ; l'état de KM1 va à la RPi par le contact auxiliaire.
+- [H] Nouveau départ QF7 « commande et voyants » (circuit AU + bobine KM1 + H1 / H2). Motif : un circuit de commande doit être protégé (EN 60204-1) ; un seul appareil pour les deux.
+- [H] B5 : AU S1 sur le pupitre +P1, câble 3G vers X12. Motif : le cadrage liste l'AU dans le pupitre ; poste de l'opérateur.
+- [H] B6 : moteurs NEMA 24 (comme la V3), symbole générique sans référence (à créer par N8 sur le modèle du 34IP65-85, champs 3 et 4 vides). Motif : dernière indication de Julien ; aucune référence achetée connue.
+- [H] B7 : DM860H dans l'armoire. Motif : décision « si la place le permet » ; le schéma ne change que par les bornes.
+- [H] B8 : signaux PUL / DIR / ENA en 5 V ; seul le côté armoire (bornes, câbles vers K1) est dessiné. Motif : les prototypes les pilotent en logique directe (GPIO, MCP) ; PCB inconnu.
+- [H] B9 : 5 V par une alimentation dédiée G3 sur rail. Motif : option principale du cadrage (ligne 5 V vers le PCB).
+- [H] B10 : liaison PC ↔ RPi par câble Ethernet direct (option A), hors armoire, sur le synoptique seulement. Motif : esquisse TCP de Tesnim ; aucun appareil dans l'armoire.
+- [H] B14 (nouveau) : 0 V des alimentations flottants, aucune liaison à la terre dessinée. Motif : point non tranché, réversible par un fil.
+- [H] Symboles de la librairie standard (aucune référence achetée connue), champs fabricant et caractéristiques vides sauf donnée sûre ; noms de broches masqués sur G1 et G3 (symbole « 24V / 0V » utilisé pour 48 V et 5 V).
+- [H] Électrovannes : bobines reportées à f60 (elles sont commandées par les relais du PCB, hors armoire). f21 dessine G2 et le départ 24 V vers K1.
+- [H] Pas de numéros de fil en v1 (règle TTK : numérotation après validation du schéma).
+
 ## 30/11/2026, nuit n° 2 : tâche N4
 - [H] CLAUDE.md seulement dans `memoire/` et les dossiers de Julien ; aucun dans `camera/`, `machine/`, `connection/` (dossiers de Tesnim). Question 1, thème 1.
 

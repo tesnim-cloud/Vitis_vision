@@ -5,6 +5,9 @@ Un paragraphe par échange, le plus récent en haut.
 ## 30/11/2026, 17:50 : retours de Julien sur la nuit n° 1, avant de partir
 Message dicté, résumé dans `CONSIGNES_JULIEN_2026-11-30_soir.md`. Nouvelle tâche (contexte des prototypes `Vitis-Optima`), cartouche Paris / Trappes expliqué, `schema_elec/` validé, CLAUDE.md partout, dessiner sans les références, 12 tâches horaires, push final autorisé. Réponse : plan de la nuit n° 2 dans `SUIVI_NUIT_2026-11-30.md`, 12 tâches planifiées de 18:30 à 05:30, ancienne tâche filet supprimée.
 
+## 30/11/2026, nuit n° 2 : tâche N1, contexte des prototypes (Claude Code, Julien absent)
+Lecture seule du dépôt `Vitis-Optima` (README, `indus_V2/*.md`, `indus_V3/*.md`, en-têtes de `indus/` et `old/`, git log). Créé `09_HISTORIQUE_PROTOTYPES.md` ; complété `01_PROJET.md` (client, machines V1-V3). Constats : pas de nom de client ; bois de vigne ; poste fille appelé « greffon » ; V3 validée le 04/11/2026 ; EV 1 bobine sur V2 / V3 (bistables prévues sur la machine vision) ; translation manuelle en V3. Points pour 05 listés en fin de 09 ; 2 questions (thème 5 de `QUESTIONS_POUR_JULIEN.md`). Aucune décision.
+
 ## 30/11/2026, nuit : travail autonome (Claude Code, Julien absent)
 Julien a lancé le prompt de cadrage et est parti jusqu'au lendemain matin. Règles de nuit : pas de question en direct (questions dans `QUESTIONS_POUR_JULIEN.md`), pas de push, pas d'écriture dans TTK ni dans les dossiers de Tesnim. Suivi tâche par tâche : `PLAN_NUIT_2026-11-30.md` ; bilan : `RAPPORT_NUIT_2026-11-30.md`.
 - T1 (fait) : prompt enregistré mot pour mot ; plan de nuit écrit ; tâche planifiée filet le 01/12 à 06:30.

@@ -10,12 +10,13 @@ Repères : proposés par l'assistant le 30/11 [H], sur la règle TTK (lettres de
 | +A1 | Coffret acier IP66, 600 × 400 × 210 mm, porte opaque, plaque de montage | RS PRO 775-5338 | [D] | Dimensions de la plaque : [?] (à relever par Julien) |
 | W1 | Arrivée 230 V mono : rallonge coupée | à vérifier (section, longueur) | [D] | |
 | X10 | Bornes d'arrivée L, N, PE | à vérifier | [D] borniers de distribution | |
-| QS1 | Sectionnement | [?] | [?] | Fiche de la rallonge ou interrupteur-sectionneur : non tranché (05) |
+| QS1 | Sectionnement | [?] | [?] | Fiche de la rallonge ou interrupteur-sectionneur : non tranché (05) ; défaut [H] N5 : pas de QS1, la fiche sectionne |
 | QF1 | Disjoncteur différentiel 30 mA de tête | à fournir | [D] 30 mA ; type (AC, A…) [?] | |
 | QF2 | Disjoncteur alimentation 48 V | à fournir | [D] un disjoncteur par alimentation | Calibre à vérifier |
 | QF3 | Disjoncteur alimentation 24 V | à fournir | [D] | Calibre à vérifier |
 | QF4 | Disjoncteur ligne 5 V RPi (alimentation 5 V) | à fournir | [D] ligne 5 V, option principale | Source du 5 V : [?] (alimentation 5 V dédiée ?) |
 | QF5, QF6 | Disjoncteurs des prises (RPi, PC vision) | à fournir | [D] un disjoncteur par prise ; prises jugées optionnelles | |
+| QF7 | Disjoncteur commande et voyants (circuit AU, bobine KM1, H1, H2) | à fournir | [H] N5 (30/11) | Calibre à vérifier |
 | XD1, XD2 | Prises dans l'armoire : XD1 RPi (bloc USB-C officiel), XD2 PC vision | à fournir | [D] option | Choix prise / 5 V au montage : le schéma permet les deux |
 | KM1 | Contacteur de puissance, coupé par l'AU | Schneider, déjà acheté, référence à fournir | [D] | Bobine 230 V CA : à vérifier sur la référence |
 | G1 | Alimentation 48 V (drivers) | [?] | [D] 48 V | NDR-240-48 utilisée sur la V2 : ne pas la supposer achetée |

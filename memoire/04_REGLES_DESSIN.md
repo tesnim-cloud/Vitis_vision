@@ -10,12 +10,12 @@ Une dizaine par famille, numéros qui se suivent dans la famille, trous entre fa
 | 01 | Page de garde | Titre, client, caractéristiques d'alimentation, logos | logo et client manquants |
 | 02 | Sommaire | Liste des folios, généré | oui |
 | 03 | Synoptique | Par lieu : réseau (rallonge), armoire +A1, pupitre +P1, machine +M, RPi / PC hors armoire | oui (blocs sans référence) |
-| 10 | Arrivée et protection | W1, X10, sectionnement [?], QF1 différentiel, départs QF2 à QF6, terre | références manquantes |
-| 11 | Prises et voyants 230 V | XD1, XD2 (option), H1, H2 | point de piquage des voyants [?] |
-| 12 | Arrêt d'urgence et contacteur | S1 AU, bobine KM1, pôles KM1, contact auxiliaire (option) | référence KM1 manquante |
+| 10 | Arrivée et puissance | W1, X10, QF1 différentiel, pôles KM1, QF2 (48 V), QF3 (24 V), terre (spécification v1) | références manquantes |
+| 11 | Services 230 V | QF4 (5 V), QF5 / XD1, QF6 / XD2 (option), QF7 commande et voyants, H1, H2 (spécification v1) | calibres [?] |
+| 12 | Arrêt d'urgence et contacteur | S1 AU (+P1), bobine KM1, contact auxiliaire (option) ; pôles sur f10 | référence KM1 manquante |
 | 20 | 48 V, drivers et moteurs | G1, U1, U2, M1, M2, bornier, câbles | G1 et moteurs [?] |
-| 21 | 24 V et électrovannes | G2, YV1 à YV4, bornier, câbles | G2 et EV [?] |
-| 22 | 5 V et RPi / PCB | QF4, G3 [?], entrée 5 V du PCB, option prise | électronique [?] |
+| 21 | 24 V | G2, départ 24 V vers K1 ; bobines YV1 à YV4 sur f60 (spécification v1) | G2 et EV [?] |
+| 22 | 5 V | G3, départ 5 V vers K1 ; option prise XD1 sur f11 | électronique [?] |
 | 50 | Pupitre opérateur | AU (si pupitre), boutons, voyants RPi | électronique [?] |
 | 60 | E/S RPi / PCB | MCP23017, relais 5 V, caméra, signaux DM860H, contact auxiliaire KM1 | électronique [?] |
 | 70 | Plans de bornier | Générés | après le schéma |
@@ -76,3 +76,83 @@ Orange : circuits exceptés (sous tension sectionneur ouvert). À reconsidérer 
 
 ## Règles propres à Vitis
 (aucune à ce jour)
+
+## Spécification v1 (nuit n° 2, tâche N5, 30/11) [H]
+Pour dessiner f10, f11, f12, f20, f21, f22 sans les références (envoyées par Julien le 01/12). Choix motivés dans `DECISIONS.md` (N5) et `05_POINTS_OUVERTS.md` (B1-B10, B14). Tout est [H] et réversible.
+Base : folios 10, 12, 13, 20, 21 de TTK v46 lus par calcul (`folio.py`, 30/11) ; broches relevées dans les `.xsy` de la librairie du PC.
+
+### Règles communes v1
+- Symboles : chemins relatifs à la librairie (`VITIS_LIB`). Librairie standard, sauf U1 / U2 (référence sûre) et M1 / M2 (symbole générique à créer).
+- Champs : 1 repère ; 2 fonction ; 3 fabricant + référence **vide** ; 4 caractéristiques : seulement le sûr (ex. « 30 mA », « 48 V CC », « 1P+N »), sinon vide. Jamais « à vérifier » sur un folio.
+- Pas de numéros de fil en v1 (numérotation après validation par Julien).
+- Types de fil : `L`, `N`, `PE` (230 V) ; `PDC` pour le 48 V, le 5 V et les signaux PUL / DIR / ENA [H] ; `24` et `0V` pour le 24 V.
+- Mise en page reprise de TTK v46 : bornes au pas de 800 ; disjoncteurs alignés sur une ligne (y ≈ 5600), départs espacés de 5600 ; textes du symbole à droite (x + 1100) ; bornes vers le terrain décalées d'une sur deux (y et y + 600) pour que les repères ne se touchent pas ; appareils hors armoire dans un cadre pointillé avec le lieu (+M, +P1, « K1 hors armoire ») ; contenu centré (`g.centrer`).
+- Renvois : sortie d'un départ sur un folio → entrée de l'appareil sur le folio de destination (L et N, PE si l'appareil a une borne PE).
+
+### Symboles retenus
+| Repère | Symbole | Broches |
+|---|---|---|
+| QF1 | `Disjoncteurs\Disj Différentiel PN.xsy` | 1→2, 3→4 (lire le .xsy pour savoir laquelle porte le N) |
+| QF2 à QF7 | `Disjoncteurs\Disjoncteur PN.xsy` | 1→2, 3→4 (idem) |
+| KM1 pôles | `Contacteurs\Contacteur bipolaire.xsy` | 1/L1→2/T1 (L), 3/L2→4/T2 (N) |
+| KM1 bobine | `Bobines\Bobine KM.xsy` | A1, A2 |
+| KM1 contact aux. | `Contacteurs\Contact NO - Contacteur - KM.xsy` | 1, 2 |
+| S1 | `BP & Commut & Voyants\Arret urgence NC déverr tournant.xsy` | 1, 2 |
+| H1, H2 | `Signalisation et voyants\Voyant.xsy` (comme TTK H2) | X1, X2 |
+| XD1, XD2 | `Prises de courant\Prise de courant MONO armoire.xsy` | 1, 2, 3 (lire le .xsy : PE) |
+| G1, G2, G3 | `Alimentations\Alim 230ac_24dc.xsy` | L, N, GND (PE), 2 × 24V, 2 × 0V ; noms de broches **masqués** sur G1 (48 V) et G3 (5 V) |
+| U1, U2 | `CUSTOM\Jkongmotor_JKDM860H_driver_pas-a-pas.xsy` | +V, -V, PUL±, DIR±, ENA±, A±, B± |
+| M1, M2 | `CUSTOM\Moteur_pas-a-pas_bipolaire_generique.xsy` **à créer par N8** : copie de `StepperOnline_34IP65-85_moteur_pas-a-pas.xsy`, champs 3 et 4 vides, nom de fichier changé ; librairie du PC **et** `schema_elec/librairie_winrelais/` (cp1252, CRLF) | A+, A-, B+, B- |
+| Bornes | `Bornes - Standard\Borne 4 mm.xsy` ; terre : `CUSTOM\Borne_4mm_terre_vert-jaune.xsy` | 1, 2 |
+
+### f10 Arrivée et puissance
+- Arrivée : comme TTK (pas de symbole de fiche) : texte dans un cadre pointillé « ARRIVEE RESEAU 230 V MONO + PE - 50 Hz » et « Rallonge, fiche 2P+T (sectionnement) » ; câble W1 « 3G » (section vide), désignation « Rallonge ».
+- Bornes X10.11 (terre, PE), X10.12 (N), X10.13 (L).
+- QF1 « Disjoncteur différentiel de tête », champ 4 « 1P+N - 30 mA ».
+- Bus L / N sous QF1 : vers KM1 pôles (à gauche) et renvoi vers f11 (à droite).
+- KM1 pôles « Contacteur de puissance (AU) » : L et N ; sous KM1, QF2 « Disjoncteur alimentation 48 V » et QF3 « Disjoncteur alimentation 24 V » côte à côte ; sorties en renvoi vers G1 (f20) et G2 (f21).
+- PE : de X10.11 vers une borne / barre de terre, renvois PE vers f11, f20, f21, f22.
+
+### f11 Services 230 V
+- Entrée L / N en renvoi depuis f10, bus horizontal.
+- QF4 « Disjoncteur alimentation 5 V » → renvoi vers G3 (f22).
+- QF5 « Disjoncteur prise RPi (option) » → XD1 « Prise RPi (option) ».
+- QF6 « Disjoncteur prise PC vision (option) » → XD2 « Prise PC vision (option) ».
+- QF7 « Disjoncteur commande et voyants » → H1 « Voyant intérieur : tension armoire », H2 « Voyant porte : tension armoire » (en parallèle, l'un sous l'autre) ; H2 passe par les bornes X11.21 (L) et X11.22 (N) (porte, comme TTK X12.21 / X12.22) ; renvoi L et N de QF7 vers f12.
+
+### f12 Arrêt d'urgence et contacteur
+- L de QF7 (renvoi f11) → X12.11 → câble W2 « 3G » → S1 « Arrêt d'urgence » 1-2 dans le cadre pointillé « +P1 pupitre » → W2 → X12.12 → KM1 A1 ; A2 → N (renvoi f11). PE du pupitre : X12.13 (borne de terre), 3e conducteur de W2.
+- Contact auxiliaire KM1 1-2 « Option : état puissance vers RPi » → X12.21, X12.22 → câble W9 « 2 conducteurs » → cadre pointillé « K1 RPi / PCB (hors armoire, f60) ». Côté PCB non dessiné.
+- Références croisées : bobine, pôles (f10) et contact aux. portent le même repère KM1 ; WinRelais les relie (« Références croisées automatique »).
+
+### f20 48 V, drivers et moteurs
+- G1 « Alimentation 48 V CC » ; champ 4 « 48 V CC » ; L / N / PE en renvoi depuis f10.
+- Paire de sortie 1 → U1 +V / -V ; paire 2 → U2 +V / -V (type `PDC`).
+- U1 « Driver pas-à-pas translation », U2 « Driver pas-à-pas rotation mandrin » ; champ 4 vide (réglage DIP à fixer avec Julien).
+- Moteurs : X20.11 à X20.14 (M1 A+, A-, B+, B-), X20.15 terre (blindage) ; X20.21 à X20.25 pour M2 ; câbles W3 (M1) et W4 (M2) « 4 conducteurs + blindage » ; M1 « Moteur translation », M2 « Moteur rotation mandrin » dans le cadre pointillé « +M ».
+- Signaux : X20.31 à X20.36 (U1 PUL+, PUL-, DIR+, DIR-, ENA+, ENA-), X20.41 à X20.46 (U2) ; câbles W5 (U1) et W6 (U2) « 6 conducteurs + blindage » vers le cadre pointillé « K1 RPi / PCB (hors armoire, f60) ». Si le folio est trop chargé : signaux sur f60, X60.xx, et noter le report dans le suivi.
+
+### f21 24 V
+- G2 « Alimentation 24 V CC électrovannes » ; champ 4 « 24 V CC » ; L / N / PE en renvoi depuis f10.
+- +24 V → X21.11, 0 V → X21.12 → câble W7 « 2 conducteurs » → cadre pointillé « K1 RPi / PCB : relais des électrovannes (hors armoire, f60) ».
+- Bobines YV1 à YV4 (2 par électrovanne bistable) : **non dessinées en v1**, reportées à f60 (commandées par les relais du PCB, électronique à fournir par Julien).
+
+### f22 5 V
+- G3 « Alimentation 5 V CC RPi » ; champ 4 « 5 V CC » ; L / N / PE en renvoi depuis f11.
+- +5 V → X22.11, 0 V → X22.12 → câble W8 « 2 conducteurs » → cadre pointillé « K1 RPi / PCB : entrée 5 V (hors armoire) ».
+- L'option prise (XD1 + bloc USB-C) est sur f11 : le schéma permet les deux, le choix se fait au montage.
+
+### Câbles v1
+| Câble | De → à | Composition sur le folio |
+|---|---|---|
+| W1 | Rallonge → X10.11-13 | 3G |
+| W2 | X12.11-13 → S1 (+P1) | 3G |
+| W3, W4 | X20.11-15 → M1 ; X20.21-25 → M2 | 4 conducteurs + blindage |
+| W5, W6 | X20.31-36 → K1 ; X20.41-46 → K1 | 6 conducteurs + blindage |
+| W7 | X21.11-12 → K1 | 2 conducteurs |
+| W8 | X22.11-12 → K1 | 2 conducteurs |
+| W9 | X12.21-22 → K1 (option) | 2 conducteurs |
+Sections : vides sur le folio, à fixer avec les calibres (05 A8).
+
+### Hors v1 (reporté)
+f50 pupitre, f60 E/S RPi (bobines YV1 à YV4, côté PCB des signaux et du contact aux.), caméra, liaison Ethernet RPi ↔ PC (synoptique f03 seulement, B10).

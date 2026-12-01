@@ -22,7 +22,6 @@ Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et da
 ## Thème 4 : schéma
 1. Plan des folios proposé dans `04_REGLES_DESSIN.md` [H] : validé tel quel ? Je garde les numéros internes = numéros affichés (pas de table `NUMFOL` comme sur TTK).
 2. Repères proposés dans `02_MATERIEL.md` [H] (QF1 différentiel, KM1 contacteur, G1 / G2 / G3 alimentations, U1 / U2 drivers, YV1 à YV4 électrovannes, K1 RPi) : d'accord ? Sur TTK les alimentations étaient T1 à T3 ; ici G (IEC 81346-2, source d'énergie).
-
 3. (N11) Couleurs : j'ai mis les signaux PUL / DIR / ENA, le contact aux. KM1 et le 5 V de la RPi en bleu foncé (commande CC, IEC 60204-1, comme TTK), avec le type « Commande 24VDC » / « 0V ». Créer un type de fil « 5 V » dans WinRelais, ou garder ces types ? *Défaut : garder (seule la couleur compte).*
 4. (N11) G1 (48 V) et G3 (5 V) utilisent le symbole standard « Alim 230ac_24dc » : broches nommées « 24V » / « 0V » (le plan de bornier écrit « -G3:24V » pour le + 5 V). Remplacé par le symbole de la vraie alimentation dès la référence connue (05 A6) ? *Défaut : oui ; en attendant, noms masqués sur G1 / G3.*
 

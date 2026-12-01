@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N10, folios 70, 80, 90
+Tous [H], réversibles. Détail : `vitis_schema.py` (section 70 / 80 / 90), `nomenclature.py`, `saisie.json`.
+- [H] Un seul folio de plans de bornier (f70, 2 rangées) au lieu de 4 sur TTK : 36 bornes. Pas de numéros de fil (v1). Un bornier trop long pour une rangée serait coupé ; si tout ne tient plus, le script s'arrête (ajouter un folio à `PLANS_FOL`).
+- [H] Côté terrain (bas du plan) = côté du câble ; sans câble (X11.21-22, voyant de porte H2), côté des appareils hors armoire ou de porte (M, S, H2, YV). Potentiel commun : le disjoncteur d'abord (« -QF7:4 (f11) +1 ») ; bornes de terre reliées au peigne : « Terre PE (peigne f10) ». Conducteur sans numéro dans le trait du câble : « V/J », ou « blindage » pour un câble blindé (W3, W4).
+- [H] Nomenclature : deux types de bornes, « passage » et « terre », d'après le symbole (PT 2,5 / PT 4 inconnus), références « à vérifier ». Matériel non dessiné : coffret +A1 RS PRO 775-5338 ([D]), K1 (RPi 5 + PCB), YV1 à YV4 (quantité à vérifier : 3 ou 4), rail / goulottes / butées. Mini PC vision et caméra non listés (partie de Tesnim).
+- [H] `saisie.json` : bornes et câbles repris du schéma (composition = celle dessinée) ; destination des câbles vers la RPi : « K1 RPi / PCB (hors armoire) » (pas de colonne Loc. dans la nomenclature pour eux).
+- [H] Synoptique : bloc 5 V = « -G3 alimentation 5 V », pupitre avec « -S1 arrêt d'urgence », liaison « -W2 arrêt d'urgence » vers +P1.
+
 ## 01/12/2026, nuit n° 2 : tâche N9, dessin de f21 et f22
 Tous [H], réversibles. Détail : `vitis_schema.py` (section 21 et 22).
 - [H] Bornes X21.11 = 0 V, X21.12 = +24 V ; X22.11 = 0 V, X22.12 = +5 V (la spécification v1 disait .11 = +, .12 = 0 V). Motif : sur le symbole standard, les broches 0V sont à gauche des broches 24V ; bornes dans l'axe des broches, numéros croissants de gauche à droite, aucun croisement.

@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N10, folios 70, 80, 90 générés (Claude Code, Julien absent)
+`saisie.json` de Vitis remplie avec ce qui est dessiné (bornes par câble, bornes de terre, câbles W1-W9 ; types, références, longueurs et rails « à définir »). `nomenclature.py` débarrassé des données de TTK. `vitis_schema.py` génère f70 (plans de bornier, sur le modèle de TTK v46), f80 (liste des câbles) et f90 (nomenclature). Sommaire et synoptique à jour. Contrôles à 0. Choix [H] dans `DECISIONS.md`.
+
 ## 01/12/2026, nuit n° 2 : tâche N9, dessin de f21 et f22 (Claude Code, Julien absent)
 Dessin de f21 (G2 24 V, X21.11-12, câble W7 vers les relais des électrovannes du PCB de la RPi) et f22 (G3 5 V, X22.11-12, câble W8 vers l'entrée 5 V du PCB) dans `vitis_schema.py`, selon la spécification v1 et sur le modèle de G1 (f20). L / N en renvoi depuis QF3 (f10) et QF4 (f11), PE vers le peigne. Écart : 0 V sur la borne .11. f60 non dessiné (brochage non sûr). Contrôles à 0. Choix dans DECISIONS (N9).
 

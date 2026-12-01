@@ -67,9 +67,9 @@ Lu : `CLAUDE.md`, `README.md`, `memoire/README.md`, `10_REPRISE_AUTRE_MODELE.md`
 | `xrs_tool.py` | `parse`, `build_nets`, `verifier`, `nomenclature`, `resume` | aucune |
 | `xrs_chevauchements.py` | Chevauchements (numéros, textes, renvois, câbles, corps de symboles) | accepte un schéma sans section `¤#Numero¤` (30/11) |
 | `xrs_numeros.py` | Contrôle des numéros de fil (un numéro = un potentiel) | aucune |
-| `nomenclature.py` | Nomenclature f90 et liste des câbles f80 (lit `implantation/generateur/saisie.json`) | lit `schema_elec/implantation/generateur/saisie.json` (Vitis, vide au 30/11) ; pas encore appelé par `vitis_schema.py` |
+| `nomenclature.py` | Nomenclature f90 et liste des câbles f80 (lit `implantation/generateur/saisie.json`) | adapté à Vitis le 01/12 (N10 : bornes « passage » / « terre », matériel non dessiné de Vitis) ; appelé en fin de `vitis_schema.py` (f80, f90) avec ses contrôles |
 | `controles/` | `tout.sh`, `symboles.py`, `cadres.py`, `textes.py`, `bornes.py`, `bbox.py`, `folio.py`, `retouche.py`, `centrage.py` | chemins TTK en dur remplacés par des chemins relatifs ; `d11.py` (24 V / 0 V des alimentations T1-T3 de TTK) non copié |
 | `vitis_schema.py` | Le schéma Vitis (nouveau) | — |
 | `ttk_schema.py` | **Non copié** : spécifique TTK (lit le classeur Excel de TTK). Référence de lecture seulement. | — |
 
-Commande de contrôle (depuis la racine du dépôt) : `sh schema_elec/outils/controles/tout.sh <essai.xrs> JJ/MM/AAAA`.
+Commande de contrôle (depuis la racine du dépôt) : `sh schema_elec/outils/controles/tout.sh <essai.xrs> JJ/MM/AAAA`, avec `VITIS_FOLIOS_TEXTE=01,02,03,70,80,90` depuis le 01/12 (N10 : folios de tableaux).

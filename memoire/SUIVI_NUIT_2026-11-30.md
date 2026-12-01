@@ -27,7 +27,7 @@ Consignes : `PROMPT_INITIAL_2026-11-30.md` (cadrage) + `CONSIGNES_JULIEN_2026-11
 | N8 | 01:30 | Dessiner f20 (alimentation 48 V, U1 / U2 DM860H, bornes, câbles, M1 / M2) | idem | N5 | vitis_schema.py | fait |
 | N9 | 02:30 | Dessiner f21 (alimentation 24 V, électrovannes bistables) et f22 (5 V RPi, option prise) ; f60 E/S RPi seulement si N2 donne un brochage sûr | idem | N5 | vitis_schema.py | fait |
 | N10 | 03:30 | Générer f70 (plans de bornier), f80 (câbles), f90 (nomenclature) : `saisie.json` Vitis (bornes, câbles), `nomenclature.py` ; synoptique et sommaire à jour | script, saisie.json | N6-N9 (ce qui existe) | vitis_schema.py, saisie.json | fait |
-| N11 | 04:30 | Contrôle croisé sévère : `tout.sh`, `folio.py` sur chaque folio, comparaison des pratiques avec TTK v46 (types de fil, couleurs, renvois, bornes, PE, cartouche), cohérence mémoire ↔ schéma ↔ 05. Corriger ce qui est faux, consigner le reste | corrections + section « Contrôle N11 » ici | N6-N10 | tous | à faire |
+| N11 | 04:30 | Contrôle croisé sévère : `tout.sh`, `folio.py` sur chaque folio, comparaison des pratiques avec TTK v46 (types de fil, couleurs, renvois, bornes, PE, cartouche), cohérence mémoire ↔ schéma ↔ 05. Corriger ce qui est faux, consigner le reste | corrections + section « Contrôle N11 » ici | N6-N10 | tous | en cours (04:30) |
 | N12 | 05:30 | Rattrapage des tâches « interrompu » / « reporté » si possible ; brouillon **v1** dans `schema_elec/schema/generes/brouillon/` (+ `_verification.md`) ; `RAPPORT_NUIT_2_2026-12-01.md` court ; contrôle final (TTK et Tesnim intacts) ; `git pull --rebase` puis **push** (autorisé par Julien le 30/11 au soir), jamais `--force` ; si conflit, ne pas forcer, consigner | rapport, push | toutes | tous | à faire |
 
 ## Journal des tâches

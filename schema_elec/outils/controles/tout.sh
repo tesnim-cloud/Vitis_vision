@@ -16,6 +16,6 @@ else
   echo "=== numeros : schéma pas encore numéroté (non contrôlé)"
 fi
 echo "=== cadres"; python "$C/cadres.py" "$OUT" | tail -3
-echo "=== textes hors 10-69"; python "$C/textes.py" "$OUT" "${VITIS_FOLIOS_TEXTE:-01,02,03}" | tail -3
+echo "=== textes hors 10-69"; python "$C/textes.py" "$OUT" "${VITIS_FOLIOS_TEXTE:-01,02,03,70,80,90}" | tail -3
 echo "=== bornes"; python "$C/bornes.py" "$OUT" | head -4
 echo "=== symboles CUSTOM"; python "$C/symboles.py" | tail -3

@@ -2,6 +2,15 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N8, dessin de f20
+Tous [H], réversibles. Détail : `vitis_schema.py` (section 20).
+- [H] Sorties de G1 : les 2 paires sont en parallèle dans l'alimentation ; U2 sur « 24V » 1re broche et « 0V » 2e, U1 sur les 2 autres. Motif : l'ordre des bornes de G1 (0V 0V + +) et des drivers (+V -V +V -V) impose au moins 3 croisements ; cette affectation en donne 3 (une paire par driver : 4).
+- [H] Signaux PUL / DIR / ENA sur f20 (pas de report sur f60) : bornes X20.31-36 (U1) et X20.41-46 (U2) par paires (pas 400, 800 entre paires, comme A+ A- / B+ B-), câbles W5 / W6, fils en attente dans le cadre « K1 RPi / PCB (hors armoire) ». Type `PDC`.
+- [H] Composition des câbles écrite « 4 cond. blindé » (W3, W4) et « 6 cond. blindé » (W5, W6) au lieu de « 4 conducteurs + blindage » : place sur le folio. Section vide.
+- [H] Blindage des câbles moteur : borne de terre X20.15 / X20.25, renvoi PE vers le peigne du f10 ; côté moteur non raccordé (fil arrêté sous le câble, comme TTK v46). Blindage de W5 / W6 : non dessiné (05, B15).
+- [H] U1 / U2 : référence Jkongmotor JK-DM860H gardée dans le symbole (sûre, [D]), fonction seule affichée ; champ 4 vide (réglage DIP à fixer). Noms de broches masqués (déjà dessinés dans le symbole, comme TTK).
+- [H] Nouveau symbole `CUSTOM\Moteur_pas-a-pas_bipolaire_generique.xsy` : copie du 34IP65-85, nom changé, champs 3 et 4 et référence vides, couleurs de fils (BK, GN, RD, BU) retirées (propres au moteur StepperOnline). Librairie du PC et `schema_elec/librairie_winrelais/`, identiques.
+
 ## 01/12/2026, nuit n° 2 : tâche N7, dessin de f12
 Tous [H], réversibles. Détail : `vitis_schema.py` (section 12). AU sans réarmement ni auto-maintien : décision [D] de Julien, appliquée telle quelle.
 - [H] Bornes du pupitre : X12.11 terre (à gauche, comme X10.11), X12.12 phase vers S1, X12.13 retour vers KM1 A1 (la spécification v1 disait X12.11 L, X12.12 retour, X12.13 PE). Motif : le renvoi PE monte sans croiser le fil X12.13 → A1 ; bornes du câble W2 à la suite.

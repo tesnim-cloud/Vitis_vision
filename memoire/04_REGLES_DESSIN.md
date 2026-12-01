@@ -132,6 +132,7 @@ Base : folios 10, 12, 13, 20, 21 de TTK v46 lus par calcul (`folio.py`, 30/11) ;
 - U1 « Driver pas-à-pas translation », U2 « Driver pas-à-pas rotation mandrin » ; champ 4 vide (réglage DIP à fixer avec Julien).
 - Moteurs : X20.11 à X20.14 (M1 A+, A-, B+, B-), X20.15 terre (blindage) ; X20.21 à X20.25 pour M2 ; câbles W3 (M1) et W4 (M2) « 4 conducteurs + blindage » ; M1 « Moteur translation », M2 « Moteur rotation mandrin » dans le cadre pointillé « +M ».
 - Signaux : X20.31 à X20.36 (U1 PUL+, PUL-, DIR+, DIR-, ENA+, ENA-), X20.41 à X20.46 (U2) ; câbles W5 (U1) et W6 (U2) « 6 conducteurs + blindage » vers le cadre pointillé « K1 RPi / PCB (hors armoire, f60) ». Si le folio est trop chargé : signaux sur f60, X60.xx, et noter le report dans le suivi.
+- Dessiné (N8, 01/12), signaux gardés sur f20. Écarts : sorties de G1 croisées (3 croisements, minimum) ; compositions « 4 cond. blindé » / « 6 cond. blindé » ; cadre K1 sans « f60 » ; blindage de W5 / W6 non dessiné (DECISIONS, N8).
 
 ### f21 24 V
 - G2 « Alimentation 24 V CC électrovannes » ; champ 4 « 24 V CC » ; L / N / PE en renvoi depuis f10.

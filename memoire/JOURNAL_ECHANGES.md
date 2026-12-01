@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N8, dessin de f20 (Claude Code, Julien absent)
+Dessin de f20 dans `vitis_schema.py` selon la spécification v1, mise en page lue sur le f20 de TTK v46 (`folio.py`) et dans `ttk_schema.py` (lecture seule) : G1 48 V (L / N en renvoi depuis QF2, f10 ; PE vers le peigne), U1 / U2 JK-DM860H, M1 / M2 par X20.11-15 / X20.21-25 et W3 / W4 blindés (blindage sur borne de terre), signaux PUL / DIR / ENA par X20.31-36 / X20.41-46 et W5 / W6 vers la RPi (fils en attente). Nouveau symbole moteur générique. Contrôles à 0. Point ouvert B15 (blindages). Choix dans DECISIONS (N8).
+
 ## 01/12/2026, nuit n° 2 : tâche N7, dessin de f12 (Claude Code, Julien absent)
 Dessin de f12 dans `vitis_schema.py` selon la spécification v1 : AU S1 (NF) sur le pupitre +P1 par X12.11-13 et W2 3G, en série avec la bobine KM1 (phase et neutre en renvoi depuis QF7, f11) ; contact auxiliaire KM1 en option vers la RPi par X12.21-22 et W9. Sans réarmement (décision de Julien). Écart : ordre des bornes X12 (terre à gauche). Contrôles à 0 (attentions : fils en attente voulus, références croisées KM1 comme TTK). Erreur de suivi corrigée : N8 et N9 marquées « fait » par erreur par N6, remises à « à faire ». Choix dans DECISIONS (N7).
 

@@ -78,6 +78,8 @@ Règle : un symbole CUSTOM n'est réutilisé que si la référence correspond **
 | `CUSTOM\Schneider_LC1D09BD_*` | Bobine 24 V CC (BD) ; le contacteur de Vitis a sa bobine dans le circuit 230 V (phase → AU → bobine → neutre). Référence du contacteur acheté à fournir. |
 | `CUSTOM\StepperOnline_34IP65-85_moteur_pas-a-pas.xsy` | NEMA 34 de TTK ; moteurs Vitis NEMA 24 ou 34 [?] (la V3 : 24IP65-30). |
 
+Moteurs M1, M2 (N8, 01/12) : `CUSTOM\Moteur_pas-a-pas_bipolaire_generique.xsy` créé (copie du 34IP65-85 sans fabricant, référence ni couleurs de fils ; broches A+, A-, B+, B-), dans la librairie du PC et `schema_elec/librairie_winrelais/`.
+
 ### Librairie standard (sans référence fabricant)
 | Appareil | Symbole |
 |---|---|

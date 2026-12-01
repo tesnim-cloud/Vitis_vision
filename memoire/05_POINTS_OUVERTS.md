@@ -32,6 +32,7 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | B12 | PCB de la RPi : celui des prototypes (Clean and Protech, 8 relais) ou un autre ? 4 EV bistables + caméra = 9 relais (10, 30/11 N2) | [?] |
 | B13 | Séquence machine + vision : qui la mène (RPi ou PC), messages, conduite si l'autre ne répond plus (`11` § 3) | [?] |
 | B14 | 0 V des alimentations 48 V, 24 V, 5 V : relié à la terre (TBTP) ou flottant (TBTS) ? (N5, 30/11) | [?] ; défaut [H] N5 : flottant, aucune liaison dessinée |
+| B15 | Blindages : câbles moteur W3 / W4 (côté armoire à la terre, côté moteur ?) et câbles de signaux W5 / W6 (à la terre côté armoire, côté PCB, ou pas du tout ?) (N8, 01/12) | [?] ; défaut [H] N8 : W3 / W4 sur X20.15 / X20.25 (terre), côté moteur non raccordé ; W5 / W6 non dessiné |
 
 ## C. Incohérences connues (non tranchées)
 | N° | Incohérence |

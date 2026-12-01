@@ -20,6 +20,8 @@ Historique
 - 01/12/2026 (nuit n° 2, tâche N8) : f20 (-G1 48 V, drivers -U1 / -U2 JK-DM860H, moteurs -M1 / -M2 par X20.11-15 /
   X20.21-25 et W3 / W4, signaux PUL / DIR / ENA par X20.31-36 / X20.41-46 et W5 / W6 vers la RPi, fils en attente).
   Moteur : nouveau symbole CUSTOM générique (copie du 34IP65-85 sans référence ni couleurs de fils).
+- 01/12/2026 (nuit n° 2, tâche N9) : f21 (-G2 24 V, X21.11-12, W7 vers les relais des électrovannes du PCB) et f22
+  (-G3 5 V, X22.11-12, W8 vers l'entrée 5 V du PCB), fils en attente côté PCB. f60 non dessiné (brochage non sûr).
 """
 import os
 import re
@@ -43,6 +45,8 @@ FOLIOS = [
     ("11", "SERVICES 230 V", "DISJONCTEUR 5 V, PRISES RPI ET PC (OPTION), COMMANDE ET VOYANTS"),
     ("12", "ARRET D'URGENCE ET CONTACTEUR", "ARRET D'URGENCE -S1 (PUPITRE), BOBINE -KM1, CONTACT AUXILIAIRE (OPTION)"),
     ("20", "48 V, DRIVERS ET MOTEURS", "ALIMENTATION 48 V -G1, DRIVERS -U1 / -U2, MOTEURS -M1 / -M2, SIGNAUX VERS LA RPI"),
+    ("21", "24 V", "ALIMENTATION 24 V -G2 VERS LES RELAIS DES ELECTROVANNES (PCB DE LA RPI)"),
+    ("22", "5 V", "ALIMENTATION 5 V -G3 VERS L'ENTREE 5 V DU PCB DE LA RPI"),
 ]
 F = {n: g.folio(n, t, d) for n, t, d in FOLIOS}
 
@@ -379,6 +383,33 @@ for pin, rang, cible in ((("24V", 0), 0, U2_["+V"]), (("24V", 1), 1, U1_["+V"]),
     p = g1[pin]
     yr = p.y + 400 + 400 * rang
     W(f, [p, (p.x, yr), (cible.x, yr), cible], "PDC")
+
+# ======================================================================== 21 24 V et 22 5 V
+# Spécification v1 (N5) : même mise en page que -G1 (f20). Une alimentation, deux bornes, un câble 2 conducteurs vers
+# le PCB de la RPi (hors armoire), fils en attente : relais des électrovannes et entrée 5 V = électronique du PCB, non
+# dessinée (à fournir par Julien ; bobines -YV1 à -YV4 reportées au f60). Bornes (N9, [H]) : .11 = 0 V (à gauche,
+# broche 0V de l'alimentation dans l'axe), .12 = + (à droite) : bornes croissantes de gauche à droite, aucun croisement.
+for f, rep, cle, des, carac, noms, tp, tm, wc, desig_c, lignes_k1 in (
+        ("21", "G2", "G2", "Alimentation 24 V CC électrovannes", "24 V CC", True, "24", "0V", "W7",
+         "24 V vers relais des électrovannes", ("K1 RPi / PCB (hors armoire)", "relais des électrovannes -YV1 à -YV4")),
+        ("22", "G3", "G3", "Alimentation 5 V CC RPi", "5 V CC", False, "PDC", "PDC", "W8",
+         "5 V vers RPi", ("K1 RPi / PCB (hors armoire)", "entrée 5 V"))):
+    ga = g.place(ALIM, rep, F[f], XG, YG, champs={2: des, 3: "", 4: carac}, ref=("", "", ""), prefix="G", wrap=22,
+                 fpos=(1800, 400), loc="A1", noms=noms)
+    arrivee(cle + ":N", f, W(f, [ga["N"], (XG, YT20)], "N"), "N")
+    arrivee(cle + ":L", f, W(f, [ga["L"], (XG + 1200, YT20)], "L"), "L")
+    PE_DEST.append((f, W(f, [ga["GND"], (ga["GND"].x - 800, ga["GND"].y)], "PE")))
+    p0, pp = ga[("0V", 1)], ga[("24V", 0)]           # 0V (x + 400) et + (x + 1200) : pas de 800 entre les bornes
+    bornes_ = []
+    for k, (p, t, nom) in enumerate(((p0, tm, "0 V"), (pp, tp, "+" + carac.replace(" CC", "")))):
+        b = borne(f"X{f}.1{k + 1}", f, p.x, YG + 3200, f"Alimentation -{rep} : {nom}")
+        W(f, [p, b["1"]], t)
+        W(f, [b["2"], (p.x, YG + 6400)], t)        # côté PCB pas encore dessiné : fils en attente
+        bornes_.append(p.x)
+    g.cable(F[f], 0, 0, YG + 4800, wc, "2 conducteurs", desig_c, bornes_, ovale=True, blinde=False)
+    g.cadre(F[f], XG - 400, YG + 5600, XG + 5200, YG + 7600, width=20, dashed=True)
+    texte(f, XG - 200, YG + 6800, lignes_k1[0], 220, 0, 1)
+    texte(f, XG - 200, YG + 7150, lignes_k1[1], 200)
 
 # ======================================================================== liaisons entre folios, terre, centrage
 # (à garder en fin de script : les folios ajoutés plus haut remplissent ARRIVEE et PE_DEST)

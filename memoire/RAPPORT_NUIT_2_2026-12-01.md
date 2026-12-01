@@ -37,7 +37,7 @@ Tous dans `DECISIONS.md` (sections N4 à N11), réversibles. Les principaux :
 ## Contrôles de fin (N12)
 - Dépôt TTK : `git status` vide. Dépôt des prototypes `Vitis-Optima` : `git status` vide.
 - Fichiers de Tesnim (`camera/`, `machine/`, `connection/`, `test.txt`) : aucune différence depuis `73ae75c`.
-- Push : voir la ligne N12 du suivi (résultat du `git pull --rebase` + `git push origin main`).
+- Push : `git pull --rebase` (déjà à jour), puis `git push origin main` réussi le 01/12 vers 05:45 (`73ae75c..f8f8c26`, nuits n° 1 et n° 2), sans `--force`. Ce dernier commit (résultat du push) est poussé à part.
 
 ## Commits (nuit n° 2, du plus ancien au plus récent)
 Les commits de la nuit n° 1 (`df9aad9` à `6e9ff47`) partent dans le même push.

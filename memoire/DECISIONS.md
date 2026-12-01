@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N11, contrôle croisé
+- [H] Types de fil corrigés : signaux PUL / DIR / ENA (f20 : + en `24`, - en `0V`), contact auxiliaire KM1 vers la RPi (f12 : `24`) et 5 V de la RPi (f22 : `24` / `0V`) passent de `PDC` (noir) au bleu foncé. Motif : tableau des couleurs de 04 (IEC 60204-1 13.2.4, repris de TTK, [D]) : noir = puissance, bleu foncé = commande CC ; TTK v46 met ses signaux de drivers en `24` / `0V`. Remplace les choix N5 (types) et N7 (contact aux. en `PDC`). Le nom du type « Commande 24VDC » reste pour le 5 V : seule la couleur compte (type dédié 5 V : question à Julien).
+- [H] Repère des esclaves aligné à gauche (la bobine KM de la librairie centrait « KM1 » sur le point d'accroche, décalé de la fonction).
+
 ## 01/12/2026, nuit n° 2 : tâche N10, folios 70, 80, 90
 Tous [H], réversibles. Détail : `vitis_schema.py` (section 70 / 80 / 90), `nomenclature.py`, `saisie.json`.
 - [H] Un seul folio de plans de bornier (f70, 2 rangées) au lieu de 4 sur TTK : 36 bornes. Pas de numéros de fil (v1). Un bornier trop long pour une rangée serait coupé ; si tout ne tient plus, le script s'arrête (ajouter un folio à `PLANS_FOL`).

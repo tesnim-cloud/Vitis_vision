@@ -85,7 +85,7 @@ Base : folios 10, 12, 13, 20, 21 de TTK v46 lus par calcul (`folio.py`, 30/11) ;
 - Symboles : chemins relatifs à la librairie (`VITIS_LIB`). Librairie standard, sauf U1 / U2 (référence sûre) et M1 / M2 (symbole générique à créer).
 - Champs : 1 repère ; 2 fonction ; 3 fabricant + référence **vide** ; 4 caractéristiques : seulement le sûr (ex. « 30 mA », « 48 V CC », « 1P+N »), sinon vide. Jamais « à vérifier » sur un folio.
 - Pas de numéros de fil en v1 (numérotation après validation par Julien).
-- Types de fil : `L`, `N`, `PE` (230 V) ; `PDC` pour le 48 V, le 5 V et les signaux PUL / DIR / ENA [H] ; `24` et `0V` pour le 24 V.
+- Types de fil : `L`, `N`, `PE` (230 V) ; `PDC` (noir) pour la puissance CC seule (48 V, phases des moteurs) ; `24` / `0V` (bleu foncé) pour la commande CC : 24 V, 5 V de la RPi, signaux PUL / DIR / ENA (+ en `24`, - en `0V`), contact aux. KM1 (corrigé par N11 le 01/12 : N5 avait mis le 5 V et les signaux en `PDC`, contraire au tableau des couleurs [D] ci-dessus et à TTK v46).
 - Mise en page reprise de TTK v46 : bornes au pas de 800 ; disjoncteurs alignés sur une ligne (y ≈ 5600), départs espacés de 5600 ; textes du symbole à droite (x + 1100) ; bornes vers le terrain décalées d'une sur deux (y et y + 600) pour que les repères ne se touchent pas ; appareils hors armoire dans un cadre pointillé avec le lieu (+M, +P1, « K1 hors armoire ») ; contenu centré (`g.centrer`).
 - Renvois : sortie d'un départ sur un folio → entrée de l'appareil sur le folio de destination (L et N, PE si l'appareil a une borne PE).
 

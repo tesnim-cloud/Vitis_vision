@@ -154,6 +154,8 @@ liaison(XA2, XM1, 17200, "-W2 arrêt d'urgence")
 # ======================================================================== outils des folios de schéma (10 et plus)
 # Spécification v1 (memoire/04_REGLES_DESSIN.md, N5) : symboles standard, champ 3 (fabricant + référence) vide,
 # champ 4 = seulement le sûr. Pas de numéros de fil en v1. Repère : préfixe = lettres du repère (QF1 -> QF).
+# Types de fil (N11, couleurs [D] de 04) : PDC (noir) = puissance CC seulement (48 V, phases moteurs) ; commande CC
+# (signaux PUL / DIR / ENA, contact aux. vers la RPi, 5 V de la RPi) = « 24 » / « 0V » (bleu foncé), comme TTK v46.
 DISJ_DIFF = "Disjoncteurs\\Disj Différentiel PN.xsy"     # 1 -> 2 : N (pôle sans déclencheur), 3 -> 4 : L (lu au .xsy)
 DISJ = "Disjoncteurs\\Disjoncteur PN.xsy"                # idem
 CONTACTEUR_2P = "Contacteurs\\Contacteur bipolaire.xsy"
@@ -317,12 +319,12 @@ arrivee("f12:N", f, W(f, [km1b["A2"], (XK, 9600)], "N"), "N")
 km1c = esclave(CONTACT_NO, "KM1", f, XC, 4400, "Option : état puissance vers RPi", fpos=(1400, 400))
 b1221 = borne("X12.21", f, XC, 7600, "Contact aux. -KM1 vers RPi (option)")
 b1222 = borne("X12.22", f, XC + 800, 7600, "Contact aux. -KM1 vers RPi (option)")
-W(f, [km1c["1"], (XC, 3600), (XC + 800, 3600), b1222["1"]], "PDC")
-W(f, [km1c["2"], b1221["1"]], "PDC")
+W(f, [km1c["1"], (XC, 3600), (XC + 800, 3600), b1222["1"]], "24")
+W(f, [km1c["2"], b1221["1"]], "24")
 g.cable(F[f], 0, 0, 9600, "W9", "2 conducteurs", "Etat puissance vers RPi (option)", [XC, XC + 800], ovale=True,
         blinde=False)
 for b in (b1221, b1222):                            # côté PCB pas encore dessiné (électronique à fournir) : fils en attente
-    W(f, [b["2"], (b["2"].x, 11200)], "PDC")
+    W(f, [b["2"], (b["2"].x, 11200)], "24")
 g.cadre(F[f], XC - 800, 10400, XC + 3600, 12400, width=20, dashed=True)
 texte(f, XC - 600, 11800, "K1 RPi / PCB (hors armoire)", 220, 0, 1)
 
@@ -379,8 +381,9 @@ for u, m, wm, ws, nb, xu, des_u, des_m in (
         haut = s.endswith("+")
         b = borne(f"X20.{nb + 2}{k + 1}", f, xs, YB1 if haut else YB2, f"Driver -{u} : {s}",
                   fpos=(-500, 125) if haut else (150, 125))
-        W(f, [D[s], (xs, D[s].y), b["1"]], "PDC")
-        W(f, [b["2"], (xs, YC + 800)], "PDC")      # côté PCB pas encore dessiné (f60) : fils en attente
+        ts = "24" if haut else "0V"               # N11 : signal de commande CC (bleu foncé, comme TTK v46)
+        W(f, [D[s], (xs, D[s].y), b["1"]], ts)
+        W(f, [b["2"], (xs, YC + 800)], ts)      # côté PCB pas encore dessiné (f60) : fils en attente
     g.cable(F[f], 0, 0, YC, ws, "6 cond. blindé", f"Signaux -{u} vers RPi", xs_sig, ovale=True, blinde=True)
     g.cadre(F[f], x0s - 400, YC + 400, x0s + 3200, YC + 2000, width=20, dashed=True)
     texte(f, x0s - 200, YC + 1300, "K1 RPi / PCB", 220, 0, 1)
@@ -401,7 +404,7 @@ for pin, rang, cible in ((("24V", 0), 0, U2_["+V"]), (("24V", 1), 1, U1_["+V"]),
 for f, rep, cle, des, carac, noms, tp, tm, wc, desig_c, lignes_k1 in (
         ("21", "G2", "G2", "Alimentation 24 V CC électrovannes", "24 V CC", True, "24", "0V", "W7",
          "24 V vers relais des électrovannes", ("K1 RPi / PCB (hors armoire)", "relais des électrovannes -YV1 à -YV4")),
-        ("22", "G3", "G3", "Alimentation 5 V CC RPi", "5 V CC", False, "PDC", "PDC", "W8",
+        ("22", "G3", "G3", "Alimentation 5 V CC RPi", "5 V CC", False, "24", "0V", "W8",
          "5 V vers RPi", ("K1 RPi / PCB (hors armoire)", "entrée 5 V"))):
     ga = g.place(ALIM, rep, F[f], XG, YG, champs={2: des, 3: "", 4: carac}, ref=("", "", ""), prefix="G", wrap=22,
                  fpos=(1800, 400), loc="A1", noms=noms)

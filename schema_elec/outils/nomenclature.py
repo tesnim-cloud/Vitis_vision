@@ -1,11 +1,13 @@
 """Nomenclature générée par le script (copiée de TTK le 30/11/2026) (option B, Julien 18/11/2026).
+Adaptée à Vitis le 01/12/2026 (nuit n° 2, N10) : bornes « passage » / « terre » (références à vérifier), matériel
+non dessiné de Vitis, pas de boîte de jonction ; appelée en fin de vitis_schema.py (f80, f90).
 
 Une ligne par appareil (repère), puis les bornes par type, le matériel non dessiné et les câbles.
 - Appareils : lus dans les symboles posés (champs entiers, non coupés ; RefConstructeur).
-- Bornes : symboles « borne » du schéma, classés par type d'après `implantation/generateur/saisie.json`
-  (listes PT 4 et terre) ; PTFIX d'après le nom du symbole ; le reste en PT 2,5.
+- Bornes : symboles « borne » du schéma, « terre » (symbole vert/jaune, liste terre de saisie.json) ou
+  « passage » ; TTK : PT 2,5, PT 4, PTFIX.
 - Câbles : `saisie.json` (même source que le dossier d'implantation).
-- Matériel non dessiné : table HORS_SCHEMA (sources : memoire/02_MATERIEL.md, 09_STOCK.md).
+- Matériel non dessiné : table HORS_SCHEMA (sources : memoire/02_MATERIEL.md, 08_IMPLANTATION.md).
 
 `controle(chemin)` relit le .xrs écrit et vérifie que la nomenclature n'a rien oublié (demande de Julien du 18/11).
 """
@@ -28,27 +30,21 @@ ENTETE = ["Repère", "Désignation", "Marque et référence", "Caractéristiques
 ENTETE_CABLES = ["Repère", "Fonction", "Origine", "Destination", "Type et référence", "Conducteurs", "Folio"]
 A_VERIFIER = "à vérifier"
 
-# Bornes : désignation, marque et référence, source (memoire/09_STOCK.md, 17/11)
+# Bornes (Vitis, 01/12/2026, N10) : deux types, d'après le symbole posé ; références à vérifier (matériel non reçu)
 TYPES_BORNES = {
-    "PT 2,5": ("Borne de passage PT 2,5", "Phoenix 3209510"),
-    "PT 4": ("Borne de passage PT 4", "Phoenix 3211757"),
-    "terre": ("Borne de terre vert/jaune", "Phoenix 3211867 (RS 708-1687)"),
-    "PTFIX 6/12": ("Bloc de distribution PTFIX 6/12X2,5", "Phoenix 3273354"),
-    "PTFIX 2X4": ("Bloc distributeur PTFIX 2X4 (bornes W11 / W12)", "Phoenix 1028361"),
-    # v37 (revue Krizox, D08) : bornier de la boîte de jonction machine +BJM-X1 (boîte fabriquée par BEBL, bornes à choisir)
-    "BJM": ("Borne de passage, boîte +BJM", A_VERIFIER),
-    "BJM terre": ("Borne de terre, boîte +BJM", A_VERIFIER),
+    "passage": ("Borne de passage", A_VERIFIER),
+    "terre": ("Borne de terre vert/jaune", A_VERIFIER),
 }
-LOC_BORNES = {"BJM": "BJM", "BJM terre": "BJM"}     # les autres bornes sont dans l'armoire (A1)
-CARAC_BORNES = {"PTFIX 2X4": "2 trous - 6 mm"}   # Julien 18/11   # Qté = nombre de bornes dessinées
-# Matériel acheté mais non dessiné (memoire/02_MATERIEL.md, 09_STOCK.md) : repère, désignation, marque et réf.,
-# caractéristiques, quantité, localisation
+LOC_BORNES = {}       # toutes les bornes sont dans l'armoire (A1)
+CARAC_BORNES = {}     # Qté = nombre de bornes dessinées
+# Matériel non dessiné (memoire/02_MATERIEL.md, 08_IMPLANTATION.md) : repère, désignation, marque et réf.,
+# caractéristiques, quantité, localisation. Mini PC vision et caméra : partie de Tesnim, hors nomenclature électrique.
 HORS_SCHEMA = [
-    ("XR1", "Répartiteur 4P 125 A 7 départs (non dessiné)", "AEE300427", "", "1", "A1"),
-    ("XR2", "Répartiteur 4P 125 A 7 départs (non dessiné)", "AEE300427", "", "1", "A1"),
-    ("XPE1", "Bornier de terre 27 (non dessiné)", "Legrand 404839", "", "1", "A1"),
-    ("", "Butées d'arrêt rail DIN", A_VERIFIER, "", A_VERIFIER, "A1"),
-    ("+BJM", "Boîte de jonction machine (fabrication BEBL)", "BEBL", "", "1", "M"),     # v43 : « Julien 23/11 » retiré
+    ("+A1", "Coffret acier IP66, porte opaque, plaque de montage (non dessiné)", "RS PRO 775-5338", "600 x 400 x 210 mm",
+     "1", "A1"),
+    ("K1", "Raspberry Pi 5 + PCB indus (non dessiné, hors armoire)", A_VERIFIER, "", "1", "-"),
+    ("YV1 à YV4", "Electrovannes bistables 24 V (non dessinées, f60)", A_VERIFIER, "24 V", A_VERIFIER, "M"),
+    ("", "Rail DIN, goulottes, butées (non dessiné)", A_VERIFIER, "", A_VERIFIER, "A1"),
 ]
 
 
@@ -66,21 +62,13 @@ SYMBOLES_BORNES = {"borne 4 mm": "passage", "borne 4 mm terre": "terre", "borne 
 
 
 def est_bjm(rep):
-    """Borne de la boîte +BJM (bornier X1, v37)."""
-    return rep.startswith("X1.")
+    """Borne d'une boîte de jonction (TTK : X1) ; aucune sur Vitis (01/12)."""
+    return False
 
 
 def type_borne(rep, symbole, tb):
-    nature = SYMBOLES_BORNES.get(symbole.lower(), "?")
-    if est_bjm(rep):
-        return "BJM terre" if nature == "terre" else "BJM"
-    if nature in ("PTFIX 6/12", "terre"):
-        return nature
-    if rep in tb.get("PTFIX 2X4", ()):
-        return "PTFIX 2X4"
-    if rep in tb["PT 4"]:
-        return "PT 4"
-    return "PT 2,5"
+    """Vitis (N10) : « terre » si le symbole est vert/jaune, sinon « passage »."""
+    return "terre" if SYMBOLES_BORNES.get(symbole.lower()) == "terre" else "passage"
 
 
 def _champs_bloc(block):

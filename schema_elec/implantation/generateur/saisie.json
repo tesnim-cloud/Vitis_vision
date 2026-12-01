@@ -1,5 +1,5 @@
 {
- "_lisez_moi": "Saisie Vitis (machine vision 1), créée vide le 30/11/2026 (nuit). Données hors schéma, saisies à la main : plaque, rails, bornes, câbles. Modèle de structure : saisie_TTK_exemple.json (copie de TTK). Aucune valeur tant que Julien ne l'a pas fournie (memoire/05_POINTS_OUVERTS.md).",
+ "_lisez_moi": "Saisie Vitis (machine vision 1). Données hors schéma, saisies à la main : plaque, rails, bornes, câbles. Modèle de structure : saisie_TTK_exemple.json (copie de TTK). 01/12/2026 (nuit n° 2, N10) : borniers et câbles repris du schéma généré (f10 à f22) ; types, références, longueurs, rails : « à définir » (matériel non reçu, memoire/05_POINTS_OUVERTS.md).",
  "document": {
   "titre": "Implantation armoire +A1",
   "machine": "Machine vision 1 - Vitis Optima",
@@ -17,17 +17,244 @@
  "rails": {},
  "appareils": [],
  "hors_plaque": [],
- "borniers": [],
+ "borniers": [
+  {
+   "rail": "à définir",
+   "troncon": "",
+   "x0": null,
+   "groupes": [
+    {
+     "cable": "W1",
+     "fonction": "Arrivée réseau 230 V",
+     "bornes": [
+      "X10.11",
+      "X10.12",
+      "X10.13"
+     ]
+    },
+    {
+     "cable": "",
+     "fonction": "Voyant de porte -H2",
+     "bornes": [
+      "X11.21",
+      "X11.22"
+     ]
+    },
+    {
+     "cable": "W2",
+     "fonction": "Arrêt d'urgence -S1 (pupitre +P1)",
+     "bornes": [
+      "X12.11",
+      "X12.12",
+      "X12.13"
+     ]
+    },
+    {
+     "cable": "W9",
+     "fonction": "Contact aux. -KM1 vers RPi (option)",
+     "bornes": [
+      "X12.21",
+      "X12.22"
+     ]
+    },
+    {
+     "cable": "W3",
+     "fonction": "Moteur -M1",
+     "bornes": [
+      "X20.11",
+      "X20.12",
+      "X20.13",
+      "X20.14",
+      "X20.15"
+     ]
+    },
+    {
+     "cable": "W4",
+     "fonction": "Moteur -M2",
+     "bornes": [
+      "X20.21",
+      "X20.22",
+      "X20.23",
+      "X20.24",
+      "X20.25"
+     ]
+    },
+    {
+     "cable": "W5",
+     "fonction": "Signaux -U1 vers RPi",
+     "bornes": [
+      "X20.31",
+      "X20.32",
+      "X20.33",
+      "X20.34",
+      "X20.35",
+      "X20.36"
+     ]
+    },
+    {
+     "cable": "W6",
+     "fonction": "Signaux -U2 vers RPi",
+     "bornes": [
+      "X20.41",
+      "X20.42",
+      "X20.43",
+      "X20.44",
+      "X20.45",
+      "X20.46"
+     ]
+    },
+    {
+     "cable": "W7",
+     "fonction": "24 V vers relais des électrovannes",
+     "bornes": [
+      "X21.11",
+      "X21.12"
+     ]
+    },
+    {
+     "cable": "W8",
+     "fonction": "5 V vers RPi",
+     "bornes": [
+      "X22.11",
+      "X22.12"
+     ]
+    }
+   ]
+  }
+ ],
  "types_bornes": {
-  "_source": "à remplir avec le matériel acheté",
+  "_source": "à remplir avec le matériel acheté. Bornes de terre = symbole vert/jaune du schéma (01/12, N10) ; types de passage (PT 2,5 / PT 4) : à définir.",
   "achetes": {},
   "largeur": {},
   "PT 4": [],
-  "terre": [],
+  "terre": [
+   "X10.11",
+   "X12.11",
+   "X20.15",
+   "X20.25"
+  ],
   "PTFIX 2X4": []
  },
  "couleurs_cables": {},
- "cables": [],
+ "cables": [
+  {
+   "repere": "W1",
+   "fonction": "Arrivée réseau 230 V mono + PE",
+   "origine": "Réseau : rallonge coupée, fiche 2P+T",
+   "destination": "+A1 X10.11 à X10.13",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "3G",
+   "blindage": "non blindé",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "10"
+  },
+  {
+   "repere": "W2",
+   "fonction": "Arrêt d'urgence pupitre",
+   "origine": "+A1 X12.11 à X12.13",
+   "destination": "+P1 -S1",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "3G",
+   "blindage": "non blindé",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "12"
+  },
+  {
+   "repere": "W3",
+   "fonction": "Moteur -M1 (translation)",
+   "origine": "+A1 X20.11 à X20.15",
+   "destination": "+M -M1",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "4 cond. blindé",
+   "blindage": "blindé, sur X20.15 (terre) côté armoire",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "20"
+  },
+  {
+   "repere": "W4",
+   "fonction": "Moteur -M2 (rotation mandrin)",
+   "origine": "+A1 X20.21 à X20.25",
+   "destination": "+M -M2",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "4 cond. blindé",
+   "blindage": "blindé, sur X20.25 (terre) côté armoire",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "20"
+  },
+  {
+   "repere": "W5",
+   "fonction": "Signaux -U1 vers RPi",
+   "origine": "+A1 X20.31 à X20.36",
+   "destination": "K1 RPi / PCB (hors armoire)",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "6 cond. blindé",
+   "blindage": "blindé, raccordement à définir (05 B15)",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "20"
+  },
+  {
+   "repere": "W6",
+   "fonction": "Signaux -U2 vers RPi",
+   "origine": "+A1 X20.41 à X20.46",
+   "destination": "K1 RPi / PCB (hors armoire)",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "6 cond. blindé",
+   "blindage": "blindé, raccordement à définir (05 B15)",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "20"
+  },
+  {
+   "repere": "W7",
+   "fonction": "24 V vers relais des électrovannes",
+   "origine": "+A1 X21.11 / X21.12",
+   "destination": "K1 RPi / PCB (hors armoire)",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "2 conducteurs",
+   "blindage": "non blindé",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "21"
+  },
+  {
+   "repere": "W8",
+   "fonction": "5 V vers RPi",
+   "origine": "+A1 X22.11 / X22.12",
+   "destination": "K1 RPi / PCB (hors armoire)",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "2 conducteurs",
+   "blindage": "non blindé",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "22"
+  },
+  {
+   "repere": "W9",
+   "fonction": "Etat puissance vers RPi (option)",
+   "origine": "+A1 X12.21 / X12.22",
+   "destination": "K1 RPi / PCB (hors armoire)",
+   "type": "à définir",
+   "reference": "",
+   "conducteurs": "2 conducteurs",
+   "blindage": "non blindé",
+   "longueur": "à définir",
+   "statut": "dessiné (N10)",
+   "folio": "12"
+  }
+ ],
  "conducteurs": {},
  "notes_conducteurs": {},
  "apres_boite": [],

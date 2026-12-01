@@ -288,6 +288,7 @@ CONTACT_NO = "Contacteurs\\Contact NO - Contacteur - KM.xsy"
 def esclave(xsy, rep, f, x, y, des, **kw):
     """Élément d'un appareil déjà décrit ailleurs (maître) : repère + fonction, sans référence."""
     kw.setdefault("rep_size", 200)
+    kw.setdefault("align", 0)      # N11 : textes alignés à gauche (la bobine KM de la librairie centre son repère)
     return g.place(xsy, rep, F[f], x, y, champs={2: des}, ref=(), shown=(2,), wrap=22,
                    prefix=re.match(r"[A-Z]+", rep).group(0), **kw)
 

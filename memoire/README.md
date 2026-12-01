@@ -23,7 +23,7 @@ Créée le 30/11/2026 (nuit, Claude Code, sans Julien) à partir de `PROMPT_INIT
 | [revues/](revues/) | Retours de Julien par version (`AAAA-MM-JJ_retours_julien_vNN.md`) |
 | `PROMPT_INITIAL_2026-11-30.md` | Cadrage du 30/11/2026, mot pour mot (référence, ne pas modifier) |
 | `PLAN_NUIT_2026-11-30.md`, `RAPPORT_NUIT_2026-11-30.md` | Nuit n° 1 du 30/11 (faite) |
-| `CONSIGNES_JULIEN_2026-11-30_soir.md`, `SUIVI_NUIT_2026-11-30.md` | Nuit n° 2 : retours de Julien et suivi des 12 tâches |
+| `CONSIGNES_JULIEN_2026-11-30_soir.md`, `SUIVI_NUIT_2026-11-30.md`, `RAPPORT_NUIT_2_2026-12-01.md` | Nuit n° 2 : retours de Julien, suivi des 12 tâches, rapport du matin |
 
 ## Statuts
 - **[D]** décision de Julien
@@ -39,4 +39,4 @@ Créée le 30/11/2026 (nuit, Claude Code, sans Julien) à partir de `PROMPT_INIT
 - Aucune valeur inventée : source citée, ou « à vérifier ».
 - Partie vision : seulement ce que Julien ou Tesnim fournissent (sections « Vision (Tesnim) » de 01 et 03).
 
-Dernière mise à jour : 30/11/2026 (création, nuit ; brouillon v0 ; rapport `RAPPORT_NUIT_2026-11-30.md`).
+Dernière mise à jour : 01/12/2026 (nuit n° 2 ; brouillon v1 ; rapport `RAPPORT_NUIT_2_2026-12-01.md`).

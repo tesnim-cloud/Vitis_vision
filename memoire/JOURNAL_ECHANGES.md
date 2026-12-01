@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N12, brouillon v1, rapport et push (Claude Code, Julien absent)
+Aucune tâche interrompue ou reportée à rattraper (f60 reste bloqué par l'électronique du PCB). `tout.sh` à 0 sur l'essai, puis brouillon v1 généré (`VITIS_2026-12-01_v1.xrs` + `_verification.md`, 12 folios) et recontrôlé (identique à l'essai). Rapport court `RAPPORT_NUIT_2_2026-12-01.md` (fait, bloqué, choix [H], questions, quoi ouvrir dans WinRelais, commits). Contrôle final : TTK et `Vitis-Optima` sans modification, fichiers de Tesnim sans différence depuis `73ae75c`. Puis `git pull --rebase` et `git push origin main` (autorisé par Julien le 30/11 au soir) ; résultat dans le suivi. Aucune décision [H] nouvelle (v1 dans `brouillon/`, comme la v0).
+
 ## 01/12/2026, nuit n° 2 : tâche N11, contrôle croisé (Claude Code, Julien absent)
 Contrôle de tout le schéma : `tout.sh` (à 0), `folio.py` sur chaque folio, comparaison avec TTK v46 en lecture seule (types et couleurs de fil, bornes, PE, renvois, champs, cartouche, sommaire), cohérence mémoire ↔ schéma ↔ 05. Trois erreurs corrigées : signaux des drivers, contact aux. KM1 et 5 V de la RPi tracés en noir (puissance) au lieu du bleu foncé (commande CC) ; repère de la bobine KM1 centré par la librairie ; « Dessiné le » du cartouche resté à la date de TTK. Le reste est conforme ou consigné (section « Contrôle N11 » du suivi, questions 3 et 4 du thème 4).
 

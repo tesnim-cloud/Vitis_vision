@@ -19,6 +19,8 @@ from xrs_tool import split_sections, fields, to_int
 LIB = os.environ.get("VITIS_LIB") or os.environ.get("TTK_LIB") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "librairie")
 GRID = 400
 DATE = os.environ.get("VITIS_DATE") or os.environ.get("TTK_DATE") or "30/11/2026"     # date de modification inscrite au cartouche et dans les symboles
+# N11 (01/12) : « Dessiné le » du cartouche = création du schéma Vitis (30/11/2026, brouillon v0), pas celle du modèle TTK (23/09/2026)
+DATE_DESSIN = os.environ.get("VITIS_DATE_DESSIN") or "30/11/2026"
 NUM_T = 200                     # v38 (Julien 24/11) : taille des numéros de fil, 300 -> 200 sur tout le schéma
 ZONE_X = (1300, 29600)          # cadre utile (hors marges)
 ZONE_Y = (1300, 19600)          # au-dessus du cartouche
@@ -611,6 +613,8 @@ class Gen:
                     f[2] = titre
                 elif key == "DESCRIPTION FOLIO":
                     f[2] = desc
+                elif key == "DATE DESSIN":
+                    f[2] = DATE_DESSIN
                 elif key == "DATE MODIF":
                     f[2] = DATE
                 elif key == "01" and f[11] == "4":

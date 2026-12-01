@@ -17,6 +17,9 @@ Historique
   et PE_DEST (peigne de terre du f10) ; centrage des folios 10 et plus à la toute fin.
 - 01/12/2026 (nuit n° 2, tâche N7) : f12 (AU -S1 sur +P1 par X12.11-13 et W2, bobine -KM1, contact auxiliaire
   -KM1 en option vers la RPi par X12.21-22 et W9). Bobine et contact = esclaves (ref=()), repère + fonction.
+- 01/12/2026 (nuit n° 2, tâche N8) : f20 (-G1 48 V, drivers -U1 / -U2 JK-DM860H, moteurs -M1 / -M2 par X20.11-15 /
+  X20.21-25 et W3 / W4, signaux PUL / DIR / ENA par X20.31-36 / X20.41-46 et W5 / W6 vers la RPi, fils en attente).
+  Moteur : nouveau symbole CUSTOM générique (copie du 34IP65-85 sans référence ni couleurs de fils).
 """
 import os
 import re
@@ -39,6 +42,7 @@ FOLIOS = [
     ("10", "ARRIVEE ET PUISSANCE", "ARRIVEE 230 V, DIFFERENTIEL -QF1, CONTACTEUR -KM1, DISJONCTEURS 48 V ET 24 V"),
     ("11", "SERVICES 230 V", "DISJONCTEUR 5 V, PRISES RPI ET PC (OPTION), COMMANDE ET VOYANTS"),
     ("12", "ARRET D'URGENCE ET CONTACTEUR", "ARRET D'URGENCE -S1 (PUPITRE), BOBINE -KM1, CONTACT AUXILIAIRE (OPTION)"),
+    ("20", "48 V, DRIVERS ET MOTEURS", "ALIMENTATION 48 V -G1, DRIVERS -U1 / -U2, MOTEURS -M1 / -M2, SIGNAUX VERS LA RPI"),
 ]
 F = {n: g.folio(n, t, d) for n, t, d in FOLIOS}
 
@@ -308,6 +312,73 @@ for b in (b1221, b1222):                            # côté PCB pas encore dess
     W(f, [b["2"], (b["2"].x, 11200)], "PDC")
 g.cadre(F[f], XC - 800, 10400, XC + 3600, 12400, width=20, dashed=True)
 texte(f, XC - 600, 11800, "K1 RPi / PCB (hors armoire)", 220, 0, 1)
+
+# ======================================================================== 20 48 V, DRIVERS ET MOTEURS
+# Spécification v1 (N5) ; mise en page reprise du f20 de TTK v46 (DM860H, bornier, câble blindé, moteur sous le driver).
+# -G1 en haut à gauche ; ses 2 sorties sont en parallèle dans l'alimentation : 3 croisements au minimum entre l'ordre
+# des bornes de -G1 (0V 0V + +) et celui des drivers (+V -V +V -V) ; affectation retenue = celle qui en donne 3 (N8, [H]).
+# Signaux PUL / DIR / ENA : bornier X20.31-36 (-U1) et X20.41-46 (-U2), câbles W5 / W6 vers la RPi (côté PCB : f60).
+f = "20"
+ALIM = "Alimentations\\Alim 230ac_24dc.xsy"        # N, L en haut ; 0V, 0V, 24V, 24V en bas ; GND (PE) à gauche
+DRIVER = "CUSTOM\\Jkongmotor_JKDM860H_driver_pas-a-pas.xsy"
+MOTEUR = "CUSTOM\\Moteur_pas-a-pas_bipolaire_generique.xsy"
+XG, YG, YT20 = 4400, 3600, 2800                    # -G1 (broche N) ; arrivée des renvois L / N
+YD = 8000                                          # haut des drivers (+V, -V)
+YB1, YB2 = YD + 3600, YD + 4200                    # bornes sur 2 niveaux (repères de part et d'autre)
+YC = YD + 5200                                     # câbles W3 à W6
+g1 = g.place(ALIM, "G1", F[f], XG, YG, champs={2: "Alimentation 48 V CC", 3: "", 4: "48 V CC"}, ref=("", "", ""),
+             prefix="G", wrap=22, fpos=(1800, 400), loc="A1", noms=False)
+arrivee("G1:N", f, W(f, [g1["N"], (XG, YT20)], "N"), "N")
+arrivee("G1:L", f, W(f, [g1["L"], (XG + 1200, YT20)], "L"), "L")
+PE_DEST.append((f, W(f, [g1["GND"], (g1["GND"].x - 800, g1["GND"].y)], "PE")))
+SIG = ("PUL+", "PUL-", "DIR+", "DIR-", "ENA+", "ENA-")
+DXS = (0, 400, 1200, 1600, 2400, 2800)             # colonnes des signaux (par paire, comme A+ A- / B+ B-)
+DRV20 = {}
+for u, m, wm, ws, nb, xu, des_u, des_m in (
+        ("U1", "M1", "W3", "W5", 1, 9600, "Driver pas-à-pas translation", "Moteur translation"),
+        ("U2", "M2", "W4", "W6", 2, 22400, "Driver pas-à-pas rotation mandrin", "Moteur rotation mandrin")):
+    # driver : référence sûre (02, [D]) gardée dans le symbole, affichage fonction seule ; réglage DIP : champ 4 vide
+    D = DRV20[u] = g.place(DRIVER, u, F[f], xu, YD, champs={2: des_u, 3: "Jkongmotor JK-DM860H", 4: ""}, ref=None,
+                           prefix="U", wrap=22, fpos=(2600, 0), loc="A1", noms=False, shown=(2,))
+    # moteur : bornier X20.n1-n4 sous le driver, câble blindé, moteur dans l'axe (comme TTK)
+    Mo = pose(MOTEUR, m, f, xu - 800, YC + 800, des_m, "", loc="M", noms=False, fpos=(2000, 800))
+    for k, p in enumerate(("A+", "A-", "B+", "B-")):
+        haut = p.endswith("+")
+        b = borne(f"X20.{nb}{k + 1}", f, D[p].x, YB1 if haut else YB2, f"Moteur -{m} : {p}",
+                  fpos=(-500, 125) if haut else (150, 125))
+        W(f, [D[p], b["1"]], "PDC")
+        W(f, [b["2"], Mo[p]], "PDC")
+    # blindage du câble moteur : borne de terre X20.n5, renvoi PE vers le peigne du f10 ; côté moteur non raccordé
+    xpe = D["B-"].x + 800
+    bpe = borne(f"X20.{nb}5", f, xpe, YB1, f"Moteur -{m} : blindage", pe=True, fpos=(150, 125))
+    PE_DEST.append((f, W(f, [bpe["1"], (xpe, YD + 3200), (xpe + 1200, YD + 3200)], "PE")))
+    W(f, [bpe["2"], (xpe, YC + 200)], "PE")
+    g.cable(F[f], 0, 0, YC, wm, "4 cond. blindé", f"Moteur -{m}", [Mo[p].x for p in ("A+", "A-", "B+", "B-")],
+            ovale=True, blinde=True, vj=[xpe], compo_dx=xpe + 400 - (xu - 800), compo_dy=-100)
+    g.cadre(F[f], xu - 1200, YC + 400, xu + 4000, YC + 4400, width=20, dashed=True)
+    texte(f, xu - 1000, YC + 3800, "+M", 220, 0, 1)
+    # signaux : chaque fil part à gauche du driver, le plus haut vers la colonne la plus à gauche (pas de croisement)
+    x0s = D["PUL+"].x - 3200
+    xs_sig = []
+    for k, s in enumerate(SIG):
+        xs = x0s + DXS[k]
+        xs_sig.append(xs)
+        haut = s.endswith("+")
+        b = borne(f"X20.{nb + 2}{k + 1}", f, xs, YB1 if haut else YB2, f"Driver -{u} : {s}",
+                  fpos=(-500, 125) if haut else (150, 125))
+        W(f, [D[s], (xs, D[s].y), b["1"]], "PDC")
+        W(f, [b["2"], (xs, YC + 800)], "PDC")      # côté PCB pas encore dessiné (f60) : fils en attente
+    g.cable(F[f], 0, 0, YC, ws, "6 cond. blindé", f"Signaux -{u} vers RPi", xs_sig, ovale=True, blinde=True)
+    g.cadre(F[f], x0s - 400, YC + 400, x0s + 3200, YC + 2000, width=20, dashed=True)
+    texte(f, x0s - 200, YC + 1300, "K1 RPi / PCB", 220, 0, 1)
+    texte(f, x0s - 200, YC + 1600, "(hors armoire)", 200)
+# 48 V : -G1 -> -U1 / -U2 (une sortie par driver ; sorties de -G1 en parallèle dans l'alimentation)
+U1_, U2_ = DRV20["U1"], DRV20["U2"]
+for pin, rang, cible in ((("24V", 0), 0, U2_["+V"]), (("24V", 1), 1, U1_["+V"]),
+                         (("0V", 1), 2, U2_["-V"]), (("0V", 0), 3, U1_["-V"])):
+    p = g1[pin]
+    yr = p.y + 400 + 400 * rang
+    W(f, [p, (p.x, yr), (cible.x, yr), cible], "PDC")
 
 # ======================================================================== liaisons entre folios, terre, centrage
 # (à garder en fin de script : les folios ajoutés plus haut remplissent ARRIVEE et PE_DEST)

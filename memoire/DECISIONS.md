@@ -2,6 +2,13 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N9, dessin de f21 et f22
+Tous [H], réversibles. Détail : `vitis_schema.py` (section 21 et 22).
+- [H] Bornes X21.11 = 0 V, X21.12 = +24 V ; X22.11 = 0 V, X22.12 = +5 V (la spécification v1 disait .11 = +, .12 = 0 V). Motif : sur le symbole standard, les broches 0V sont à gauche des broches 24V ; bornes dans l'axe des broches, numéros croissants de gauche à droite, aucun croisement.
+- [H] f21 et f22 sur le modèle de G1 (f20) : alimentation en haut à gauche, L / N en renvoi (QF3, f10 ; QF4, f11), PE vers le peigne du f10, une seule paire de sortie utilisée (l'autre en parallèle dans l'alimentation, signalée « broches libres » en info par le verifier). Noms de broches visibles sur G2 (24 V, juste), masqués sur G3 (5 V).
+- [H] Côté PCB non dessiné : fils en attente dans le cadre « K1 RPi / PCB (hors armoire) » ; 2e ligne « relais des électrovannes -YV1 à -YV4 » (f21) ou « entrée 5 V » (f22). Pas de « f60 » écrit (folio absent, comme N7 / N8).
+- [H] f60 non dessiné : N2 (10) n'a constaté que les bits MCP23017 / GPIO des prototypes ; tensions des relais, des EV et entrées des drivers absentes du code ; électronique du PCB à fournir par Julien.
+
 ## 01/12/2026, nuit n° 2 : tâche N8, dessin de f20
 Tous [H], réversibles. Détail : `vitis_schema.py` (section 20).
 - [H] Sorties de G1 : les 2 paires sont en parallèle dans l'alimentation ; U2 sur « 24V » 1re broche et « 0V » 2e, U1 sur les 2 autres. Motif : l'ordre des bornes de G1 (0V 0V + +) et des drivers (+V -V +V -V) impose au moins 3 croisements ; cette affectation en donne 3 (une paire par driver : 4).

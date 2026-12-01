@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N9, dessin de f21 et f22 (Claude Code, Julien absent)
+Dessin de f21 (G2 24 V, X21.11-12, câble W7 vers les relais des électrovannes du PCB de la RPi) et f22 (G3 5 V, X22.11-12, câble W8 vers l'entrée 5 V du PCB) dans `vitis_schema.py`, selon la spécification v1 et sur le modèle de G1 (f20). L / N en renvoi depuis QF3 (f10) et QF4 (f11), PE vers le peigne. Écart : 0 V sur la borne .11. f60 non dessiné (brochage non sûr). Contrôles à 0. Choix dans DECISIONS (N9).
+
 ## 01/12/2026, nuit n° 2 : tâche N8, dessin de f20 (Claude Code, Julien absent)
 Dessin de f20 dans `vitis_schema.py` selon la spécification v1, mise en page lue sur le f20 de TTK v46 (`folio.py`) et dans `ttk_schema.py` (lecture seule) : G1 48 V (L / N en renvoi depuis QF2, f10 ; PE vers le peigne), U1 / U2 JK-DM860H, M1 / M2 par X20.11-15 / X20.21-25 et W3 / W4 blindés (blindage sur borne de terre), signaux PUL / DIR / ENA par X20.31-36 / X20.41-46 et W5 / W6 vers la RPi (fils en attente). Nouveau symbole moteur générique. Contrôles à 0. Point ouvert B15 (blindages). Choix dans DECISIONS (N8).
 

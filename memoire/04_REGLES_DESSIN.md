@@ -143,6 +143,7 @@ Base : folios 10, 12, 13, 20, 21 de TTK v46 lus par calcul (`folio.py`, 30/11) ;
 - G3 « Alimentation 5 V CC RPi » ; champ 4 « 5 V CC » ; L / N / PE en renvoi depuis f11.
 - +5 V → X22.11, 0 V → X22.12 → câble W8 « 2 conducteurs » → cadre pointillé « K1 RPi / PCB : entrée 5 V (hors armoire) ».
 - L'option prise (XD1 + bloc USB-C) est sur f11 : le schéma permet les deux, le choix se fait au montage.
+- Dessiné (N9, 01/12) avec f21, même écart sur les deux : borne .11 = 0 V, .12 = + (broches 0V à gauche sur le symbole, pas de croisement) ; cadre K1 sans « f60 » (DECISIONS, N9).
 
 ### Câbles v1
 | Câble | De → à | Composition sur le folio |

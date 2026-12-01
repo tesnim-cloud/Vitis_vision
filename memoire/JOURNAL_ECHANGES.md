@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 01/12/2026, nuit n° 2 : tâche N11, contrôle croisé (Claude Code, Julien absent)
+Contrôle de tout le schéma : `tout.sh` (à 0), `folio.py` sur chaque folio, comparaison avec TTK v46 en lecture seule (types et couleurs de fil, bornes, PE, renvois, champs, cartouche, sommaire), cohérence mémoire ↔ schéma ↔ 05. Trois erreurs corrigées : signaux des drivers, contact aux. KM1 et 5 V de la RPi tracés en noir (puissance) au lieu du bleu foncé (commande CC) ; repère de la bobine KM1 centré par la librairie ; « Dessiné le » du cartouche resté à la date de TTK. Le reste est conforme ou consigné (section « Contrôle N11 » du suivi, questions 3 et 4 du thème 4).
+
 ## 01/12/2026, nuit n° 2 : tâche N10, folios 70, 80, 90 générés (Claude Code, Julien absent)
 `saisie.json` de Vitis remplie avec ce qui est dessiné (bornes par câble, bornes de terre, câbles W1-W9 ; types, références, longueurs et rails « à définir »). `nomenclature.py` débarrassé des données de TTK. `vitis_schema.py` génère f70 (plans de bornier, sur le modèle de TTK v46), f80 (liste des câbles) et f90 (nomenclature). Sommaire et synoptique à jour. Contrôles à 0. Choix [H] dans `DECISIONS.md`.
 

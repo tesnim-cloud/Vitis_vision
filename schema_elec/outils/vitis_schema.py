@@ -22,12 +22,16 @@ Historique
   Moteur : nouveau symbole CUSTOM générique (copie du 34IP65-85 sans référence ni couleurs de fils).
 - 01/12/2026 (nuit n° 2, tâche N9) : f21 (-G2 24 V, X21.11-12, W7 vers les relais des électrovannes du PCB) et f22
   (-G3 5 V, X22.11-12, W8 vers l'entrée 5 V du PCB), fils en attente côté PCB. f60 non dessiné (brochage non sûr).
+- 01/12/2026 (nuit n° 2, tâche N10) : f70 (plans de bornier, relus sur le schéma écrit, comme TTK v46), f80 (liste
+  des câbles) et f90 (nomenclature) par nomenclature.py et implantation/generateur/saisie.json ; synoptique à jour.
 """
 import os
 import re
 import sys
 
-from xrs_gen import Gen, check
+import nomenclature
+import xrs_tool
+from xrs_gen import Gen, _wrap, check, largeur
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ICI, "..", "schema", "generes", "brouillon", "VITIS_genere.xrs")
@@ -47,6 +51,9 @@ FOLIOS = [
     ("20", "48 V, DRIVERS ET MOTEURS", "ALIMENTATION 48 V -G1, DRIVERS -U1 / -U2, MOTEURS -M1 / -M2, SIGNAUX VERS LA RPI"),
     ("21", "24 V", "ALIMENTATION 24 V -G2 VERS LES RELAIS DES ELECTROVANNES (PCB DE LA RPI)"),
     ("22", "5 V", "ALIMENTATION 5 V -G3 VERS L'ENTREE 5 V DU PCB DE LA RPI"),
+    ("70", "PLANS DE BORNIER", "BORNIERS DE L'ARMOIRE +A1 (GENERES DEPUIS LE SCHEMA)"),
+    ("80", "LISTE DES CABLES", "CABLES W1 A W9 : ORIGINE, DESTINATION, CONDUCTEURS"),
+    ("90", "NOMENCLATURE", "APPAREILS, BORNES, MATERIEL NON DESSINE, CABLES"),
 ]
 F = {n: g.folio(n, t, d) for n, t, d in FOLIOS}
 
@@ -122,7 +129,7 @@ BLOCS_A1 = (["PROTECTION", "-QF1 différentiel 30 mA", "un disjoncteur par prise
             ["ARRET D'URGENCE", "-S1 AU (NC) -> bobine du contacteur -KM1", "-KM1 coupe les alimentations 48 V et 24 V"],
             ["48 V", "-G1 alimentation 48 V", "-U1 / -U2 drivers JK-DM860H"],
             ["24 V", "-G2 alimentation 24 V (électrovannes)"],
-            ["5 V", "ligne 5 V vers l'entrée 5 V du PCB de la RPi"])
+            ["5 V", "-G3 alimentation 5 V -> entrée 5 V du PCB de la RPi"])
 YA = 2300
 GAP = (19200 - 400 - YA - sum(360 * len(l_) + 300 for l_ in BLOCS_A1)) // (len(BLOCS_A1) - 1) // 10 * 10
 BL = []
@@ -136,12 +143,13 @@ cde = bloc(XM1 + 300, 2300, XM2 - 300, ["COMMANDE", "-K1 Raspberry Pi 5 + PCB", 
 lieu(XM1, 7600, XM2, 13600, "MACHINE +M")
 mac = bloc(XM1 + 300, 8300, XM2 - 300, ["APPAREILS", "-M1 translation, -M2 mandrin", "-YV1 à -YV4 électrovannes", "caméra 1"])
 lieu(XM1, 14800, XM2, 19200, "PUPITRE +P1")
-pup = bloc(XM1 + 300, 15500, XM2 - 300, ["APPAREILS", "boutons", "voyants pilotés par la RPi"])
+pup = bloc(XM1 + 300, 15500, XM2 - 300, ["APPAREILS", "-S1 arrêt d'urgence", "boutons, voyants pilotés par la RPi"])
 # liaisons (sens de l'énergie)
 liaison(6800, XA1, 4400, "-W1 230 V")
 liaison(XA2, XM1, 4400, "5 V / prises")
 liaison(XA2, XM1, 10000, "48 V moteurs")
 liaison(XA2, XM1, 11600, "24 V électrovannes")
+liaison(XA2, XM1, 17200, "-W2 arrêt d'urgence")
 
 # ======================================================================== outils des folios de schéma (10 et plus)
 # Spécification v1 (memoire/04_REGLES_DESSIN.md, N5) : symboles standard, champ 3 (fabricant + référence) vide,
@@ -428,12 +436,313 @@ if PE_DEST:
     texte(f, xs[0], B10["PE"]["2"].y - 600, "Terre PE vers les appareils", 220, 0, 1)
 # contenu centré ; folios à barres L / N en haut (f11) : centrage horizontal seul
 for n, _, _ in FOLIOS:
-    if int(n) >= 10:
+    if 10 <= int(n) <= 69:
         g.centrer(F[n], vertical=n not in ("11",))
+
+# ======================================================================== 70 PLANS DE BORNIER, 80 CABLES, 90 NOMENCLATURE
+# Repris de TTK v46 (ttk_schema.py : plans_bornier, cables_schema, nomenclature.dessiner / tableau_pages), simplifié :
+# pas de numéros de fil (v1), pas de boîte de jonction, un seul folio de plans. Plans relus sur le .xrs écrit
+# (équipotentielles, bornes non passantes) : on écrit, on dessine le f70, on réécrit.
+PLANS_FOL = ("70",)
+PAS_B, LB, HB = 600, 500, 1400          # pas des bornes, largeur, hauteur d'une borne
+ECART_B = 1200                          # écart mini entre deux borniers d'une rangée
+ZT, ZB = 2600, 2800                     # zones de texte au-dessus / en dessous des bornes
+LU = 27600                              # largeur utile d'une rangée
+JAUNE_VJ, VERT_VJ = 0x00E6FF, 0x40B000  # bandes des bornes de terre (BGR), comme TTK
+EXT_APP = ("M", "S", "H2", "YV")        # appareils hors armoire (+M, +P1) ou sur la porte : côté terrain (en bas)
+
+
+def cadre_vj(fo, x1, y1, x2, y2, color=0, width=20, bande=200, libre=None):
+    """Rectangle rayé vert / jaune (borne de terre) ; libre = (ya, yb) : zone sans bande (numéro lisible)."""
+    g.cadre(F[fo], x1, y1, x2, y2, color=JAUNE_VJ, width=10, fond=JAUNE_VJ)
+    y_ = y1 + bande
+    while y_ < y2:
+        a_, b_ = y_, min(y_ + bande, y2)
+        for c_, d_ in ([(a_, b_)] if not libre else [(a_, min(b_, libre[0])), (max(a_, libre[1]), b_)]):
+            if d_ - c_ >= 60:
+                g.cadre(F[fo], x1, c_, x2, d_, color=VERT_VJ, width=10, fond=VERT_VJ)
+        y_ += 2 * bande
+    g.cadre(F[fo], x1, y1, x2, y2, color=color, width=width)
+
+
+def nets_par_broche(path):
+    """{« REP:broche » : racines} et {racine : [(rep, broche, folio)]}, bornes NON passantes (un côté = un potentiel)."""
+    from collections import defaultdict
+    m = xrs_tool.parse(path)
+    for s_ in m["symboles"]:
+        s_["borne"] = False
+    uf, _ = xrs_tool.build_nets(m)
+    net, membres = defaultdict(set), defaultdict(list)
+    num = {fo["index"]: fo["numero"] for fo in m["folios"]}
+    for s_ in m["symboles"]:
+        for b in s_["broches"]:
+            r = uf.find(("B", s_["index"], b["nom"], b["x"], b["y"]))
+            net[f"{s_['nom']}:{b['nom']}"].add(r)
+            membres[r].append((s_["nom"], b["nom"], num[s_["folio"]]))
+    return net, membres
+
+
+def est_borne(s_):
+    return s_.block[2].split("·")[11] == "1"
+
+
+def cables_par_borne():
+    """{(repère de borne, broche) : (câble, n° de conducteur ou « V/J »)} : borne atteinte depuis chaque brin du câble
+    en suivant les fils (arrêt sur une borne ou une dérivation). V/J : fil vertical coupé par le trait du câble qui
+    n'est pas un brin numéroté (câble blindé : « blindage »)."""
+    from collections import defaultdict
+    adj = defaultdict(set)
+    for w in g.wires:
+        a, b = (w[0], w[1], w[2]), (w[0], w[3], w[4])
+        adj[a].add(b)
+        adj[b].add(a)
+    broches = {}
+    for s_ in g.symbols:
+        for nom, pts in s_.pins.items():
+            for xy in pts:
+                broches[(s_.folio,) + tuple(xy)] = (s_, nom)
+    out = {}
+    for n, c in enumerate(g.cables):
+        f_, x1, x2, y = c[0], c[1], c[2], c[3]
+        nums = g.cable_nums.get(n) or [i + 1 for i in range(len(c[7]))]
+        brins = list(zip(c[7], nums))
+        vj_ = "blindage" if g.cable_type.get(n) == 3 else "V/J"     # W3 / W4 : blindage sur la borne de terre
+        brins += [(w[1], vj_) for w in g.wires if w[0] == f_ and w[1] == w[3] and x1 <= w[1] <= x2
+                  and w[1] not in c[7] and min(w[2], w[4]) < y < max(w[2], w[4])]
+        for xb, num_ in brins:
+            seg = next((w for w in g.wires if w[0] == f_ and w[1] == w[3] == xb and min(w[2], w[4]) < y < max(w[2], w[4])),
+                       None)
+            if seg is None:
+                continue
+            pile, vus = [(f_, seg[1], seg[2]), (f_, seg[3], seg[4])], set()
+            while pile:
+                pt = pile.pop()
+                if pt in vus:
+                    continue
+                vus.add(pt)
+                if pt in broches:
+                    s_, nom = broches[pt]
+                    if est_borne(s_):
+                        out[(s_.rep, nom)] = (c[4], num_)
+                    continue
+                if len(adj[pt]) >= 3:
+                    continue
+                pile += list(adj[pt])
+    return out
+
+
+def cote(nom, pin, net, membres):
+    """Appareils raccordés à une broche de borne : ([(rep, broche, folio)], [bornes reliées])."""
+    autres, ponts = [], []
+    for r in net.get(f"{nom}:{pin}", ()):
+        for rep_, b, fo in membres[r]:
+            if rep_ == nom:
+                continue
+            (ponts if re.match(r"X\d", rep_) else autres).append((rep_, b, fo))
+    # plusieurs appareils sur un potentiel : le disjoncteur qui l'alimente d'abord (« -QF7:4 (f11) +1 »)
+    return sorted(set(autres), key=lambda t: (not t[0].startswith("QF"), t)), sorted(set(ponts))
+
+
+def texte_cote(autres, ponts, terre):
+    if terre and len(autres) > 1:
+        return "Terre PE (peigne f10)"
+    if autres:
+        rep_, b, fo = autres[0]
+        return f"-{rep_}:{b} (f{fo})" + (f" +{len(autres) - 1}" if len(autres) > 1 else "")
+    if ponts:
+        rep_, b, fo = ponts[0]
+        return f"-{rep_} (f{fo})"
+    return ""
+
+
+def resume_bornier(fo, x, y, larg, mo, des, cab, taille=160, pas=220):
+    """Sous le repère du bornier : bornes consécutives de même fonction regroupées, « 11-15 : fonction (câble) ».
+    Fonction = début de la désignation de la borne (avant « : »)."""
+    grp = []
+    for r_ in mo:
+        n_ = r_.split(".")[1]
+        f_ = des.get(r_, "").split(" : ")[0]
+        k_ = next((cab[(r_, p)][0] for p in ("1", "2") if (r_, p) in cab), "")
+        if grp and grp[-1][2] == f_:
+            grp[-1][1] = n_
+            grp[-1][3] = grp[-1][3] or k_
+        else:
+            grp.append([n_, n_, f_, k_])
+    for n_car in range(40, 8, -1):
+        lignes = []
+        for a_, z_, f_, k_ in grp:
+            t_ = (a_ if a_ == z_ else f"{a_}-{z_}") + (f" : {f_}" if f_ else "") + (f" (-{k_})" if k_ else "")
+            lignes += _wrap(t_, n_car)
+        if max(largeur(l_, taille) for l_ in lignes) <= larg:
+            break
+    for i_, l_ in enumerate(lignes):
+        texte(fo, x, y + pas * i_, l_, taille)
+
+
+def plans_bornier(path):
+    """f70 : chaque bornier comme en vrai (TTK v46) : repère dans un cadre, une colonne par borne (vis en haut et en bas,
+    n° au milieu), butée aux extrémités et entre deux dizaines. Textes verticaux : en haut le côté intérieur de
+    l'armoire (appareil:broche (folio)), en bas le côté terrain (appareil, câble et n° de conducteur)."""
+    net, membres = nets_par_broche(path)
+    cab = cables_par_borne()
+    bornes, des = {}, {}
+    for s_ in g.symbols:
+        if est_borne(s_) and "." in s_.rep:
+            bornes[s_.rep] = s_
+            des[s_.rep] = s_.champs_complets.get(2, "")
+    par_bornier = {}
+    for r_ in bornes:
+        par_bornier.setdefault(r_.split(".")[0], []).append(r_)
+    segs = []
+    larg_ = lambda mo: 2400 + len(mo) * PAS_B + 400
+    nmax = (LU - 2800) // PAS_B                      # bornes par rangée au plus (bornier plus long : coupé)
+    for b in sorted(par_bornier, key=lambda r_: int(r_[1:])):
+        reps = sorted(par_bornier[b], key=lambda r_: int(r_.split(".")[1]))
+        for i_ in range(0, len(reps), nmax):
+            segs.append((b, reps[i_:i_ + nmax]))
+    # rangées consécutives (2 par folio), largeur maxi la plus petite ; une rangée peut rester vide
+    NR = 2 * len(PLANS_FOL)
+    from functools import lru_cache
+
+    @lru_cache(None)
+    def best(i_, k_):
+        if i_ == len(segs):
+            return (0, ())
+        if k_ == 0:
+            return (float("inf"), ())
+        meilleur, s_ = (float("inf"), ()), -ECART_B
+        for j_ in range(i_, len(segs)):
+            s_ += larg_(segs[j_][1]) + ECART_B
+            if s_ > LU:
+                break
+            v_, rest = best(j_ + 1, k_ - 1)
+            if max(v_, s_) < meilleur[0]:
+                meilleur = (max(v_, s_), (j_ + 1,) + rest)
+        return meilleur
+    v_, coupes = best(0, NR)
+    if v_ == float("inf"):
+        raise SystemExit("plans de bornier : les borniers ne tiennent pas sur les folios " + ", ".join(PLANS_FOL))
+    rangs, i_ = [], 0
+    for j_ in coupes:
+        rangs.append(segs[i_:j_])
+        i_ = j_
+    YR = (1900, 10900)                               # haut des 2 rangées d'un folio (zone de texte du haut comprise)
+    for i, rang in enumerate(rangs):
+        fo = PLANS_FOL[i // 2]
+        y0 = YR[i % 2] + ZT
+        y1 = y0 + HB
+        libre_ = LU - sum(larg_(mo) for _, mo in rang)
+        if len(rang) > 1:                            # justifié : 1er bornier au bord gauche, dernier au bord droit
+            ecart_, x = libre_ // (len(rang) - 1) // 100 * 100, 1600
+        else:
+            ecart_, x = 0, 1600 + libre_ // 2 // 100 * 100
+        for b, mo in rang:
+            nom_b = f"-{b}"
+            xb0_ = x
+            g.cadre(F[fo], x, y0 + 200, x + 1800, y1 - 200, width=20)
+            texte(fo, x + 900 - largeur(nom_b, 300) // 2, y0 + HB // 2 - 150, nom_b, 300, 0, 1)
+            for yy in (y0 + 450, y1 - 450):
+                g.ligne(F[fo], x + 1800, yy, x + 2400, yy, width=20)
+            x += 2400
+            g.ligne(F[fo], x, y0 - 100, x, y1 + 100, width=60)                # butée de début
+            prec = None
+            for r_ in mo:
+                s_ = bornes[r_]
+                n_ = r_.split(".")[1]
+                if prec is not None and n_[:-1] != prec[:-1]:
+                    g.ligne(F[fo], x, y0 - 100, x, y1 + 100, width=60)        # butée entre deux fonctions
+                prec = n_
+                xc = x + PAS_B // 2
+                terre = "terre" in s_.block[2]
+                if terre:
+                    cadre_vj(fo, xc - LB // 2, y0, xc + LB // 2, y1, color=32768, width=30, bande=100,
+                             libre=(y0 + HB // 2 - 200, y0 + HB // 2 + 200))
+                else:
+                    g.cadre(F[fo], xc - LB // 2, y0, xc + LB // 2, y1, width=20)
+                for yv in (y0 + 80, y1 - 300):
+                    g.cadre(F[fo], xc - 120, yv, xc + 120, yv + 220, width=10)                       # vis
+                texte(fo, xc - largeur(n_, 220) // 2, y0 + HB // 2 - 110, n_, 220, 0, 1)
+                # côté terrain (en bas) : celui du câble, sinon celui des appareils hors armoire / de porte
+                c1, p1 = cote(r_, "1", net, membres)
+                c2, p2 = cote(r_, "2", net, membres)
+                k1, k2 = cab.get((r_, "1")), cab.get((r_, "2"))
+                ext = lambda c: bool(c) and all(rr.startswith(EXT_APP) for rr, _, _ in c)
+                bas_est_2 = bool(k2) or (not k1 and (ext(c2) or not ext(c1)))
+                (ch, ph), (cb, pb_, kb) = ((c1, p1), (c2, p2, k2)) if bas_est_2 else ((c2, p2), (c1, p1, k1))
+                g.ligne(F[fo], xc, y0 - ZT + 200, xc, y0, width=10)
+                th = texte_cote(ch, ph, terre)
+                if th:
+                    g.texte_v(F[fo], xc - 190, y0 - 150, th[:28], 160)
+                g.ligne(F[fo], xc, y1, xc, y1 + ZB - 200, width=10)
+                tb = texte_cote(cb, pb_, terre)
+                if tb:
+                    g.texte_v(F[fo], xc - 190, y1 + 150 + largeur(tb[:28], 160), tb[:28], 160)
+                if kb:
+                    tk = f"-{kb[0]} ({kb[1]})"
+                    g.texte_v(F[fo], xc + 30, y1 + 150 + largeur(tk, 160) * 11 // 10, tk, 160, bold=1)
+                x += PAS_B
+            g.ligne(F[fo], x, y0 - 100, x, y1 + 100, width=60)                # butée de fin
+            resume_bornier(fo, xb0_, y1 - 100, 2300, mo, des, cab)
+            x += 400 + ecart_
+
+
+def cables_schema():
+    """Pour chaque câble de saisie.json : folio(s) où il est dessiné et bornes d'armoire où il arrive (relus sur le
+    dessin). L'origine de saisie.json est gardée si elle cite les mêmes groupes de bornes ; sinon remplacée (affiché)."""
+    from collections import defaultdict
+    fol, born = defaultdict(set), defaultdict(set)
+    for c in g.cables:
+        fol[c[4]].add(g.num(c[0]))
+    for (rep_, _), (cab_, _) in cables_par_borne().items():
+        born[cab_].add(rep_)
+    out = {}
+    for c in nomenclature._saisie()["cables"]:
+        r_ = c["repere"]
+        d = {}
+        if fol.get(r_):
+            d["folio"] = ", ".join(sorted(fol[r_], key=nomenclature._naturel))
+        if born.get(r_):
+            bs = sorted(born[r_], key=nomenclature._naturel)
+            cites = set(re.findall(r"X\d+\.\d+", c["origine"] + " " + c["destination"]))
+            vus = {bs[0], bs[-1]}
+            if cites and not vus <= cites:
+                d["origine"] = "+A1 " + (bs[0] if len(bs) == 1 else (f"{bs[0]} / {bs[1]}" if len(bs) == 2
+                                                                      else f"{bs[0]} à {bs[-1]}"))
+                print(f"câble {r_} : origine relue sur le schéma ({c['origine']} -> {d['origine']})")
+        if d.get("folio") and d["folio"] != c["folio"]:
+            print(f"câble {r_} : folio relu sur le schéma ({c['folio']} -> {d['folio']})")
+        out[r_] = d
+    return out
+
+
+def tableau_ajuste(folios, entete, rows, tailles, **kw):
+    """nomenclature.tableau_pages, en descendant la taille si les lignes sont trop basses pour la plus grande."""
+    for k_ in range(len(tailles)):
+        try:
+            return nomenclature.tableau_pages(g, g.texte, folios, entete, rows, tailles=tailles[k_:], **kw)
+        except ValueError as e:
+            err = e
+    raise SystemExit(f"tableau : {err}")
+
+
+CAB_SCHEMA = cables_schema()
+print("nomenclature : taille, ligne, lignes par folio",
+      tableau_ajuste([F["90"]], nomenclature.ENTETE, nomenclature.lignes(g, CAB_SCHEMA),
+                     (340, 320, 300) + nomenclature.TAILLES[1:], marge=0.4))
+print("liste des câbles : taille, ligne",
+      tableau_ajuste([F["80"]], nomenclature.ENTETE_CABLES, nomenclature.lignes_cables(CAB_SCHEMA),
+                     (360, 340, 320, 300, 280, 260, 240), ligne_max=960, coupe=True))
 
 # ======================================================================== écriture et contrôle
 g.write(SORTIE)
-pb = check(g, SORTIE)
+plans_bornier(SORTIE)
+g.write(SORTIE)
+pb_nom, info_nom = nomenclature.controle(SORTIE, {"90"})
+pb_nom += nomenclature.controle_cables(SORTIE, "80")
+print("nomenclature :", info_nom[0])
+for i_ in info_nom[1:]:
+    print("   ", i_)
+pb = check(g, SORTIE) + pb_nom
 print(f"{len(g.folios)} folios, {len(g.symbols)} symboles, {len(g.wires)} fils, {len(g.renvois)} renvois")
 print(f"{len(pb)} problème(s) de contrôle")
 for p in pb:

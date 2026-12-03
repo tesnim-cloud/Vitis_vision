@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "autosync: watch and push every change",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -NoProfile -File ${workspaceFolder}\\scripts\\autosync.ps1",
+      "linux":   { "command": "bash ${workspaceFolder}/scripts/autosync.sh" },
+      "osx":     { "command": "bash ${workspaceFolder}/scripts/autosync.sh" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "never",
+        "panel": "dedicated",
+        "echo": false
+      },
+      // Starts by itself when the folder is opened. VS Code asks once to
+      // "Allow Automatic Tasks in Folder" - you must accept for this to run.
+      // To stop it running on open, change "folderOpen" to "default".
+      "runOptions": { "runOn": "folderOpen" }
+    }
+  ]
+}

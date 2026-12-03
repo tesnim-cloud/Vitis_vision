@@ -1,0 +1,55 @@
+#!/bin/sh
+# Auto-push every commit to GitHub, handling the diverged-branch case.
+# Enabled with:  git config core.hooksPath .githooks
+# Disabled for one commit with:  AUTOSYNC_DISABLE=1 git commit -m "..."
+
+[ "$AUTOSYNC_DISABLE" = "1" ] && exit 0
+
+# Hooks inherit GIT_DIR/GIT_INDEX_FILE; clear them so sub-commands behave.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+
+toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$toplevel" || exit 0
+
+gitdir=$(git rev-parse --git-dir)
+
+# Never fire in the middle of a rebase, merge, cherry-pick or bisect:
+# those create commits too, and pushing halfway through corrupts the flow.
+if [ -d "$gitdir/rebase-merge" ] || [ -d "$gitdir/rebase-apply" ] ||
+   [ -f "$gitdir/MERGE_HEAD" ] || [ -f "$gitdir/CHERRY_PICK_HEAD" ] ||
+   [ -f "$gitdir/BISECT_LOG" ]; then
+  exit 0
+fi
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+[ "$branch" = "HEAD" ] && exit 0   # detached HEAD
+
+git remote get-url origin >/dev/null 2>&1 || exit 0
+
+out=$(git push origin "$branch" 2>&1)
+if [ $? -eq 0 ]; then
+  echo "[autosync] pushed $branch to origin"
+  exit 0
+fi
+
+# Only a rejected push is worth rebasing for. Auth failures, missing remotes,
+# network errors and protected branches must be reported as themselves.
+if ! printf '%s' "$out" | grep -qiE 'non-fast-forward|fetch first|\[rejected\]'; then
+  echo "[autosync] push failed - this is NOT a diverged branch:"
+  printf '%s\n' "$out" | sed 's/^/           /'
+  exit 0
+fi
+
+echo "[autosync] push rejected (branch diverged) - pulling with rebase..."
+if git pull --rebase --quiet origin "$branch" 2>/dev/null; then
+  if git push --quiet origin "$branch" 2>/dev/null; then
+    echo "[autosync] pushed $branch to origin after rebase"
+  else
+    echo "[autosync] still cannot push. Run manually: git push origin $branch"
+  fi
+else
+  echo "[autosync] rebase stopped. If it is a conflict, resolve it, then run:"
+  echo "           git add <file> && git rebase --continue && git push origin $branch"
+  echo "           (if it says 'unstaged changes', commit or stash them first)"
+fi
+exit 0

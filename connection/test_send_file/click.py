@@ -1,14 +1,20 @@
-# click.py  —  this file is SENT by the PC and RUN on the Pi
-# Makes the buzzer of the board do a short "click".
-# Works with an active buzzer (just on/off) AND a passive buzzer (needs a frequency).
+# blink.py  —  SENT by the PC, RUN on the Pi
+# The Pi 5 has no buzzer inside, so we blink its built-in green LED (ACT) 5 times instead.
+# Needs root: start the slave with  sudo python3 pi_slave.py
 
-from gpiozero import PWMOutputDevice            # pre-installed on Raspberry Pi OS
-from time import sleep
+import time
 
-BUZZER_PIN = 18                                 # !!! CHANGE to the buzzer GPIO on the CLEANPROTECH schematic
+LED = "/sys/class/leds/ACT"                     # the green LED next to the red power LED
 
-buzzer = PWMOutputDevice(BUZZER_PIN, frequency=2000)  # 2 kHz square signal
-buzzer.value = 0.5                              # 50 % duty = sound ON
-sleep(0.05)                                     # 50 ms = a short click
-buzzer.off()                                    # sound OFF
-print("click done on GPIO", BUZZER_PIN)         # this text goes back to the PC
+def write(file, value):
+    with open(f"{LED}/{file}", "w") as f:       # Linux controls the LED through these files
+        f.write(value)
+
+write("trigger", "none")                        # take control (normally it blinks on SD card activity)
+for i in range(5):                              # 5 fast blinks
+    write("brightness", "1")                    # LED ON
+    time.sleep(0.5)
+    write("brightness", "0")                    # LED OFF
+    time.sleep(0.5)
+write("trigger", "mmc0")                        # give the LED back to the SD card activity
+print("green LED blinked 5 times")              # this text goes back to the PC

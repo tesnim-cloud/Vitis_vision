@@ -12,6 +12,7 @@ reply = client.makefile("r")                    # to read the Pi's answers
 print("Connected. Type a message, or 'send click.py' to send a file. Ctrl+C to quit.")
 
 while True:
+
     cmd = input("> ").strip()                   # what you type
     if cmd.startswith("send "):                 # send a file
         path = cmd[5:].strip()                  # file name after "send "
@@ -19,7 +20,7 @@ while True:
             print("File not found:", path)
             continue
         with open(path, "rb") as fh:
-            data = fh.read()                    # whole file content
+            data = fh.read()                     # whole file content
         header = f"FILE {os.path.basename(path)} {len(data)}\n"  # tells the Pi what's coming
         client.sendall(header.encode() + data)  # header + file in one go
     else:                                       # normal text message

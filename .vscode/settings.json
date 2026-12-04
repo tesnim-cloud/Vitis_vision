@@ -1,0 +1,22 @@
+{
+  // --- Auto-sync with GitHub -------------------------------------------
+  // After every commit made in VS Code, run "Sync" (pull --rebase, then push).
+  // This is what prevents the "failed to push some refs (non-fast-forward)"
+  // error: the pull happens automatically before the push.
+  "git.postCommitCommand": "sync",
+  "git.rebaseWhenSync": true,
+  "git.confirmSync": false,
+
+  // Keep the remote state fresh so incoming commits show up on their own.
+  "git.autofetch": true,
+  "git.autofetchPeriod": 60,
+
+  // Let "Commit" stage everything when nothing is staged yet,
+  // so one click = stage + commit + pull + push.
+  "git.enableSmartCommit": true,
+  "git.suggestSmartCommit": false,
+
+  // Never silently discard remote work.
+  "git.allowForcePush": false,
+  "git.pruneOnFetch": true
+}

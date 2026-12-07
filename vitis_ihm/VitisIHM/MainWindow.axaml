@@ -1,0 +1,148 @@
+<!-- MainWindow.axaml : la DISPOSITION de la fenêtre (ce qui est où).
+     ┌───────────────────────────── barre du haut : titre, connexion, session, unité ─────────────────────────────┐
+     │  IMAGE CAMÉRA (dessins faits par Python)                     │  FACE COUPÉE (grands chiffres)               │
+     │                                                              │  ZONE DE COUPE · 0,01 mm                      │
+     ├──────────────────────────────┬───────────────────────────────┤  PÉRIGÉE & COUPE / OBLONG / NŒUD / QUALITÉ   │
+     │  graphique diamètre 0,01 mm  │  graphique face coupée         │  (cartes, liste qui défile)                  │
+     └────────────────────────── barre du bas : boutons tactiles ───────────────────────────────────────────────────┘ -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
+        x:Class="VitisIHM.MainWindow"
+        Title="Vitis Optima — Vision caméra 1"
+        Width="1600" Height="960" MinWidth="1100" MinHeight="700"
+        Background="{StaticResource Fond}">
+  <Grid RowDefinitions="Auto,Auto,*">
+
+    <!-- ===================== BARRE DU HAUT ===================== -->
+    <Border Grid.Row="0" Background="#0E1216" Padding="18,10" BorderBrush="{StaticResource BordCarte}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Ellipse Width="14" Height="14" Fill="{StaticResource Vigne}"/>
+          <TextBlock Text="VITIS OPTIMA" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Texte}"/>
+          <TextBlock Text="Vision caméra 1 · zone de coupe 0,01 mm" FontSize="14" Foreground="{StaticResource TexteDoux}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <TextBlock x:Name="TxtSession" Foreground="{StaticResource TexteDoux}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <Border x:Name="PastilleUnite" Classes="pastille" Background="#26313C">
+            <TextBlock x:Name="TxtUnite" Text="—" FontSize="12" Foreground="{StaticResource Texte}"/>
+          </Border>
+          <Border x:Name="PastilleConnexion" Classes="pastille" Background="#3A2222">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse x:Name="PointConnexion" Width="9" Height="9" Fill="{StaticResource Alerte}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtConnexion" Text="En attente de Python…" FontSize="12" Foreground="{StaticResource Texte}"/>
+            </StackPanel>
+          </Border>
+          <TextBlock x:Name="TxtFps" Width="70" TextAlignment="Right" Foreground="{StaticResource TexteDoux}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ===================== CONTENU ===================== -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,380" Margin="12">
+      <Grid RowDefinitions="3*,2*" Margin="0,0,12,0">
+
+        <!-- IMAGE CAMÉRA -->
+        <Border Classes="carte" Grid.Row="0" Padding="10" Margin="0,0,0,12">
+          <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="titreCarte" Text="CAMÉRA · PÉRIGÉE, COUPE ET ZONE (CYAN)"/>
+              <TextBlock Grid.Column="1" x:Name="TxtMessage" FontSize="12" Foreground="{StaticResource Alerte}"/>
+            </Grid>
+            <Panel Grid.Row="1" Background="#0B0E11">
+              <Image x:Name="ImageCamera" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+              <TextBlock x:Name="TxtAttente" Text="Démarrage de la caméra…"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                         Foreground="{StaticResource TexteDoux}"/>
+            </Panel>
+          </Grid>
+        </Border>
+
+        <!-- 2 GRAPHIQUES -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*">
+          <Border Classes="carte" Grid.Column="0" Padding="8" Margin="0,0,6,0">
+            <Grid RowDefinitions="Auto,*">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Classes="titreCarte" Text="DIAMÈTRE TOUS LES 0,01 MM DANS LA ZONE"/>
+                <TextBlock Grid.Column="1" x:Name="TxtSurvolProfil" FontSize="12" Foreground="{StaticResource Cyan}"
+                           Margin="0,0,8,6"/>
+                <Button Grid.Column="2" x:Name="BtnAutoProfil" Content="Auto" FontSize="11" Padding="8,2" Margin="0,0,0,6"
+                        ToolTip.Tip="Recadrer automatiquement (après un zoom à la souris)"/>
+              </Grid>
+              <sp:AvaPlot Grid.Row="1" x:Name="GrapheProfil"/>
+            </Grid>
+          </Border>
+          <Border Classes="carte" Grid.Column="1" Padding="8" Margin="6,0,0,0">
+            <Grid RowDefinitions="Auto,*">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Classes="titreCarte" Text="FACE COUPÉE · RÉELLE / ELLIPSE"/>
+                <TextBlock Grid.Column="1" x:Name="TxtSurvolFace" FontSize="12" Foreground="{StaticResource Cyan}"
+                           Margin="0,0,8,6"/>
+                <Button Grid.Column="2" x:Name="BtnAutoFace" Content="Auto" FontSize="11" Padding="8,2" Margin="0,0,0,6"
+                        ToolTip.Tip="Recadrer automatiquement (après un zoom à la souris)"/>
+              </Grid>
+              <sp:AvaPlot Grid.Row="1" x:Name="GrapheFace"/>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <!-- ===================== COLONNE DE DROITE : CARTES DE MESURES ===================== -->
+      <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="12">
+          <!-- carte « héros » : la face coupée prédite, en grands chiffres -->
+          <Border Classes="carte" Padding="16,12">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="TxtTitreFace" Classes="titreCarte" Text="FACE COUPÉE PRÉDITE"/>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock x:Name="TxtSurface" Text="—" FontSize="40" FontWeight="Bold" Foreground="{StaticResource Vigne}"
+                          />
+                <TextBlock x:Name="TxtSurfaceUnite" Text="mm²" FontSize="16" Foreground="{StaticResource TexteDoux}"
+                           VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+              </StackPanel>
+              <TextBlock Text="surface réelle (calculée avec les diamètres tous les 0,01 mm)" FontSize="11"
+                         Foreground="{StaticResource TexteDoux}"/>
+              <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Text="grand diamètre" Classes="etiquette" FontSize="12"/>
+                  <TextBlock x:Name="TxtGrandD" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Texte}"
+                            />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="petit diamètre" Classes="etiquette" FontSize="12"/>
+                  <TextBlock x:Name="TxtPetitD" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Texte}"
+                            />
+                </StackPanel>
+              </Grid>
+              <TextBlock x:Name="TxtEcart" Text="" FontSize="12" Foreground="{StaticResource TexteDoux}" Margin="0,6,0,0"/>
+            </StackPanel>
+          </Border>
+          <!-- les autres cartes sont créées par le code (MainWindow.axaml.cs → DefinitionCartes) -->
+          <StackPanel x:Name="Cartes" Spacing="12"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- ===================== BARRE DU BAS : BOUTONS TACTILES =====================
+         Chaque bouton envoie à Python la même touche que le clavier (Tag = la touche).
+         Ajouter un bouton : copier une ligne et changer Tag (touche) et Content (texte). -->
+    <Border Grid.Row="1" Background="#0E1216" Padding="10,8" BorderBrush="{StaticResource BordCarte}" BorderThickness="0,1,0,0">
+      <UniformGrid x:Name="Boutons" Rows="1">
+        <Button Classes="tactile vert" Tag="s" Content="ENREGISTRER"/>
+        <Button Classes="tactile" Tag="u" Content="COUPE −"/>
+        <Button Classes="tactile" Tag="i" Content="COUPE +"/>
+        <Button Classes="tactile" Tag="o" Content="SENS COUPE"/>
+        <Button Classes="tactile" Tag="j" Content="PÉRIGÉE −"/>
+        <Button Classes="tactile" Tag="k" Content="PÉRIGÉE +"/>
+        <Button Classes="tactile" Tag="g" Content="BRUT / LISSÉ"/>
+        <Button Classes="tactile" Tag="f" Content="ANTI-VIBRATION"/>
+        <Button Classes="tactile" Tag="a" Content="MOYENNE"/>
+        <Button Classes="tactile" Tag="-" Content="EXPO −"/>
+        <Button Classes="tactile" Tag="+" Content="EXPO +"/>
+        <Button Classes="tactile rouge" Tag="q" Content="QUITTER"/>
+      </UniformGrid>
+    </Border>
+  </Grid>
+</Window>

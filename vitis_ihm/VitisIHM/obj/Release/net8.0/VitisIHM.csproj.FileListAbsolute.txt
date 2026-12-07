@@ -1,0 +1,7 @@
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/VitisIHM.csproj.AssemblyReference.cache
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/Avalonia/Resources.Inputs.cache
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/Avalonia/resources
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/VitisIHM.GeneratedMSBuildEditorConfig.editorconfig
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/VitisIHM.AssemblyInfoInputs.cache
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/VitisIHM.AssemblyInfo.cs
+/home/bebl/Desktop/vitis/vitis_ihm/VitisIHM/obj/Release/net8.0/VitisIHM.csproj.CoreCompileInputs.cache

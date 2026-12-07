@@ -1,0 +1,74 @@
+<!-- App.axaml : thème de l'application (sombre, Fluent) + styles communs (cartes, textes). -->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="VitisIHM.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Couleurs de l'interface (modifier ici pour changer tout le look) -->
+    <SolidColorBrush x:Key="Fond" Color="#12161B"/>
+    <SolidColorBrush x:Key="Carte" Color="#1B2128"/>
+    <SolidColorBrush x:Key="BordCarte" Color="#2A323C"/>
+    <SolidColorBrush x:Key="TexteDoux" Color="#8C98A6"/>
+    <SolidColorBrush x:Key="Texte" Color="#E6EBF0"/>
+    <SolidColorBrush x:Key="Vigne" Color="#7CC36E"/>
+    <SolidColorBrush x:Key="Alerte" Color="#FF6B5E"/>
+    <SolidColorBrush x:Key="Cyan" Color="#38D1E0"/>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <!-- Une « carte » = cadre arrondi qui regroupe des informations -->
+    <Style Selector="Border.carte">
+      <Setter Property="Background" Value="{StaticResource Carte}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BordCarte}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Padding" Value="14,10"/>
+    </Style>
+    <!-- Titre d'une carte : petit, en majuscules, espacé -->
+    <Style Selector="TextBlock.titreCarte">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource TexteDoux}"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+    <Style Selector="TextBlock.etiquette">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource TexteDoux}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.valeur">
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <!-- Petite pastille (connexion, unité…) -->
+    <Style Selector="Border.pastille">
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="10,3"/>
+      <Setter Property="Margin" Value="6,0,0,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- Boutons tactiles (barre du bas) : grands pour le doigt (≈ 12 mm de haut sur l'écran 15,6") -->
+    <Style Selector="Button.tactile">
+      <Setter Property="ClickMode" Value="Press"/>   <!-- clic dès que le doigt APPUIE (le « doigt levé » se perd avec XWayland) -->
+      <Setter Property="MinHeight" Value="68"/>
+      <Setter Property="Margin" Value="4,0"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Background" Value="#26313C"/>
+      <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+    </Style>
+    <Style Selector="Button.tactile.vert">
+      <Setter Property="Background" Value="#2E5A2A"/>
+    </Style>
+    <Style Selector="Button.tactile.rouge">
+      <Setter Property="Background" Value="#5A2A2A"/>
+    </Style>
+  </Application.Styles>
+</Application>

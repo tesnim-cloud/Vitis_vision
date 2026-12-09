@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 09/12/2026 : capteurs, vis, livrables, banc (Julien)
+EV à 1 bobine confirmées. Capteurs de translation à galet, contact NO ou NF au choix ; le capteur intermédiaire donne une information en plus, usage à définir. Vis trapézoïdale, pas de réducteur sur la rotation. Livrables validés. PCB disponible le 10/12 ; drivers et moteurs prêts. Push autorisé.
+
 ## 09/12/2026 : PCB, EV, translation (Julien)
 PCB Clean and Protech des prototypes ; EV identiques aux prototypes, 24 V CC ; pas de relais caméra ; translation par vis de pas 1,5 mm, course à définir, précision visée 0,1 mm ; Tesnim écrit le protocole en parallèle. Calcul : résolution 0,23 µm / pas à 6400 pas / tr, mais 0,31 mm/s seulement à la fréquence la plus haute essayée en V3 (1 324 pas/s). Lecture prise : EV « les mêmes » = 1 bobine (V2 / V3), à confirmer. Dépôt resynchronisé (1 commit de Tesnim). Détail : `11` § 6.
 

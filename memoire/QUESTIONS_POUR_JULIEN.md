@@ -33,10 +33,9 @@ Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et da
 ## Thème 7 : code de contrôle RPi 5 (09/12 ; détail : `11_CONTEXTE_CODE.md` § 6)
 Réglé le 09/12 : répartition (PC maître, RPi exécutant), protocole écrit par Tesnim, rotation (260°, angle inconnu, raccord tournant), contact aux. AU, aucun voyant, pas de mouvement simultané. Restent :
 Réglé le 09/12 (soir) : PCB Clean and Protech, EV des prototypes en 24 V CC, pas de relais caméra, vis de pas 1,5 mm, précision 0,1 mm visée, protocole de Tesnim en parallèle.
-1. EV « les mêmes » : 1 bobine comme V2 / V3 (relais à 0 = mandrin ouvert, lame haute) ?
-2. Translation : type des 3 capteurs (galet NO comme la V3 ?) ; le capteur intermédiaire sert-il d'origine ? Vis trapézoïdale ou à billes (jeu) ? Rotation : réducteur ? précision en degrés ?
-3. Livrables au 10/01/2027 : code RPi en service, document d'interface pour Tesnim, faux matériel pour essais sur PC ? Le protocole de Tesnim arrive quand ? En attendant, je fixe la liste des ordres et des états de la RPi pour qu'elle s'en serve ?
-4. Essais : quand un banc (PCB + drivers + moteurs) ou la machine est-il disponible ? Mode manuel sans PC (maintenance par SSH) ?
+Réglé le 09/12 (fin) : EV 1 bobine, capteurs à galet NO / NF, vis trapézoïdale, pas de réducteur, livrables, PCB le 10/12.
+1. Fins de course en NF (fil coupé = arrêt) plutôt qu'en NO comme la V3 ? *Défaut : NF.*
+2. Mode manuel sans PC (maintenance par SSH) ? *Défaut : un outil en ligne de commande pour les essais.*
 
 ## Thème 6 : code RPi, liaison RPi ↔ PC, vision (nuit n° 2, N3 ; détail : `11_CONTEXTE_CODE.md`)
 1. Liaison RPi ↔ PC vision : câble Ethernet direct + TCP (esquissé par Tesnim dans `rotation.py`), ou autre ? *Défaut : rien au schéma (RPi et PC hors armoire).*

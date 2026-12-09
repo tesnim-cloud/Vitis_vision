@@ -140,3 +140,10 @@ Incohérences et points relevés par N1, N2 et N3 : 05 A3 (complété), B10 (com
 - La résolution n'est pas la limite : 0,1 mm = 427 pas à 6400 pas / tr.
 - La limite est la vitesse : fréquence maximale des impulsions sur RPi 5 à mesurer ; impulsions cadencées par le matériel (PWM, ondes `lgpio`) à évaluer.
 - La précision réelle dépend du jeu vis / écrou, de la répétabilité du capteur d'origine et de la rigidité : à mesurer. Approche toujours dans le même sens pour éliminer le jeu.
+
+### Fin du 09/12 [D sauf mention]
+- EV à 1 bobine ; capteurs à galet NO ou NF (NF proposé pour les fins de course [H]) ; capteur intermédiaire : information en plus, usage à définir.
+- Vis trapézoïdale : jeu probablement plus fort qu'une vis à billes, à mesurer ; approche dans un seul sens.
+- Rotation sans réducteur : 6400 pas / tr = 0,056° par pas.
+- Livrables validés (code RPi en service, document des ordres et états pour Tesnim, faux matériel).
+- PCB le 10/12/2026 ; drivers et moteurs prêts.

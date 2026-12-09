@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 09/12/2026 : capteurs, vis, livrables, banc (Julien)
+- [D] EV à **1 bobine** (comme V2 / V3) : relais à 0 = mandrin ouvert, lame haute. Remplace les bistables du 30/11 (05 C13 : reste à reprendre au schéma).
+- [D] Capteurs de translation à galet ; contact NO ou NF au choix. [H] Proposé : NF pour les 2 fins de course (fil coupé = vu comme actionné, donc arrêt).
+- [D] Capteur intermédiaire : information en plus, usage à définir. [H] Origine prise sur une fin de course, capteur intermédiaire en contrôle de cohérence.
+- [D] Vis **trapézoïdale** (pas 1,5 mm) ; pas de réducteur sur la rotation (moteur en direct, comme la V3).
+- [D] Livrables au 10/01/2027 : code RPi lancé au démarrage ; document des ordres et états de la RPi pour Tesnim ; faux matériel pour essais sur PC.
+- [D] Banc : PCB disponible le 10/12/2026 ; drivers et moteurs prêts. Premier essai [H] : fréquence maximale des impulsions.
+
 ## 09/12/2026 : PCB, EV, translation (Julien)
 - [D] PCB : « indus V1 » Clean and Protech, comme les prototypes.
 - [D] EV : les mêmes que les prototypes, pilotées en 24 V CC. Lecture [H] : EV à 1 bobine comme V2 / V3 (relais à 0 = mandrin ouvert, lame haute), ce qui remplace les « bistables » du 30/11. À confirmer (05 C13).

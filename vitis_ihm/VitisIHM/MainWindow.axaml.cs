@@ -68,6 +68,9 @@ public partial class MainWindow : Window
 
         // plein écran sur l'écran tactile (option --plein-ecran, lancée par Python)
         if (Program.PleinEcran) Opened += (_, _) => PleinEcranTactile();
+
+        // pages Accueil / Opérateur / Résultats / Admin + connexion (Pages.cs)
+        InitPages();
     }
 
     // =========================================================================================== PLEIN ÉCRAN
@@ -126,6 +129,7 @@ public partial class MainWindow : Window
             }
             bool ok = r.TryGetProperty("ok", out var okv) && okv.ValueKind == JsonValueKind.True;
             TxtMessage.Text = ok ? "" : (Texte(r, "message") ?? "");
+            MajOperateur(r, m, ok);                                   // page OPÉRATEUR (Pages.cs)
 
             // --- barre du haut
             TxtUnite.Text = m.Bool("calibre") == true ? $"mm · {m.Nombre("mm_par_px")?.ToString("0.00000", FR)} mm/px"
@@ -421,6 +425,8 @@ public partial class MainWindow : Window
     /// <summary>Les touches appuyées dans la fenêtre C# sont envoyées à Python (comme dans la fenêtre OpenCV).</summary>
     private void ToucheAppuyee(object? sender, KeyEventArgs e)
     {
+        if (ToucheConnexion(e)) return;                               // fenêtre de connexion ouverte : on tape dedans
+        if (!Admin) return;                                           // hors ADMIN : aucune touche envoyée à Python
         int code = e.Key switch
         {
             >= Key.A and <= Key.Z => 'a' + (e.Key - Key.A),            // lettres → minuscules
@@ -436,6 +442,7 @@ public partial class MainWindow : Window
     /// <summary>Envoie une touche à Python (clavier OU bouton tactile).</summary>
     private void EnvoyerCode(int code)
     {
+        if (!Admin) return;                                           // sécurité : modifications réservées à l'ADMIN
         if (code == 'q')
             TxtMessage.Text = "q envoyé : Python va s'arrêter (la session est fermée)";
         _client.EnvoyerTouche(code);

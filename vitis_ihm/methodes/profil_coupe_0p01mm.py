@@ -143,6 +143,9 @@ IHM_LANCER_AUTO = True     # True : la caméra lance AUSSI l'IHM C# (écran tact
 IHM_DOSSIER = "../VitisIHM"   # dossier du projet C# (VitisIHM.csproj), relatif à ce script
 IHM_PLEIN_ECRAN = True     # True : IHM en plein écran sur l'écran tactile (option --fenetre : IHM en fenêtre normale)
 IHM_ECRAN = None           # None = écran choisi tout seul ; 0, 1… = numéro d'écran imposé (option --ecran 1)
+ANTI_VIBRATION_TOUJOURS = True   # True : anti-vibration TOUJOURS active (la touche f ne l'arrête plus)
+OP_MARGE = 1.2             # page OPÉRATEUR : marge autour de la zone de coupe, en diamètres de tige
+OP_LARGEUR_MAX = 1000      # page OPÉRATEUR : image recadrée réduite à 1000 px de large au plus (envoi rapide)
 DOSSIER_SESSIONS = "sessions"   # sous-dossier (à côté du script) où chaque lancement crée sa session
 VIRGULE_DECIMALE = True    # True : 12,345 (Excel en FRANÇAIS) ; False : 12.345 (Excel en anglais / Python)
 ENREGISTRER_IMAGES = True  # True : photos dans le fichier Excel (miniatures) + PNG pleine résolution (dossier images/)
@@ -1294,6 +1297,40 @@ def vue_camera(res):
     return out
 
 
+def vue_operateur(res):
+    """
+    PAGE OPÉRATEUR : image caméra SANS les autres dessins, avec seulement la LIGNE DE COUPE (blanc, bord noir)
+    et la ZONE DE COUPE (cadre cyan), recadrée autour de la coupe. Même méthode que le reste (Otsu classique) :
+    on réutilise les résultats de analyser(). Renvoie None si la coupe n'est pas trouvée.
+    """
+    R, B, O, Z = res.get("R"), res.get("B"), res.get("O"), res.get("Z")
+    Cp = (O or {}).get("coupe")
+    if R is None or B is None or Cp is None or Z is None:
+        return None                                                    # pas de coupe → rien à montrer
+    out = res["img"].copy()                                            # image caméra brute (sans dessins)
+    ep = max(2, int(round(out.shape[1] / TUILE_W * 2)))                # même épaisseur de trait que vue_camera
+    m = Z["dans"]
+    hz, bz = Z["haut_xy"][m], Z["bas_xy"][m]                           # bords mesurés tous les 0,01 mm
+    cadre = vers_image(R, np.vstack([hz, bz[::-1]]))                   # rectangle de la zone, en pixels image
+    ligne(out, cadre, (255, 255, 0), max(1, ep // 2) + 1, ferme=True)  # ZONE DE COUPE (cyan)
+    T_, B_c = vers_image(R, [Cp["T"], Cp["B"]])                        # 2 bouts de la ligne de coupe
+    cv2.line(out, tuple(int(v) for v in np.round(T_)), tuple(int(v) for v in np.round(B_c)), (0, 0, 0), ep + 3, cv2.LINE_AA)
+    ligne(out, [T_, B_c], (255, 255, 255), ep)                         # LIGNE DE COUPE (blanc, bord noir)
+    pts = np.vstack([cadre, [T_, B_c]])                                # tout ce qu'il faut voir
+    marge = OP_MARGE * float(B["D0"])                                  # marge = 1,2 diamètre de tige
+    x0, y0 = np.floor(pts.min(axis=0) - marge).astype(int)
+    x1, y1 = np.ceil(pts.max(axis=0) + marge).astype(int)
+    hh, ww = out.shape[:2]
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(ww, x1), min(hh, y1)  # on reste dans l'image
+    if x1 - x0 < 20 or y1 - y0 < 20:
+        return None
+    crop = out[y0:y1, x0:x1]
+    if crop.shape[1] > OP_LARGEUR_MAX:                                 # réduite si trop large (moins d'octets)
+        f = OP_LARGEUR_MAX / crop.shape[1]
+        crop = cv2.resize(crop, (OP_LARGEUR_MAX, int(crop.shape[0] * f)), interpolation=cv2.INTER_AREA)
+    return crop
+
+
 def encart_coupe(res, calib, w=330, h=240):
     """Petit dessin de la face coupée : VRAIE face (beige, à partir des diamètres tous les 0,01 mm) + ellipse (pointillés)."""
     g = np.full((h, w, 3), 255, np.uint8)
@@ -1883,7 +1920,7 @@ def main():
     ihm, proc_ihm = None, None                                        # serveur TCP + processus de l'IHM C#
     if IHM_CSHARP:                                                    # PONT vers l'interface C# (serveur_ihm.py)
         try:
-            from serveur_ihm import ServeurIHM, trame_vision
+            from serveur_ihm import ServeurIHM, trame_vision, jpeg_base64
             ihm = ServeurIHM(IHM_PORT)
             if ihm_auto:                                              # lance l'IHM C# : elle se connecte toute seule
                 from serveur_ihm import lancer_ihm
@@ -1962,7 +1999,7 @@ def main():
                 if cal_px is not None:
                     etat.append(f"CALIBRATION etalon {ref_mm:.3f} mm : {len(cal_px)}/{N_MOYENNE} - ne bouge pas")
                 etat.append(f"Session {session.debut} : {session.n} mesure(s) enregistree(s) (s = +1 ligne)")
-                etat.append(f"Anti-vibration : {stab.n}/{N_STAB} images" + (" - STABLE (fige)" if stab.n >= N_STAB else " - en cours...") + "  (f = arreter)" if stab_actif
+                etat.append(f"Anti-vibration : {stab.n}/{N_STAB} images" + (" - STABLE (fige)" if stab.n >= N_STAB else " - en cours...") + ("" if ANTI_VIBRATION_TOUJOURS else "  (f = arreter)") if stab_actif
                             else "Anti-vibration ARRETEE (f = activer)")
                 if montrer_P:
                     P = res["P"]
@@ -1974,8 +2011,12 @@ def main():
                     cv2.imshow(fen, ecran)
                 if ihm is not None and ihm.connecte:                      # → interface C# : mesures + image dessinée
                     stab_txt = f"{stab.n}/{N_STAB}" if stab_actif else "arretee"
-                    ihm.publier(trame_vision(res, calib, donnees_mesure(res, calib, session.n, src, stab_txt),
-                                             etat, session, REGLAGE, time.time()), dessin)
+                    trame = trame_vision(res, calib, donnees_mesure(res, calib, session.n, src, stab_txt),
+                                         etat, session, REGLAGE, time.time())
+                    op = vue_operateur(res)                               # page OPÉRATEUR : caméra recadrée sur la coupe
+                    if op is not None:
+                        trame["operateur_jpeg"] = jpeg_base64(op)         # image dans le JSON (texte base64)
+                    ihm.publier(trame, dessin)
             except Exception as e:
                 nom = f"{type(e).__name__}: {e}"
                 if nom not in erreurs:                            # chaque erreur n'est écrite qu'une fois
@@ -2003,8 +2044,11 @@ def main():
             elif k == ord('g'):                                       # graphique brut / lissé
                 REGLAGE["lisse"] = not REGLAGE["lisse"]
             elif k == ord('f'):                                       # anti-vibration marche / arrêt
-                stab_actif = not stab_actif; stab = Stabilisateur()
-                print("Anti-vibration :", "activée" if stab_actif else "arrêtée")
+                if ANTI_VIBRATION_TOUJOURS:
+                    print("Anti-vibration : toujours active (ANTI_VIBRATION_TOUJOURS = True)")
+                else:
+                    stab_actif = not stab_actif; stab = Stabilisateur()
+                    print("Anti-vibration :", "activée" if stab_actif else "arrêtée")
             elif k == ord('p'):
                 montrer_P = not montrer_P
             elif k == ord('c'):                                       # CALIBRATION : étalon de diamètre connu

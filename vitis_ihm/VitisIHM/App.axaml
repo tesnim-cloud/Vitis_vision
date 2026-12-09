@@ -70,5 +70,45 @@
     <Style Selector="Button.tactile.rouge">
       <Setter Property="Background" Value="#5A2A2A"/>
     </Style>
+    <!-- ACCUEIL : 3 très gros boutons -->
+    <Style Selector="Button.accueil">
+      <Setter Property="ClickMode" Value="Press"/>
+      <Setter Property="Margin" Value="16"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="Background" Value="#26313C"/>
+      <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+    </Style>
+    <Style Selector="Button.accueil.vert">
+      <Setter Property="Background" Value="#2E5A2A"/>
+    </Style>
+    <Style Selector="Button.accueil.rouge">
+      <Setter Property="Background" Value="#5A2A2A"/>
+    </Style>
+    <!-- CONNEXION : touches du clavier à l'écran -->
+    <Style Selector="Button.touche">
+      <Setter Property="ClickMode" Value="Press"/>
+      <Setter Property="Height" Value="64"/>
+      <Setter Property="FontSize" Value="24"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Background" Value="#26313C"/>
+      <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+    </Style>
+    <!-- CONNEXION : champs identifiant / mot de passe (bord vert = champ actif) -->
+    <Style Selector="Button.champ">
+      <Setter Property="ClickMode" Value="Press"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="MinHeight" Value="80"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="BorderThickness" Value="3"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Background" Value="#12161B"/>
+    </Style>
   </Application.Styles>
 </Application>

@@ -12,7 +12,8 @@
           "Avalonia.Desktop": "11.2.3",
           "Avalonia.Fonts.Inter": "11.2.3",
           "Avalonia.Themes.Fluent": "11.2.3",
-          "ScottPlot.Avalonia": "5.0.47"
+          "ScottPlot.Avalonia": "5.0.47",
+          "Tmds.DBus.Protocol": "0.21.3"
         },
         "runtime": {
           "VitisIHM.dll": {}
@@ -118,7 +119,7 @@
       "Avalonia.FreeDesktop/11.2.3": {
         "dependencies": {
           "Avalonia": "11.2.3",
-          "Tmds.DBus.Protocol": "0.20.0"
+          "Tmds.DBus.Protocol": "0.21.3"
         },
         "runtime": {
           "lib/net8.0/Avalonia.FreeDesktop.dll": {
@@ -384,11 +385,11 @@
           }
         }
       },
-      "Tmds.DBus.Protocol/0.20.0": {
+      "Tmds.DBus.Protocol/0.21.3": {
         "runtime": {
           "lib/net8.0/Tmds.DBus.Protocol.dll": {
-            "assemblyVersion": "0.20.0.0",
-            "fileVersion": "0.20.0.0"
+            "assemblyVersion": "0.21.3.0",
+            "fileVersion": "0.21.3.0"
           }
         }
       }
@@ -561,12 +562,12 @@
       "path": "skiasharp.nativeassets.win32/2.88.9",
       "hashPath": "skiasharp.nativeassets.win32.2.88.9.nupkg.sha512"
     },
-    "Tmds.DBus.Protocol/0.20.0": {
+    "Tmds.DBus.Protocol/0.21.3": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-2gkt2kuYPhDKd8gtl34jZSJOnn4nRJfFngCDcTZT/uySbK++ua0YQx2418l9Rn1Y4dE5XNq6zG9ZsE5ltLlNNw==",
-      "path": "tmds.dbus.protocol/0.20.0",
-      "hashPath": "tmds.dbus.protocol.0.20.0.nupkg.sha512"
+      "sha512": "sha512-hDwB8WsQoyALQKqIbwzS68UKdlnafDm4T/DkO/JrA/YIneP/rKv96SxYPVXeh3FP4i/SXfShrYftKLtciJAIlw==",
+      "path": "tmds.dbus.protocol/0.21.3",
+      "hashPath": "tmds.dbus.protocol.0.21.3.nupkg.sha512"
     }
   }
 }

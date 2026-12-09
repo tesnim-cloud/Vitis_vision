@@ -189,6 +189,13 @@ class ServeurIHM:
                 pass
 
 
+def jpeg_base64(image_bgr, qualite=QUALITE_JPEG):
+    """Image → JPEG → texte base64 (pour la glisser dans le JSON : page OPÉRATEUR de l'IHM)."""
+    import base64
+    ok, buf = cv2.imencode(".jpg", image_bgr, [cv2.IMWRITE_JPEG_QUALITY, qualite])
+    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
+
+
 def lancer_ihm(dossier_csharp, port=5055, plein_ecran=True, ecran=None):
     """
     Lance l'interface C# (VitisIHM) TOUTE SEULE, en même temps que la caméra : plus besoin d'un 2e terminal.

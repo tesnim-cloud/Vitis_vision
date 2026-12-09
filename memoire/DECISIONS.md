@@ -2,6 +2,27 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 09/12/2026 : réponses de Julien (code RPi)
+- [D] Répartition validée : PC vision maître de la séquence ; RPi exécutant par ordres discrets acquittés ; sécurités locales à la RPi.
+- [D] Le protocole des ordres machine est écrit par **Tesnim**.
+- [D] La RPi transmet au PC les défauts et l'état de chaque capteur.
+- [D] Rotation : la branche est insérée à un angle inconnu ; analyse sur 260° ; recherche du meilleur angle (analyse et / ou coupe) à chaque branche. L'absence de capteur de rotation est acceptée.
+- [D] Raccord tournant pneumatique sur la rotation (règle C15).
+- [D] Contact auxiliaire de KM1 (AU) vers une entrée de la RPi.
+- [D] **Aucun voyant** : tout s'affiche sur l'écran de l'IHM ; seuls l'écran et l'AU servent à l'opérateur. Remplace les voyants H1 / H2 230 V (30/11) et les 2-3 voyants 12 / 24 V CC (09/12) ; le schéma (H1, H2, QF7) est à revoir (05 C14).
+- [D] Jamais rotation et translation en même temps sur cette machine. Précision d'abord, vitesse ensuite.
+- [D] Dossier `rpi/` à la racine : tout le code et le développement propres à la RPi (Julien).
+- [D] Modification locale du brouillon v1 `.xrs` gardée, non commitée (Julien refera le schéma).
+
+## 09/12/2026 : code de contrôle RPi 5 (Julien)
+- [D] La RPi 5 est **esclave** du PC vision ; liaison par câble Ethernet (option A de `11` § 3).
+- [D] Machine : 2 DM860H ; M1 translation, M2 rotation de la branche, M2 monté sur le chariot de translation.
+- [D] Translation : 3 capteurs (2 fins de course, 1 position intermédiaire). Rotation : aucun capteur, rotation infinie horaire et antihoraire.
+- [D] 2 électrovannes pilotées : lame de coupe, mandrin (serrer / desserrer). Remplace « 3 ou 4 » (30/11) pour le code ; type (bistable ?) à confirmer (05 C13).
+- [D] 2 ou 3 voyants 12 / 24 V CC, commandés par les relais du PCB. Boutons : [?].
+- [D] L'AU n'agit pas sur le code ni sur l'électronique de commande : il coupe seulement la puissance.
+- [H → D le 09/12] Proposé : PC maître de la séquence ; RPi exécutant par ordres discrets (accusé de réception, puis fin d'exécution ou défaut) ; sécurités locales à la RPi (fins de course, verrouillages, perte de liaison) ; pas de commande en flux continu sauf marche par à-coups avec chien de garde ; la RPi n'exécute jamais de code reçu du PC. Détail : `11` § 6.
+
 ## 01/12/2026, nuit n° 2 : tâche N11, contrôle croisé
 - [H] Types de fil corrigés : signaux PUL / DIR / ENA (f20 : + en `24`, - en `0V`), contact auxiliaire KM1 vers la RPi (f12 : `24`) et 5 V de la RPi (f22 : `24` / `0V`) passent de `PDC` (noir) au bleu foncé. Motif : tableau des couleurs de 04 (IEC 60204-1 13.2.4, repris de TTK, [D]) : noir = puissance, bleu foncé = commande CC ; TTK v46 met ses signaux de drivers en `24` / `0V`. Remplace les choix N5 (types) et N7 (contact aux. en `PDC`). Le nom du type « Commande 24VDC » reste pour le 5 V : seule la couleur compte (type dédié 5 V : question à Julien).
 - [H] Cartouche : « Dessiné le » = 30/11/2026 (création du schéma Vitis, brouillon v0) au lieu du 23/09/2026 hérité du modèle TTK ; écrit par `xrs_gen.py` (`VITIS_DATE_DESSIN`), modèle inchangé.

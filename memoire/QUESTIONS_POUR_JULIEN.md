@@ -30,6 +30,13 @@ Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et da
 2. Les prototypes V2 / V3 avaient des EV à 1 bobine (relais à 0 = mandrin ouvert, état sûr). La machine vision passe aux bistables : voulu, sachant qu'à l'AU l'organe reste en place ? *Défaut : bistables, comme décidé le 30/11.*
 3. (N2) Le PCB Clean and Protech des prototypes a 8 relais (6 sur MCP 0x24 + 2 en GPIO 16 / 20). 4 EV bistables prennent 8 relais, la caméra 1 un de plus. Même PCB sur la machine vision, ou un autre ? *Défaut : rien supposé ; voir `10_CODE_RPI_PROTOTYPES.md`.*
 
+## Thème 7 : code de contrôle RPi 5 (09/12 ; détail : `11_CONTEXTE_CODE.md` § 6)
+Réglé le 09/12 : répartition (PC maître, RPi exécutant), protocole écrit par Tesnim, rotation (260°, angle inconnu, raccord tournant), contact aux. AU, aucun voyant, pas de mouvement simultané. Restent :
+1. PCB : celui des prototypes (Clean and Protech, brochage V3) ? EV : bistables (2 relais) ou 1 bobine ? Relais caméra toujours prévu ?
+2. Translation : vis ou courroie (mm / tour), course, précision voulue ; type des 3 capteurs (galet NO comme la V3 ?) ; rôle du capteur intermédiaire (origine ?). Rotation : précision voulue en degrés ; réducteur ?
+3. Livrables au 10/01/2027 : code RPi en service, document d'interface pour Tesnim, faux matériel pour essais sur PC ? Le protocole de Tesnim arrive quand ? En attendant, je fixe la liste des ordres et des états de la RPi pour qu'elle s'en serve ?
+4. Essais : quand un banc (PCB + drivers + moteurs) ou la machine est-il disponible ? Mode manuel sans PC (maintenance par SSH) ?
+
 ## Thème 6 : code RPi, liaison RPi ↔ PC, vision (nuit n° 2, N3 ; détail : `11_CONTEXTE_CODE.md`)
 1. Liaison RPi ↔ PC vision : câble Ethernet direct + TCP (esquissé par Tesnim dans `rotation.py`), ou autre ? *Défaut : rien au schéma (RPi et PC hors armoire).*
 2. Caméra : déclenchée par un relais du PCB (entrée matérielle de la Basler) ou par logiciel depuis le PC (comme le code actuel de Tesnim) ? *Défaut : relais gardé comme décidé, à confirmer avec Tesnim.*

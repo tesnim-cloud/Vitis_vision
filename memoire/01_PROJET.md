@@ -29,9 +29,10 @@ Ne pas confondre `Vitis-Optima` (ancien prototype) et `Vitis_vision` (machine vi
 ## Partage du dépôt `Vitis_vision`
 | Dossier | Propriétaire | Règle |
 |---|---|---|
-| `camera/`, `machine/`, `connection/`, `test.txt` | Tesnim | Ne pas modifier, ne pas committer |
+| `camera/`, `machine/`, `connection/`, `vitis_ihm/` | Tesnim | Ne pas modifier, ne pas committer |
 | `memoire/` | projet entier (créé par Julien) | Tesnim peut s'en inspirer |
 | `schema_elec/` | Julien | Schéma électrique et outils |
+| `rpi/` | Julien | Code et développement de la RPi 5 (créé le 09/12/2026) |
 | `CLAUDE.md` (racine) | Julien | Renvoie vers `memoire/` |
 
 ## Planning

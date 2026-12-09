@@ -47,6 +47,9 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | C9 | Usage : « greffage » non écrit dans `Vitis-Optima` (poste fille = « greffon ») ; lecture [H] dans 09. |
 | C10 | EV : 1 bobine sur V2 / V3 (relais à 0 = mandrin ouvert, lame haute : état sûr) ; bistables sur la machine vision (pas d'état sûr par coupure, voir D2). |
 | C11 | Mandrin sans joint tournant sur la V3 (tuyau protégé par comptage de pas) : même contrainte sur M2 ? |
+| C13 | Électrovannes : « 3 ou 4 bistables » au cadrage du 30/11 ; « 2 électrovannes » (coupe, mandrin) le 09/12. Type (bistable / monostable) à confirmer pour le code et le schéma. |
+| C14 | Voyants supprimés le 09/12 [D] (écran + AU seulement) : le brouillon v1 dessine encore H1, H2 et QF7 « commande et voyants ». À reprendre à la prochaine version du schéma. |
+| C16 | `connection/test_send_file/slave.py` (Tesnim, 03/12) : la RPi enregistre et exécute tout `.py` envoyé par le PC. Acceptable en essai, pas sur le contrôleur de la machine. |
 | C12 | Prototypes, pour mémoire : commentaire de `indus_V3/config.py` l. 261 (« moteurs libres en défaut ») en retard sur le code (excités) ; code « V4 » (`libs/io_board.py`) cité mais absent du dépôt. |
 
 ## D. Risques (consignés une fois, non rediscutés)

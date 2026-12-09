@@ -86,3 +86,43 @@ Sur une image de la branche : tige, nœud (limites, renflement), oblong et diam�
 
 ## 5. Points reportés dans 05 (30/11, N3)
 Incohérences et points relevés par N1, N2 et N3 : 05 A3 (complété), B10 (complété), B11-B13, C6-C12, D5. Questions : `QUESTIONS_POUR_JULIEN.md` thème 6.
+
+## 6. Lancement du code RPi (09/12/2026)
+### Données de Julien [D]
+- RPi 5 **esclave** du PC vision, câble Ethernet.
+- M1 translation, M2 rotation (sur le chariot), 2 DM860H.
+- Translation : 2 fins de course + 1 capteur de position intermédiaire. Rotation : sans capteur, infinie dans les deux sens.
+- EV : lame de coupe, mandrin. Voyants : 2 ou 3, 12 / 24 V CC, par relais du PCB. Boutons : [?]. AU : électrique seulement.
+
+### Constaté chez Tesnim (origin/main, 03-07/12, lecture seule)
+- `connection/test_msg/` : `pi_server.py` (RPi, TCP port 5005, une ligne par message, réponse `OK`) ; `pc_send.py` (PC, vers `192.168.10.2`).
+- `connection/test_send_file/` : `slave.py` (RPi) enregistre dans `~/received` et **exécute** tout `.py` reçu (filtre sur l'IP du PC `192.168.10.1`, délai 30 s) ; `master.py` (PC) ; `click.py` fait clignoter la LED ACT.
+- `vitis_ihm/` : IHM C# (Avalonia) sur écran tactile du PC, reliée au Python de vision en TCP local (port 5055).
+- Conséquence : adressage 192.168.10.1 (PC) / .2 (RPi) et port 5005 déjà en usage côté Tesnim ; protocole des ordres machine encore inexistant.
+
+### Frontière [D 09/12] (proposée le 09/12, validée par Julien)
+| PC vision (Tesnim) | RPi 5 (Julien) |
+|---|---|
+| Séquence du cycle, décisions (angle, position de coupe), IHM | Exécution des ordres, profils de vitesse, génération des pas |
+| Envoie des ordres discrets, attend ACK puis DONE / ERR | Refuse un ordre interdit (hors course, coupe mandrin ouvert, puissance absente, non référencé) |
+| Gère les reprises après défaut | Sécurités locales : fins de course, perte de liaison (arrêt des axes), état de la puissance (AU) |
+| | Journal, service systemd, état des E/S lisible à distance |
+- Pas de flux continu (TCP sur Linux n'est pas temps réel ; liaison perdue = mouvement non maîtrisé), sauf marche par à-coups avec chien de garde.
+- Jamais d'exécution de code reçu du PC sur le contrôleur (C16).
+
+### Points durs relevés
+- Rotation sans capteur : angle relatif à la mise sous tension ; perdu si la puissance 48 V est coupée (AU) ou en cas de perte de pas. La vision donne-t-elle l'angle utile ?
+- Rotation infinie + mandrin pneumatique : joint tournant (C15).
+- Après l'AU : la RPi doit le savoir (contact aux. KM1) ; nouvelle prise d'origine de M1 obligatoire.
+- Relais : 2 EV bistables = 4 relais, + 2-3 voyants, + caméra éventuelle = 7-8 ; le PCB des prototypes en a 8.
+- Impulsions en Python (thread, `lgpio`) : suffisant à 20°/s en V3 ; vitesse de translation demandée inconnue.
+
+### Réponses de Julien (09/12) [D]
+- Protocole des ordres : écrit par **Tesnim**. Le code RPi garde un bloc de communication séparé, adapté à son protocole.
+- La RPi remonte au PC les défauts et l'état de chaque capteur.
+- Rotation : branche insérée à un angle inconnu, analyse sur 260°, recherche du meilleur angle à chaque branche : pas de besoin d'angle absolu. Raccord tournant pneumatique : rotation infinie sans risque pour le tuyau.
+- Contact auxiliaire de KM1 vers une entrée de la RPi (état de la puissance).
+- Aucun voyant : écran de l'IHM et AU seulement.
+- Jamais rotation et translation en même temps. Précision d'abord, vitesse ensuite.
+- Code RPi : dossier `rpi/` à la racine (Julien).
+

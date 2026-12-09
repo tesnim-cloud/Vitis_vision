@@ -2,6 +2,16 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 09/12/2026 (soir) : position mémorisée, repères fixes, règle `rpi/` (Julien)
+- [D] **Règle n° 1** : tout fichier technique (code, scripts, essais) va dans `rpi/` seulement. `memoire/` reste modifiable. Jamais rien dans la vision (`camera/`, `machine/`, `connection/`, `vitis_ihm/`).
+- [D] La RPi garde ses informations et ses journaux, bien qu'esclave du PC.
+- [D] Avant chaque mouvement, la RPi enregistre la dernière position connue et la destination ; au démarrage, elle relit cet état.
+- [D] Pas de butée mécanique propre au-delà des fins de course : un dépassement peut casser la machine.
+- [D] Lame, caméra 1 et capteurs min / max sont fixes sur le bâti. Report caméra ↔ translation : Tesnim.
+- [D] `rpi/memoire/` : mémoire propre à la RPi (échanges, fait / pas fait, suivi de Tesnim et de `rpi/`). Mise en place par une tâche de nuit.
+- [H] Proposé : l'état enregistré est une indication, pas une vérité (coupure pendant un mouvement, chariot poussé à la main) ; il sert à choisir le sens et la vitesse de la reprise d'origine, qui reste obligatoire. Écriture atomique (fichier temporaire, fsync, renommage).
+- [H] Proposé : limites logicielles en plus des fins de course NF ; distance d'arrêt après un fin de course à mesurer et à garder sous la place disponible avant le choc.
+
 ## 09/12/2026 : capteurs, vis, livrables, banc (Julien)
 - [D] EV à **1 bobine** (comme V2 / V3) : relais à 0 = mandrin ouvert, lame haute. Remplace les bistables du 30/11 (05 C13 : reste à reprendre au schéma).
 - [D] Capteurs de translation à galet ; contact NO ou NF au choix. [H] Proposé : NF pour les 2 fins de course (fil coupé = vu comme actionné, donc arrêt).

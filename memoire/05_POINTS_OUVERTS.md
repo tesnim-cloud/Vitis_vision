@@ -51,6 +51,8 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | C17 | Translation : 0,31 mm/s seulement à 6400 pas / tr et 1 324 pas/s (plus haute fréquence essayée en V3, `CHANGEMENTS_V3.md` l. 72). Fréquence maximale des impulsions Python sur RPi 5 : à mesurer. Jeu de la vis trapézoïdale et de son écrou, répétabilité du capteur d'origine : à mesurer (précision 0,1 mm visée). |
 | C14 | Voyants supprimés le 09/12 [D] (écran + AU seulement) : le brouillon v1 dessine encore H1, H2 et QF7 « commande et voyants ». À reprendre à la prochaine version du schéma. |
 | C16 | `connection/test_send_file/slave.py` (Tesnim, 03/12) : la RPi enregistre et exécute tout `.py` envoyé par le PC. Acceptable en essai, pas sur le contrôleur de la machine. |
+| C18 | Pas de butée mécanique après les fins de course de la translation : place disponible entre chaque fin de course et le choc, distance d'arrêt du chariot à la vitesse maximale : à mesurer. |
+| C19 | Repères du bâti (lame, caméra 1, capteurs min / max) : cotes à relever ; repère commun RPi ↔ vision à fixer avec Tesnim (unité, origine, sens). |
 | C12 | Prototypes, pour mémoire : commentaire de `indus_V3/config.py` l. 261 (« moteurs libres en défaut ») en retard sur le code (excités) ; code « V4 » (`libs/io_board.py`) cité mais absent du dépôt. |
 
 ## D. Risques (consignés une fois, non rediscutés)

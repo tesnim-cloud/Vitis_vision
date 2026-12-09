@@ -8,6 +8,8 @@ Code Python de la Raspberry Pi 5 de la machine vision 1 : axes, capteurs, élect
 - `memoire/QUESTIONS_POUR_JULIEN.md`, thème 7.
 
 ## Règles
+- **Règle n° 1** : tout fichier technique va dans `rpi/` ; `memoire/` est modifiable ; jamais rien dans la vision (`camera/`, `machine/`, `connection/`, `vitis_ihm/`).
+- Avant chaque mouvement : enregistrer la dernière position connue et la destination (pas de butée mécanique après les fins de course).
 - La RPi est **esclave** du PC vision. Le PC mène la séquence ; la RPi exécute des ordres discrets et garde les sécurités locales.
 - Le protocole des ordres est écrit par Tesnim : le bloc de communication reste séparé du reste du code.
 - La RPi n'exécute jamais de code reçu du PC.

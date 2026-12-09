@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 09/12/2026 (soir) : position mémorisée, repères fixes, règle `rpi/`, tâches de nuit (Julien)
+Julien demande : la RPi, bien qu'esclave, garde ses informations et ses journaux ; avant chaque mouvement, elle enregistre la dernière position connue et la destination, pour savoir où elle est au redémarrage (arrêt, bogue, panne). Raison : pas de butée mécanique propre au-delà des fins de course ; le chariot peut aller taper et casser. Repères fixes du bâti : lame, caméra 1, capteurs min / max ; le calcul de report caméra ↔ translation est fait par Tesnim, mais la RPi doit savoir où elle est et comment rejoindre une position de coupe. Règle n° 1 : code et fichiers techniques seulement dans `rpi/` ; `memoire/` permise ; rien dans la vision. Demandes : un dossier `rpi/memoire/` (échanges, fait / pas fait, suivi de l'avancement de Tesnim et de `rpi/`), mis en place par une tâche de nuit ; le script d'essai de fréquence des impulsions préparé par une tâche vers 6 h 30 le 10/12. Détail : `11` § 6.
+
 ## 09/12/2026 : capteurs, vis, livrables, banc (Julien)
 EV à 1 bobine confirmées. Capteurs de translation à galet, contact NO ou NF au choix ; le capteur intermédiaire donne une information en plus, usage à définir. Vis trapézoïdale, pas de réducteur sur la rotation. Livrables validés. PCB disponible le 10/12 ; drivers et moteurs prêts. Push autorisé.
 

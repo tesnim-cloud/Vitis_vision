@@ -22,6 +22,7 @@ Chaque dossier de Julien et `memoire/` a son `CLAUDE.md` court (rôle, fichiers 
 3. Consigner chaque échange, même une simple question : fichier du thème, `memoire/DECISIONS.md`, `memoire/JOURNAL_ECHANGES.md`.
 
 ## Règles
+- **Règle n° 1 (09/12/2026)** : tout fichier technique (code, scripts, essais) va dans `rpi/` ; `memoire/` reste modifiable ; jamais rien dans les dossiers de la vision.
 - Schéma **généré** par `schema_elec/outils/vitis_schema.py` ; jamais de .xrs modifié à la main ; ne jamais toucher `schema_elec/schema/modele/SCHEMA_ELEC_VITIS.xrs`.
 - Contrôle par calcul : `sh schema_elec/outils/controles/tout.sh <essai.xrs> JJ/MM/AAAA`, tout à 0. Pas d'aperçu image. Pas de note encadrée sur les folios.
 - Aucune valeur inventée (« à vérifier »). Français, phrases courtes, au plus 3-4 questions numérotées.

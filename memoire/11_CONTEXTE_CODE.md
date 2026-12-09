@@ -147,3 +147,12 @@ Incohérences et points relevés par N1, N2 et N3 : 05 A3 (complété), B10 (com
 - Rotation sans réducteur : 6400 pas / tr = 0,056° par pas.
 - Livrables validés (code RPi en service, document des ordres et états pour Tesnim, faux matériel).
 - PCB le 10/12/2026 ; drivers et moteurs prêts.
+
+### Position mémorisée et repères (09/12, soir) [D sauf mention]
+- La RPi garde ses informations et ses journaux, même esclave.
+- Avant chaque mouvement : enregistrer la dernière position connue et la destination. Au démarrage : relire cet état.
+- Pas de butée mécanique au-delà des fins de course : un dépassement peut casser la machine (05 C18).
+- Repères fixes du bâti : lame, caméra 1, capteurs min / max. Report caméra ↔ translation : Tesnim (05 C19).
+- Questions ouvertes du cycle : où est le chariot, dans quel sens aller, reprise d'origine ou décalage, longueur de la branche, position de coupe. Sujet lourd, à partager avec Tesnim.
+- [H] Reprise au démarrage : l'état enregistré donne un intervalle (dernière position, destination) si la coupure a eu lieu en mouvement ; il ne remplace pas la prise d'origine, il choisit son sens et sa vitesse. Le chariot déplacé à la main hors tension rend l'état faux : prise d'origine lente toujours.
+- Règle n° 1 : technique dans `rpi/` seulement.

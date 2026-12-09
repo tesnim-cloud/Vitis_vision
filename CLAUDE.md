@@ -9,15 +9,16 @@ Avant : prototypes V1-V3 sans vision (dépôt `Vitis-Optima`, lecture seule) ; v
 ## Partage du dépôt
 | Partie | Responsable | Dossiers |
 |---|---|---|
-| Vision | Tesnim (propriétaire du dépôt) | `camera/`, `machine/`, `connection/`, `test.txt` : **ne pas modifier, ne pas committer** (pas de CLAUDE.md non plus) |
-| Schéma électrique et RPi | Julien (BEBL, contributeur) | `schema_elec/` |
+| Vision | Tesnim (propriétaire du dépôt) | `camera/`, `machine/`, `connection/`, `vitis_ihm/` : **ne pas modifier, ne pas committer** (pas de CLAUDE.md non plus) |
+| Schéma électrique | Julien (BEBL, contributeur) | `schema_elec/` |
+| Code de la RPi 5 | Julien | `rpi/` |
 | Mémoire du projet entier | partagée | `memoire/` |
 
 Chaque dossier de Julien et `memoire/` a son `CLAUDE.md` court (rôle, fichiers clés, règles).
 
 ## Avant de répondre
 1. Lire `memoire/` : `README.md`, puis `07_METHODE_TRAVAIL.md`, puis 01 à 08, `05_POINTS_OUVERTS.md` et `QUESTIONS_POUR_JULIEN.md`.
-2. Selon le sujet : `09_HISTORIQUE_PROTOTYPES.md` (client, principe, V1-V3), `10_CODE_RPI_PROTOTYPES.md` (brochage, drivers, timings), `11_CONTEXTE_CODE.md` (contrôle RPi, liaison RPi ↔ PC vision, entrées de la vision).
+2. Selon le sujet (code RPi : lire aussi `rpi/CLAUDE.md`) : `09_HISTORIQUE_PROTOTYPES.md` (client, principe, V1-V3), `10_CODE_RPI_PROTOTYPES.md` (brochage, drivers, timings), `11_CONTEXTE_CODE.md` (contrôle RPi, liaison RPi ↔ PC vision, entrées de la vision).
 3. Consigner chaque échange, même une simple question : fichier du thème, `memoire/DECISIONS.md`, `memoire/JOURNAL_ECHANGES.md`.
 
 ## Règles

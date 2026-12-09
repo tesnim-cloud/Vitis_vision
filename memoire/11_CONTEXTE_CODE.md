@@ -126,3 +126,17 @@ Incohérences et points relevés par N1, N2 et N3 : 05 A3 (complété), B10 (com
 - Jamais rotation et translation en même temps. Précision d'abord, vitesse ensuite.
 - Code RPi : dossier `rpi/` à la racine (Julien).
 
+### Matériel (09/12, soir) [D sauf mention]
+- PCB Clean and Protech des prototypes (brochage de départ : `10`).
+- EV : les mêmes que les prototypes, 24 V CC ; lecture [H] 1 bobine, relais à 0 = état sûr (05 C13).
+- Pas de relais caméra.
+- Translation : vis de pas 1,5 mm ; course à définir ; précision visée 0,1 mm.
+
+### Calcul translation (09/12, à partir des valeurs V3)
+| Réglage | mm / pas | Vitesse à 1 324 pas/s (plus haute fréquence essayée en V3) |
+|---|---|---|
+| 6400 pas / tr (DIP de la V3) | 0,000 23 | 0,31 mm/s |
+| 1600 pas / tr | 0,000 94 | 1,24 mm/s |
+- La résolution n'est pas la limite : 0,1 mm = 427 pas à 6400 pas / tr.
+- La limite est la vitesse : fréquence maximale des impulsions sur RPi 5 à mesurer ; impulsions cadencées par le matériel (PWM, ondes `lgpio`) à évaluer.
+- La précision réelle dépend du jeu vis / écrou, de la répétabilité du capteur d'origine et de la rigidité : à mesurer. Approche toujours dans le même sens pour éliminer le jeu.

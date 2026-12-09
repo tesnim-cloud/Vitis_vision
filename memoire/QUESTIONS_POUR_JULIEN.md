@@ -32,8 +32,9 @@ Réglé le 30/11 au soir : `schema_elec/` validé ; CLAUDE.md à la racine et da
 
 ## Thème 7 : code de contrôle RPi 5 (09/12 ; détail : `11_CONTEXTE_CODE.md` § 6)
 Réglé le 09/12 : répartition (PC maître, RPi exécutant), protocole écrit par Tesnim, rotation (260°, angle inconnu, raccord tournant), contact aux. AU, aucun voyant, pas de mouvement simultané. Restent :
-1. PCB : celui des prototypes (Clean and Protech, brochage V3) ? EV : bistables (2 relais) ou 1 bobine ? Relais caméra toujours prévu ?
-2. Translation : vis ou courroie (mm / tour), course, précision voulue ; type des 3 capteurs (galet NO comme la V3 ?) ; rôle du capteur intermédiaire (origine ?). Rotation : précision voulue en degrés ; réducteur ?
+Réglé le 09/12 (soir) : PCB Clean and Protech, EV des prototypes en 24 V CC, pas de relais caméra, vis de pas 1,5 mm, précision 0,1 mm visée, protocole de Tesnim en parallèle.
+1. EV « les mêmes » : 1 bobine comme V2 / V3 (relais à 0 = mandrin ouvert, lame haute) ?
+2. Translation : type des 3 capteurs (galet NO comme la V3 ?) ; le capteur intermédiaire sert-il d'origine ? Vis trapézoïdale ou à billes (jeu) ? Rotation : réducteur ? précision en degrés ?
 3. Livrables au 10/01/2027 : code RPi en service, document d'interface pour Tesnim, faux matériel pour essais sur PC ? Le protocole de Tesnim arrive quand ? En attendant, je fixe la liste des ordres et des états de la RPi pour qu'elle s'en serve ?
 4. Essais : quand un banc (PCB + drivers + moteurs) ou la machine est-il disponible ? Mode manuel sans PC (maintenance par SSH) ?
 

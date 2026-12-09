@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 09/12/2026 : PCB, EV, translation (Julien)
+PCB Clean and Protech des prototypes ; EV identiques aux prototypes, 24 V CC ; pas de relais caméra ; translation par vis de pas 1,5 mm, course à définir, précision visée 0,1 mm ; Tesnim écrit le protocole en parallèle. Calcul : résolution 0,23 µm / pas à 6400 pas / tr, mais 0,31 mm/s seulement à la fréquence la plus haute essayée en V3 (1 324 pas/s). Lecture prise : EV « les mêmes » = 1 bobine (V2 / V3), à confirmer. Dépôt resynchronisé (1 commit de Tesnim). Détail : `11` § 6.
+
 ## 09/12/2026 : réponses de Julien sur le code RPi, dossier `rpi/`
 Julien valide la répartition (PC maître, RPi exécutant). Le protocole des ordres est à écrire par Tesnim. La RPi doit renvoyer au PC les défauts et l'état de chaque capteur. Rotation : analyse sur 260°, branche insérée à un angle inconnu, donc recherche du meilleur angle à chaque branche ; raccord tournant pneumatique présent. Contact auxiliaire de l'AU vers la RPi : OK. Voyants supprimés : écran (IHM) et AU seulement. Jamais rotation et translation en même temps ; précision d'abord, vitesse ensuite. Dossier `rpi/` créé (à Julien). Dépôt vérifié puis synchronisé (5 commits de Tesnim, aucun conflit) ; la modification locale du brouillon v1 `.xrs` est gardée, non commitée. Questions restantes : thème 7 de `QUESTIONS_POUR_JULIEN.md`.
 

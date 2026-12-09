@@ -2,6 +2,13 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 09/12/2026 : PCB, EV, translation (Julien)
+- [D] PCB : « indus V1 » Clean and Protech, comme les prototypes.
+- [D] EV : les mêmes que les prototypes, pilotées en 24 V CC. Lecture [H] : EV à 1 bobine comme V2 / V3 (relais à 0 = mandrin ouvert, lame haute), ce qui remplace les « bistables » du 30/11. À confirmer (05 C13).
+- [D] Pas de relais caméra (05 C6 réglé : la caméra n'est pas déclenchée par le PCB).
+- [D] Translation : vis de pas 1,5 mm. Course : à définir. Précision : la meilleure possible, 0,1 mm visé.
+- [D] Tesnim écrit le protocole en parallèle du code RPi.
+
 ## 09/12/2026 : réponses de Julien (code RPi)
 - [D] Répartition validée : PC vision maître de la séquence ; RPi exécutant par ordres discrets acquittés ; sécurités locales à la RPi.
 - [D] Le protocole des ordres machine est écrit par **Tesnim**.

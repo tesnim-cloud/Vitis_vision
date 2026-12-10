@@ -2,6 +2,16 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 10/12/2026 (fin d'après-midi) : brochage, cycle, protocole, nuit
+- [D] 2 caméras : caméra 1 avant la coupe, caméra 2 après la coupe (face coupée). La branche est amenée devant la caméra 2 par translation.
+- [D] Brochage : drivers 1 et 2 du PCB, capteurs de translation aux entrées des butées de la V3, relais des EV de la V3 (`indus_V3/config.py`). Attribution exacte : à relever au banc le 11/12.
+- [D] Cycle (mené par le PC) : translation(s) vers la caméra 1 (critère de la vision), analyse en rotation, translation vers la coupe, coupe, analyse caméra 2, translation, desserrage.
+- [D] Julien : au banc le 11/12 toute la journée, le 14/12 au matin seulement. Tesnim câble la machine.
+- [D] Push autorisé dès qu'un lot passe ses tests (`rpi/`, `memoire/`).
+- [D] Protocole fixé en premier, contraintes et risques identifiés, puis envoyé à Tesnim. Brouillon v1 : `rpi/PROTOCOLE.md`.
+- [D] Code de base écrit de nuit (20:00-08:00), à reprendre ensuite. [H] 12 tâches planifiées, une par heure, verrou contre les départs simultanés, consigne commune `rpi/memoire/CONSIGNE_TACHES_NUIT_2026-12-10.md`.
+- [H] Protocole : JSON par ligne, HELLO avec version et heure du PC, ACK puis DONE / ERR, EVT, PING 1 s, chien de garde 3 s, un ordre à la fois (sauf ETAT et ARRET), ordre renvoyé jamais refait, ordre 10 `ZERO_ROTATION` ajouté, analyse en rotation par ordres successifs (pas de rotation continue en v1).
+
 ## 10/12/2026 (après-midi) : réponses de Julien
 - [D] Liste des ordres validée comme base (0 état, 1 prise d'origine, 2 translation absolue, 3 translation relative, 4 rotation relative, 5 serrer, 6 desserrer, 7 coupe, 8 arrêt, 9 acquitter), à revoir plus tard.
 - [D] Lundi 14/12 : Tesnim fait les essais seule ; Julien est chez le client.

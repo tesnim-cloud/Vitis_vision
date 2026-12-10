@@ -1,0 +1,8 @@
+# Données et journaux de la RPi : jamais dans git (D 10/12).
+__pycache__/
+donnees/
+logs/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

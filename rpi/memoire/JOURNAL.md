@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 10/12/2026 (nuit, tâche N1) : logique, config, squelette (sans Julien)
+Écrits : `rpi/LOGIQUE.md` (fils, états, position mémorisée, séquences des ordres 0 à 10, défauts, démarrage, brochage), `rpi/vitis_rpi/config.py` (brochage de la V3 cité ligne par ligne, tout « à vérifier », `verifier_config()`, `resume_a_verifier()`), squelettes des modules, `rpi/.gitignore`, `rpi/tests/` (31 tests verts). Choix important [H] : tant que la course n'est pas mesurée (essai 3), `COURSE_NOMINALE_MM = None` et les translations 2 et 3 sont refusées (`E11`) : pas de course inventée sans butée mécanique. Autres choix [H] : `SUIVI_NUIT_2026-12-10.md`.
+
 ## 10/12/2026 (soir) : Raspberry Pi Connect en mode bureau
 Précision de Julien : Raspberry Pi Connect s'utilise en mode bureau (souris, explorateur, Geany sur un bureau graphique à distance). Les tests et essais restent en ligne de commande. Plan de nuit corrigé. Julien valide l'ordre du plan d'action (banc du 11/12, puis week-end, puis 14/12).
 

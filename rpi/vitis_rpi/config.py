@@ -1,0 +1,510 @@
+# -*- coding: utf-8 -*-
+"""
+config.py : seul fichier de réglage du programme de la RPi 5 (machine vision 1).
+
+Aucun numéro de broche, aucune durée, aucune adresse, aucune vitesse ailleurs
+dans le code. Les autres modules font `from vitis_rpi import config as cfg`.
+Logique : rpi/LOGIQUE.md. Interface avec le PC : rpi/PROTOCOLE.md.
+
+Sources (lecture seule) :
+  « V3 l. N »  = Vitis-Optima/indus_V3/config.py, ligne N ;
+  « D jj/mm »  = memoire/DECISIONS.md, entrée de ce jour ;
+  « P § N »    = rpi/PROTOCOLE.md, paragraphe N ;
+  « [H] »      = choix de l'assistant, réversible.
+Toute valeur marquée « à vérifier » est listée dans A_VERIFIER (fin de fichier)
+et affichée au démarrage. Elle se relève au banc (essais de rpi/essais/).
+
+verifier_config() contrôle la saisie AVANT tout accès au matériel.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  VOCABULAIRE (chaînes canoniques)
+# ═══════════════════════════════════════════════════════════════════════════
+
+AXE_TRANSLATION = "translation"   # M1, vis trapézoïdale (D 09/12)
+AXE_ROTATION = "rotation"         # M2, sur le chariot, sans capteur (D 09/12)
+AXES = (AXE_TRANSLATION, AXE_ROTATION)
+
+CAPTEUR_ORIGINE = "fdc_origine"          # noms repris de P § 7 (champ "capteurs")
+CAPTEUR_FIN = "fdc_fin"
+CAPTEUR_INTERMEDIAIRE = "intermediaire"
+CAPTEURS = (CAPTEUR_ORIGINE, CAPTEUR_FIN, CAPTEUR_INTERMEDIAIRE)
+
+EV_MANDRIN = "mandrin"
+EV_COUPE = "coupe"
+EVS = (EV_MANDRIN, EV_COUPE)
+
+CONTACTS = ("NO", "NF")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  PROTOCOLE ET LIAISON AVEC LE PC  (P § 2, § 4.5)
+# ═══════════════════════════════════════════════════════════════════════════
+
+VERSION_PROTOCOLE = 1                  # P § 4.1
+ADRESSE_ECOUTE = "192.168.10.2"        # P § 2 : Ethernet seulement [H] ; [C] code de Tesnim
+PORT_ECOUTE = 5005                     # P § 2 ; [C] connection/test_msg/
+TAILLE_MAX_LIGNE_OCTETS = 65536        # P § 2 : 64 Kio [H]
+CHIEN_DE_GARDE_S = 3.0                 # P § 4.5 : sans message du PC → arrêt, E24 [H]
+PERIODE_PROGRESSION_S = 0.5            # P § 4.4 : EVT PROGRESSION [H]
+
+# duree_max_s de l'ACK = durée calculée × facteur + marge [H] (P § 4.3).
+DUREE_MAX_FACTEUR = 1.5
+DUREE_MAX_MARGE_S = 5.0
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  BUS I2C ET TROIS MCP23017  (PCB Clean and Protech de la V3, D 10/12)
+# ═══════════════════════════════════════════════════════════════════════════
+
+I2C_BUS_ID = 1                         # V3 l. 79 (/dev/i2c-1)
+I2C_FREQUENCE_ATTENDUE_HZ = 400_000    # V3 l. 85-90 (réglée dans /boot/firmware/config.txt)
+I2C_RETRIES = 2                        # V3 l. 95 : nouvelles tentatives, puis E30
+I2C_RETRY_DELAY_S = 0.005              # V3 l. 96
+RELECTURE_CONFIG_MCP_PERIODE_S = 2.0   # V3 l. 98-102 : un MCP peut perdre sa configuration
+
+MCP_RELAIS_ADDR = 0x24     # V3 l. 105 : port A = relais (A2..A7), port B = entrées B0..B5
+MCP_DRIVERS_ADDR = 0x25    # V3 l. 106 : port A = DIR drivers 1..8 (A7..A0), port B = ENA (B0..B7)
+MCP_ENTREES_ADDR = 0x26    # V3 l. 107 : port A = entrées A4..A7, port B = entrées B0..B4
+
+# (port A, port B). IODIR : 1 = entrée. GPPU : pull-up. Un port = une direction.
+MCP_IODIR = {0x24: (0x00, 0xFF), 0x25: (0x00, 0x00), 0x26: (0xFF, 0xFF)}   # V3 l. 113-117
+MCP_GPPU = {0x24: (0x00, 0xFF), 0x25: (0x00, 0x00), 0x26: (0xFF, 0xFF)}    # V3 l. 114-118
+
+# Entrées réellement câblées sur le PCB : (MCP, port) → bits. V3 l. 187-188. Ne pas modifier.
+ENTREES_CABLEES = {(0x24, "B"): range(0, 6), (0x26, "A"): range(4, 8), (0x26, "B"): range(0, 5)}
+# Relais câblés sur 0x24 A2..A7 ; A0 et A1 ne sortent nulle part. V3 l. 151-152.
+RELAIS_CABLES = range(2, 8)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  GPIO DIRECTS  (RPi 5, numérotation BCM)
+# ═══════════════════════════════════════════════════════════════════════════
+
+GPIO_CHIP_CANDIDATS = (4, 0)    # V3 l. 129 : gpiochip4 puis gpiochip0
+GPIO_CHIP_LIBELLE = "rp1"       # V3 l. 130
+# Sorties présentes sur le PCB, non utilisées, maintenues à 0 : relais GPIO 16 et 20
+# (V3 l. 141), buzzer GPIO 26 (V3 l. 136 ; aucun buzzer sur la machine vision, [H]).
+GPIO_SORTIES_A_ZERO = (16, 20, 26)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  DRIVERS DM860H  (MCP 0x25 pour DIR / ENA, GPIO pour PUL)
+# ═══════════════════════════════════════════════════════════════════════════
+# Câblage du PCB : DIR driver n → port A bit (8 − n), ENA driver n → port B bit (n − 1)
+# (V3 l. 241-243). Seuls les drivers 1 et 2 sont câblés (D 10/12).
+DRIVERS_PCB = {
+    1: {"pul_gpio": 17, "bit_dir": 7, "bit_ena": 0},   # V3 l. 134, 245, 246
+    2: {"pul_gpio": 27, "bit_dir": 6, "bit_ena": 1},   # V3 l. 135, 247, 248
+}
+
+# Quel driver porte quel axe. D 10/12 : driver 1 = translation, driver 2 = rotation.
+# À VÉRIFIER par essai (essai_02).
+DRIVER_DE_L_AXE = {AXE_TRANSLATION: 1, AXE_ROTATION: 2}
+
+# ENA du DM860H : actif = moteur désactivé. Étage du PCB non inverseur. V3 l. 250-254.
+ENA_MOTEUR_EXCITE = 0
+ENA_MOTEUR_LIBRE = 1
+
+# Niveau de DIR qui fait avancer l'axe dans le sens positif (P § 3 : translation
+# positive en s'éloignant de l'origine ; rotation positive à fixer au banc).
+# À VÉRIFIER (essai_03). [H] 0 pour les deux.
+DIR_SENS_POSITIF = {AXE_TRANSLATION: 0, AXE_ROTATION: 0}
+
+MOTEUR_LARGEUR_IMPULSION_US = 50   # V3 l. 284 : état haut de PUL (fiche : mini 2,5 µs)
+MOTEUR_DIR_AVANT_PAS_S = 0.005     # V3 l. 282 : DIR stable avant le 1er front
+MOTEUR_ENA_AVANT_DIR_S = 0.010     # V3 l. 281 : rotor calé après excitation
+
+# Les moteurs restent excités en défaut (une remise sous tension décale le rotor,
+# V3 : libs/machine.py l. 209 ; memoire/10). Libres à l'arrêt du programme.
+MOTEURS_EXCITES_EN_DEFAUT = True
+
+# Micropas réglés par les DIP SW5..SW8 (D 10/12 : translation 1600, rotation 6400
+# comme la V3, V3 l. 296). DOIT correspondre aux drivers. À VÉRIFIER sur l'étiquette.
+PAS_PAR_TOUR = {AXE_TRANSLATION: 1600, AXE_ROTATION: 6400}
+
+# Fréquence de pas la plus haute ESSAYÉE en V3 : 1 324 pas/s (CHANGEMENTS_V3.md l. 72).
+# Plafond provisoire de toutes les vitesses, à remplacer par le résultat de l'essai 1.
+FREQUENCE_PAS_MAX_SPS = 1324
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  TRANSLATION M1
+# ═══════════════════════════════════════════════════════════════════════════
+
+PAS_VIS_MM = 1.5   # vis trapézoïdale, D 09/12
+
+# Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
+# translation (ordres 2 et 3) est refusée (E11) tant qu'elle n'est pas écrite ici.
+# À MESURER (essai_03), le 11/12.
+COURSE_NOMINALE_MM = None
+
+# Limites logicielles : cible autorisée dans [MARGE, course − MARGE]. [H] À VÉRIFIER.
+MARGE_LIMITE_LOGICIELLE_MM = 1.0
+
+# Position du capteur intermédiaire dans le repère (mm). None = inconnue : pas de
+# contrôle de cohérence. À MESURER (essai_03).
+POSITION_INTERMEDIAIRE_MM = None
+TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
+
+# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS ≈ 1,24 mm/s à 1600 pas/tr).
+VITESSE_TRANSLATION_DEFAUT_MM_S = 1.0    # [H] ordre 2 / 3 sans vitesse. À VÉRIFIER
+VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.1 # [H] départ de la rampe. À VÉRIFIER
+DUREE_RAMPE_TRANSLATION_S = 0.5          # [H] rampe en S montée et descente. À VÉRIFIER
+
+# Prise d'origine (LOGIQUE.md § 5.2) : passe rapide, recul, passe lente.
+VITESSE_ORIGINE_RAPIDE_MM_S = 1.0        # [H] À VÉRIFIER
+VITESSE_ORIGINE_LENTE_MM_S = 0.1         # [H] arrêt précis sur le galet. À VÉRIFIER
+RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
+TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
+DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER
+# Distance maximale parcourue en cherchant l'origine (budget de pas, borne dure).
+# Doit dépasser la course réelle. À VÉRIFIER : la course n'est pas connue. [H]
+COURSE_MAX_RECHERCHE_MM = 400.0
+# Marge avant la position enregistrée à partir de laquelle la passe rapide ralentit
+# (seulement si l'état enregistré est fiable, LOGIQUE.md § 4). [H]
+MARGE_ORIGINE_RAPIDE_MM = 10.0
+
+# Jeu de la vis : arrivée toujours dans le même sens (P § 5). +1 = en montant.
+SENS_APPROCHE = +1                       # [H]
+DEPASSEMENT_APPROCHE_MM = 0.5            # [H] > jeu de la vis. À MESURER (essai_03)
+
+STABILISATION_DEFAUT_S = 0.3             # P § 4.3 (exemple) ; [H] À VÉRIFIER
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  ROTATION M2  (sans capteur, infinie, raccord tournant : D 09/12)
+# ═══════════════════════════════════════════════════════════════════════════
+
+VITESSE_ROTATION_DEFAUT_DEG_S = 20.0     # V3 l. 353 (croisière choisie sur machine)
+VITESSE_ROTATION_DEMARRAGE_DEG_S = 1.0   # V3 l. 354
+DUREE_RAMPE_ROTATION_S = 2.0             # V3 l. 355
+RAMPES_EN_S = True                       # V3 l. 360 (demi-cosinus)
+ANGLE_MAX_PAR_ORDRE_DEG = 3600.0         # [H] borne d'un ordre 4 (10 tours)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  CAPTEURS DE TRANSLATION  (galets, sur les entrées des butées de la V3)
+# ═══════════════════════════════════════════════════════════════════════════
+# D 10/12 : origine GPB1, fin GPB4, intermédiaire GPB2 (0x26), À VÉRIFIER (essai_02).
+# Contact : "NO" ou "NF", avec pull-up. NO : actionné = niveau 0 (V3 l. 215-219).
+# NF : actionné = niveau 1, fil coupé = vu actionné = arrêt (proposé, memoire/QUESTIONS).
+# [H] NO par défaut, comme la V3 : même câblage. À VÉRIFIER (essai_02).
+CAPTEURS_TRANSLATION = {
+    CAPTEUR_ORIGINE: {"mcp": 0x26, "port": "B", "bit": 1, "contact": "NO"},
+    CAPTEUR_FIN: {"mcp": 0x26, "port": "B", "bit": 4, "contact": "NO"},
+    CAPTEUR_INTERMEDIAIRE: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NO"},
+}
+
+ANTI_REBOND_CAPTEUR_S = 0.02      # V3 l. 223 : confirmation par stabilité
+CAPTEUR_LECTURES_ARRET = 2        # V3 l. 227 : lectures brutes consécutives pour arrêter
+FREQUENCE_LECTURE_ENTREES_HZ = 1000   # V3 l. 471 (bus à 400 kHz)
+PYTHON_SWITCH_INTERVAL_S = 0.0005     # V3 l. 478
+ARRET_THREAD_MAX_S = 0.2              # V3 l. 482
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  CONTACT AUXILIAIRE DE KM1  (puissance 48 V / 24 V, AU)  P § 6.5
+# ═══════════════════════════════════════════════════════════════════════════
+# Pas câblé au 10/12 (D 10/12). Prévu sur 0x26 GPB3 (4e entrée de butée libre) [H].
+# Absent : "puissance" = null, risque écrit au journal au démarrage.
+KM1_CONTACT_PRESENT = False
+KM1_ENTREE = {"mcp": 0x26, "port": "B", "bit": 3}
+# "NO" : contact fermé quand KM1 est collé (puissance présente) → niveau 0. À VÉRIFIER.
+KM1_CONTACT = "NO"
+ANTI_REBOND_KM1_S = 0.05          # [H] À VÉRIFIER
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  ÉLECTROVANNES  (1 bobine, 24 V CC, relais 0x24 port A)
+# ═══════════════════════════════════════════════════════════════════════════
+# Bit 0 = bobine coupée = mandrin desserré, lame haute : état sûr (V3 l. 147-149, D 09/12).
+# D 10/12 : mandrin GPA2, coupe GPA5. À VÉRIFIER (essai_02).
+EV_BIT = {EV_MANDRIN: 2, EV_COUPE: 5}
+
+# Temporisations de la V3, base à corriger au banc (D 10/12). À VÉRIFIER.
+TEMPS_AVANT_COUPE_S = 0.2         # V3 l. 443
+TEMPS_COUPE_S = 0.75              # V3 l. 444
+TEMPS_APRES_COUPE_S = 0.5         # V3 l. 445
+TEMPS_MANOEUVRE_MANDRIN_S = 0.5   # V3 l. 450
+DUREE_EV_MAX_S = 10.0             # [H] borne des paramètres de durée des ordres 5, 6, 7
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  DONNÉES, JOURNAUX, SERVICE  (hors git : rpi/.gitignore)
+# ═══════════════════════════════════════════════════════════════════════════
+
+RACINE_RPI = Path(__file__).resolve().parent.parent
+DOSSIER_DONNEES = RACINE_RPI / "donnees"
+CHEMIN_ETAT = DOSSIER_DONNEES / "etat.json"       # position + destination, écriture atomique
+CHEMIN_BASE = DOSSIER_DONNEES / "vitis_rpi.db"    # SQLite : ordres, événements, mesures
+DOSSIER_JOURNAUX = RACINE_RPI / "logs"
+CHEMIN_JOURNAL = DOSSIER_JOURNAUX / "vitis_rpi.log"
+JOURNAL_TAILLE_MAX_OCTETS = 1_000_000   # V3 l. 513
+JOURNAL_NB_ARCHIVES = 5                 # V3 l. 514
+
+NOM_SERVICE = "vitis-rpi.service"
+NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10/12)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  VALEURS À VÉRIFIER AU BANC  (affichées au démarrage)
+# ═══════════════════════════════════════════════════════════════════════════
+
+A_VERIFIER = {
+    "DRIVER_DE_L_AXE": "essai_02 : quel driver porte M1, lequel M2",
+    "DIR_SENS_POSITIF": "essai_03 : sens des moteurs",
+    "PAS_PAR_TOUR": "étiquette des DM860H, DIP SW5..SW8",
+    "FREQUENCE_PAS_MAX_SPS": "essai_01 : fréquence maximale des impulsions",
+    "COURSE_NOMINALE_MM": "essai_03 : course entre les deux fins de course",
+    "POSITION_INTERMEDIAIRE_MM": "essai_03 : position du capteur intermédiaire",
+    "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
+    "DEPASSEMENT_APPROCHE_MM": "essai_03 : jeu de la vis",
+    "CAPTEURS_TRANSLATION": "essai_02 : bits et contacts NO / NF des galets",
+    "KM1_CONTACT_PRESENT": "câblage du contact auxiliaire de l'AU",
+    "EV_BIT": "essai_02 : relais du mandrin et de la coupe",
+    "TEMPS_MANOEUVRE_MANDRIN_S": "banc : chronométrer les mors",
+    "TEMPS_COUPE_S": "banc : course de la lame",
+    "vitesses et rampes [H]": "essai_03 : précision, distance d'arrêt",
+}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  CALCULS  (fonctions : elles relisent les valeurs au moment de l'appel)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def pas_par_mm() -> float:
+    """Pas de M1 par millimètre de translation (sans réducteur)."""
+    return PAS_PAR_TOUR[AXE_TRANSLATION] / PAS_VIS_MM
+
+
+def pas_par_degre() -> float:
+    """Pas de M2 par degré de rotation (sans réducteur, V3 l. 298-299)."""
+    return PAS_PAR_TOUR[AXE_ROTATION] / 360.0
+
+
+def vitesse_max_mm_s() -> float:
+    """Vitesse de translation au plafond de fréquence des pas."""
+    return FREQUENCE_PAS_MAX_SPS / pas_par_mm()
+
+
+def vitesse_max_deg_s() -> float:
+    """Vitesse de rotation au plafond de fréquence des pas."""
+    return FREQUENCE_PAS_MAX_SPS / pas_par_degre()
+
+
+def niveau_actionne(contact: str) -> int:
+    """Niveau lu quand le contact est actionné (pull-up) : NO → 0, NF → 1."""
+    return 0 if contact == "NO" else 1
+
+
+def limites_translation() -> tuple[float, float] | None:
+    """Cibles autorisées (min, max) en mm, ou None si la course est inconnue."""
+    if COURSE_NOMINALE_MM is None:
+        return None
+    return (MARGE_LIMITE_LOGICIELLE_MM, COURSE_NOMINALE_MM - MARGE_LIMITE_LOGICIELLE_MM)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  VÉRIFICATION DE LA CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════
+
+def verifier_config() -> None:
+    """Détecte les erreurs de saisie de ce fichier, avant tout accès matériel.
+
+    Lève ValueError avec la liste complète des erreurs.
+    """
+    erreurs: list[str] = []
+
+    def _positif(nom: str, valeur) -> None:
+        if not isinstance(valeur, (int, float)) or isinstance(valeur, bool) or not valeur > 0:
+            erreurs.append(f"{nom} = {valeur!r} : doit être un nombre strictement positif")
+
+    def _entree_cablee(nom: str, entree: dict) -> tuple | None:
+        try:
+            cle = (entree["mcp"], entree["port"])
+            bit = entree["bit"]
+        except (KeyError, TypeError):
+            erreurs.append(f"{nom} = {entree!r} : attendu {{'mcp', 'port', 'bit'}}")
+            return None
+        if cle not in ENTREES_CABLEES:
+            erreurs.append(f"{nom} : port {cle} sans entrée câblée")
+            return None
+        if bit not in ENTREES_CABLEES[cle]:
+            erreurs.append(f"{nom} : bit {bit} non câblé sur {cle} "
+                           f"({list(ENTREES_CABLEES[cle])})")
+            return None
+        return (cle[0], cle[1], bit)
+
+    # ── Adresses MCP
+    adresses = (MCP_RELAIS_ADDR, MCP_DRIVERS_ADDR, MCP_ENTREES_ADDR)
+    if len(set(adresses)) != 3:
+        erreurs.append("MCP_RELAIS_ADDR / MCP_DRIVERS_ADDR / MCP_ENTREES_ADDR : trois adresses distinctes attendues")
+    if set(MCP_IODIR) != set(adresses) or set(MCP_GPPU) != set(adresses):
+        erreurs.append("MCP_IODIR / MCP_GPPU : une entrée par adresse de MCP attendue")
+
+    # ── Drivers et axes
+    if set(DRIVER_DE_L_AXE) != set(AXES):
+        erreurs.append(f"DRIVER_DE_L_AXE : une valeur par axe attendue {AXES}")
+    else:
+        for axe, driver in DRIVER_DE_L_AXE.items():
+            if driver not in DRIVERS_PCB:
+                erreurs.append(f"DRIVER_DE_L_AXE[{axe}] = {driver!r} : attendu parmi {sorted(DRIVERS_PCB)}")
+        if len(set(DRIVER_DE_L_AXE.values())) != len(AXES):
+            erreurs.append("DRIVER_DE_L_AXE : les deux axes sur le même driver")
+    for table, nom in ((DIR_SENS_POSITIF, "DIR_SENS_POSITIF"), (PAS_PAR_TOUR, "PAS_PAR_TOUR")):
+        if set(table) != set(AXES):
+            erreurs.append(f"{nom} : une valeur par axe attendue {AXES}")
+    for axe, niveau in DIR_SENS_POSITIF.items():
+        if niveau not in (0, 1):
+            erreurs.append(f"DIR_SENS_POSITIF[{axe}] = {niveau!r} : 0 ou 1")
+    for axe, pas in PAS_PAR_TOUR.items():
+        _positif(f"PAS_PAR_TOUR[{axe}]", pas)
+    for n, d in DRIVERS_PCB.items():
+        if not (0 <= d.get("bit_dir", -1) <= 7 and 0 <= d.get("bit_ena", -1) <= 7):
+            erreurs.append(f"DRIVERS_PCB[{n}] : bit_dir et bit_ena entre 0 et 7")
+    bits_dir = [d["bit_dir"] for d in DRIVERS_PCB.values()]
+    bits_ena = [d["bit_ena"] for d in DRIVERS_PCB.values()]
+    if len(set(bits_dir)) != len(bits_dir) or len(set(bits_ena)) != len(bits_ena):
+        erreurs.append("DRIVERS_PCB : deux drivers sur le même bit DIR ou ENA")
+    if {ENA_MOTEUR_EXCITE, ENA_MOTEUR_LIBRE} != {0, 1}:
+        erreurs.append("ENA_MOTEUR_EXCITE / ENA_MOTEUR_LIBRE : 0 et 1, différents")
+
+    # ── GPIO : aucune broche en double
+    gpio = [d["pul_gpio"] for d in DRIVERS_PCB.values()] + list(GPIO_SORTIES_A_ZERO)
+    if len(set(gpio)) != len(gpio):
+        erreurs.append(f"GPIO en double parmi PUL et sorties à zéro : {gpio}")
+
+    # ── Entrées : câblées, contact connu, pas de doublon
+    if set(CAPTEURS_TRANSLATION) != set(CAPTEURS):
+        erreurs.append(f"CAPTEURS_TRANSLATION : un capteur par nom attendu {CAPTEURS}")
+    occupees: dict[tuple, str] = {}
+    entrees = dict(CAPTEURS_TRANSLATION)
+    if KM1_CONTACT_PRESENT:
+        entrees["KM1_ENTREE"] = KM1_ENTREE
+    for nom, entree in entrees.items():
+        cle = _entree_cablee(nom, entree)
+        if cle is None:
+            continue
+        if cle in occupees:
+            erreurs.append(f"{nom} et {occupees[cle]} sur la même entrée {cle}")
+        occupees[cle] = nom
+    for nom, entree in CAPTEURS_TRANSLATION.items():
+        if isinstance(entree, dict) and entree.get("contact") not in CONTACTS:
+            erreurs.append(f"CAPTEURS_TRANSLATION[{nom}] : contact {entree.get('contact')!r}, attendu {CONTACTS}")
+    if KM1_CONTACT not in CONTACTS:
+        erreurs.append(f"KM1_CONTACT = {KM1_CONTACT!r} : attendu {CONTACTS}")
+    if not isinstance(KM1_CONTACT_PRESENT, bool):
+        erreurs.append("KM1_CONTACT_PRESENT : True ou False")
+
+    # ── Électrovannes
+    if set(EV_BIT) != set(EVS):
+        erreurs.append(f"EV_BIT : une valeur par EV attendue {EVS}")
+    for nom, bit in EV_BIT.items():
+        if bit not in RELAIS_CABLES:
+            erreurs.append(f"EV_BIT[{nom}] = {bit!r} : relais câblés sur A{RELAIS_CABLES[0]}..A{RELAIS_CABLES[-1]}")
+    if len(set(EV_BIT.values())) != len(EV_BIT):
+        erreurs.append("EV_BIT : deux EV sur le même relais")
+
+    # ── Grandeurs strictement positives
+    for nom in ("PORT_ECOUTE", "TAILLE_MAX_LIGNE_OCTETS", "CHIEN_DE_GARDE_S", "PERIODE_PROGRESSION_S",
+                "DUREE_MAX_FACTEUR", "I2C_RETRY_DELAY_S", "RELECTURE_CONFIG_MCP_PERIODE_S",
+                "MOTEUR_LARGEUR_IMPULSION_US", "MOTEUR_DIR_AVANT_PAS_S", "MOTEUR_ENA_AVANT_DIR_S",
+                "FREQUENCE_PAS_MAX_SPS", "PAS_VIS_MM", "MARGE_LIMITE_LOGICIELLE_MM",
+                "TOLERANCE_INTERMEDIAIRE_MM", "VITESSE_TRANSLATION_DEFAUT_MM_S",
+                "VITESSE_TRANSLATION_DEMARRAGE_MM_S", "DUREE_RAMPE_TRANSLATION_S",
+                "VITESSE_ORIGINE_RAPIDE_MM_S", "VITESSE_ORIGINE_LENTE_MM_S", "RECUL_ORIGINE_MM",
+                "TOLERANCE_CONFIRMATION_ORIGINE_MM", "DEGAGEMENT_MAX_MM", "COURSE_MAX_RECHERCHE_MM",
+                "MARGE_ORIGINE_RAPIDE_MM", "DEPASSEMENT_APPROCHE_MM",
+                "VITESSE_ROTATION_DEFAUT_DEG_S", "VITESSE_ROTATION_DEMARRAGE_DEG_S",
+                "DUREE_RAMPE_ROTATION_S", "ANGLE_MAX_PAR_ORDRE_DEG", "ANTI_REBOND_CAPTEUR_S",
+                "CAPTEUR_LECTURES_ARRET", "FREQUENCE_LECTURE_ENTREES_HZ", "PYTHON_SWITCH_INTERVAL_S",
+                "ARRET_THREAD_MAX_S", "ANTI_REBOND_KM1_S", "TEMPS_COUPE_S",
+                "TEMPS_MANOEUVRE_MANDRIN_S", "DUREE_EV_MAX_S", "JOURNAL_TAILLE_MAX_OCTETS",
+                "JOURNAL_NB_ARCHIVES"):
+        _positif(nom, globals()[nom])
+    for nom in ("DUREE_MAX_MARGE_S", "I2C_RETRIES", "TEMPS_AVANT_COUPE_S", "TEMPS_APRES_COUPE_S",
+                "STABILISATION_DEFAUT_S"):
+        valeur = globals()[nom]
+        if not isinstance(valeur, (int, float)) or valeur < 0:
+            erreurs.append(f"{nom} = {valeur!r} : doit être positif ou nul")
+    if not 1 <= PORT_ECOUTE <= 65535:
+        erreurs.append(f"PORT_ECOUTE = {PORT_ECOUTE} : entre 1 et 65535")
+    if DUREE_MAX_FACTEUR < 1:
+        erreurs.append("DUREE_MAX_FACTEUR doit être >= 1")
+    if SENS_APPROCHE not in (-1, +1):
+        erreurs.append(f"SENS_APPROCHE = {SENS_APPROCHE!r} : -1 ou +1")
+    if not 50 <= FREQUENCE_LECTURE_ENTREES_HZ <= 1000:
+        erreurs.append("FREQUENCE_LECTURE_ENTREES_HZ : entre 50 et 1000 (V3 l. 677)")
+    if CHIEN_DE_GARDE_S <= PERIODE_PROGRESSION_S:
+        erreurs.append("CHIEN_DE_GARDE_S doit dépasser PERIODE_PROGRESSION_S")
+
+    # Les erreurs de type arrêtent ici : la suite compare des nombres.
+    if erreurs:
+        raise ValueError("config.py :\n  - " + "\n  - ".join(erreurs))
+
+    # ── Vitesses : sous le plafond, cohérentes entre elles
+    vmax_mm, vmax_deg = vitesse_max_mm_s(), vitesse_max_deg_s()
+    for nom in ("VITESSE_TRANSLATION_DEFAUT_MM_S", "VITESSE_ORIGINE_RAPIDE_MM_S",
+                "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
+        if globals()[nom] > vmax_mm + 1e-9:
+            erreurs.append(f"{nom} = {globals()[nom]} mm/s > plafond {vmax_mm:.3f} mm/s "
+                           f"(FREQUENCE_PAS_MAX_SPS)")
+    for nom in ("VITESSE_ROTATION_DEFAUT_DEG_S", "VITESSE_ROTATION_DEMARRAGE_DEG_S"):
+        if globals()[nom] > vmax_deg + 1e-9:
+            erreurs.append(f"{nom} = {globals()[nom]} °/s > plafond {vmax_deg:.1f} °/s")
+    if not VITESSE_ORIGINE_LENTE_MM_S < VITESSE_ORIGINE_RAPIDE_MM_S:
+        erreurs.append("VITESSE_ORIGINE_LENTE_MM_S doit être < VITESSE_ORIGINE_RAPIDE_MM_S")
+    if not VITESSE_TRANSLATION_DEMARRAGE_MM_S <= VITESSE_TRANSLATION_DEFAUT_MM_S:
+        erreurs.append("VITESSE_TRANSLATION_DEMARRAGE_MM_S doit être <= VITESSE_TRANSLATION_DEFAUT_MM_S")
+    if not VITESSE_ROTATION_DEMARRAGE_DEG_S <= VITESSE_ROTATION_DEFAUT_DEG_S:
+        erreurs.append("VITESSE_ROTATION_DEMARRAGE_DEG_S doit être <= VITESSE_ROTATION_DEFAUT_DEG_S")
+    # Impulsion haute plus courte qu'une demi-période à la fréquence maximale (V3 l. 697).
+    if MOTEUR_LARGEUR_IMPULSION_US * 1e-6 >= 0.5 / FREQUENCE_PAS_MAX_SPS:
+        erreurs.append("MOTEUR_LARGEUR_IMPULSION_US trop grand pour FREQUENCE_PAS_MAX_SPS")
+
+    # ── Géométrie de la translation
+    if COURSE_NOMINALE_MM is not None:
+        if not isinstance(COURSE_NOMINALE_MM, (int, float)) or COURSE_NOMINALE_MM <= 0:
+            erreurs.append(f"COURSE_NOMINALE_MM = {COURSE_NOMINALE_MM!r} : None ou nombre > 0")
+        else:
+            if COURSE_NOMINALE_MM <= 2 * MARGE_LIMITE_LOGICIELLE_MM:
+                erreurs.append("COURSE_NOMINALE_MM doit dépasser 2 × MARGE_LIMITE_LOGICIELLE_MM")
+            if COURSE_MAX_RECHERCHE_MM <= COURSE_NOMINALE_MM:
+                erreurs.append("COURSE_MAX_RECHERCHE_MM doit dépasser COURSE_NOMINALE_MM")
+            if POSITION_INTERMEDIAIRE_MM is not None and not (
+                    0 < POSITION_INTERMEDIAIRE_MM < COURSE_NOMINALE_MM):
+                erreurs.append("POSITION_INTERMEDIAIRE_MM doit être dans la course")
+    if POSITION_INTERMEDIAIRE_MM is not None and (
+            not isinstance(POSITION_INTERMEDIAIRE_MM, (int, float)) or POSITION_INTERMEDIAIRE_MM <= 0):
+        erreurs.append(f"POSITION_INTERMEDIAIRE_MM = {POSITION_INTERMEDIAIRE_MM!r} : None ou nombre > 0")
+    if RECUL_ORIGINE_MM >= DEGAGEMENT_MAX_MM:
+        erreurs.append("RECUL_ORIGINE_MM doit être < DEGAGEMENT_MAX_MM (sinon E22 au recul)")
+    if DEPASSEMENT_APPROCHE_MM >= MARGE_LIMITE_LOGICIELLE_MM:
+        # L'approche dans un sens peut dépasser la cible : elle doit rester dans la course.
+        erreurs.append("DEPASSEMENT_APPROCHE_MM doit être < MARGE_LIMITE_LOGICIELLE_MM")
+    # Distance parcourue entre l'arrivée sur un galet et l'arrêt, à la vitesse par
+    # défaut : lectures consécutives + une période de lecture. Doit rester sous la
+    # marge logicielle (pas de butée mécanique, D 09/12). Distance réelle : essai_03.
+    retard_mm = VITESSE_TRANSLATION_DEFAUT_MM_S * (CAPTEUR_LECTURES_ARRET + 1) / FREQUENCE_LECTURE_ENTREES_HZ
+    if retard_mm >= MARGE_LIMITE_LOGICIELLE_MM:
+        erreurs.append(f"MARGE_LIMITE_LOGICIELLE_MM trop petite : le retard de lecture fait déjà {retard_mm:.3f} mm")
+    if ANTI_REBOND_CAPTEUR_S * FREQUENCE_LECTURE_ENTREES_HZ < CAPTEUR_LECTURES_ARRET:
+        erreurs.append("ANTI_REBOND_CAPTEUR_S plus court que CAPTEUR_LECTURES_ARRET lectures")
+
+    if erreurs:
+        raise ValueError("config.py :\n  - " + "\n  - ".join(erreurs))
+
+
+def resume_a_verifier() -> list[str]:
+    """Lignes à afficher au démarrage : ce qui n'est pas encore relevé au banc."""
+    lignes = [f"{nom} : {raison}" for nom, raison in A_VERIFIER.items()]
+    if COURSE_NOMINALE_MM is None:
+        lignes.insert(0, "COURSE_NOMINALE_MM = None : translations 2 et 3 refusées (E11)")
+    if not KM1_CONTACT_PRESENT:
+        lignes.insert(0, "KM1_CONTACT_PRESENT = False : la RPi ne voit pas l'AU (puissance = null)")
+    return lignes

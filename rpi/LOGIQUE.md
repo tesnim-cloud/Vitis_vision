@@ -69,6 +69,7 @@ Repère : 0 = fin de course d'origine, positif vers le fin de course de fin (`PR
 3. **Déjà sur l'origine** : dégagement lent vers + jusqu'au relâchement ; galet encore actionné après `DEGAGEMENT_MAX_MM` → `E22` (moteur qui ne tourne pas, ou capteur collé). Puis recul de `RECUL_ORIGINE_MM`.
 4. **Passe rapide** vers − à `VITESSE_ORIGINE_RAPIDE_MM_S` si l'état relu est fiable (§ 4), jusqu'à `position − MARGE_ORIGINE_RAPIDE_MM`, puis vitesse lente ; sinon lente dès le départ. Arrêt dès que l'origine est vue.
    Budget dur : `COURSE_MAX_RECHERCHE_MM`. Épuisé → `E21`. Fin de course de **fin** vu pendant la recherche → arrêt, `E22` (sens inversé ou capteurs inversés).
+   Chariot déjà sur le galet de **fin** au départ (après un `E20`) : toléré tant qu'il se relâche dans `DEGAGEMENT_MAX_MM` (sinon `E22`) ; vu à nouveau ensuite → `E22` [H, N5]. L'origine est le seul moyen de dégager le chariot après un `E20`.
 5. **Recul** lent vers + : relâchement puis `RECUL_ORIGINE_MM` comptés depuis le relâchement (leçon de la V3 : `LOGIQUE.md` V3 § 3.1). Galet encore actionné après `DEGAGEMENT_MAX_MM` → `E22`.
 6. **Passe lente** vers − à `VITESSE_ORIGINE_LENTE_MM_S`. Budget : `RECUL_ORIGINE_MM + TOLERANCE_CONFIRMATION_ORIGINE_MM`, sinon `E21`. **Cet arrêt lent fixe la position 0.**
 7. Dégagement : aller à `MARGE_LIMITE_LOGICIELLE_MM` (dans la course autorisée), arrivée dans le sens d'approche (§ 5.3).
@@ -81,7 +82,7 @@ Conditions en plus : `origine_faite` (sinon `E10`) ; course connue et cible dans
 1. Enregistrer position et destination (§ 4).
 2. **Approche dans un seul sens** (jeu de la vis, `PROTOCOLE.md` § 5) : si la cible est atteinte dans le sens contraire de `SENS_APPROCHE`, aller d'abord à `cible − SENS_APPROCHE × DEPASSEMENT_APPROCHE_MM`, puis revenir sur la cible. Le point intermédiaire reste dans la course (vérifié par `verifier_config`).
 3. Mouvement : rampe en S, palier, rampe de descente, arrêt sur le compte de pas. Budget de pas = distance exacte (borne dure dans le fil d'impulsions).
-4. Surveillance par le fil des entrées, à chaque lecture :
+4. Surveillance, à chaque lecture (`FREQUENCE_LECTURE_ENTREES_HZ`) ; [H, N5] faite dans `axes.py` par le fil qui a lancé le mouvement (l'exécuteur), la lecture des galets étant une fonction injectable (lecture directe des MCP, ou fil des entrées de `actionneurs.py`) :
    - fin de course dans le sens du mouvement actionné (`CAPTEUR_LECTURES_ARRET` lectures brutes) → arrêt immédiat, `E20`, défaut, position douteuse ;
    - les deux fins de course actionnés → `E22` ;
    - capteur intermédiaire qui change loin de `POSITION_INTERMEDIAIRE_MM` (± tolérance, si connue) → arrêt, `E22`, position douteuse ;

@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 11/12/2026 (nuit, tâche N5) : axes.py (sans Julien)
+Écrit : `rpi/vitis_rpi/axes.py` (origine en passes rapide / recul / lente, translations avec limites logicielles et approche dans un sens, rotation cumulée, surveillance des galets, état enregistré avant et après chaque mouvement) et `rpi/tests/test_axes.py` (44 tests, 190 au total, verts). Choix importants [H] : la surveillance des galets pendant un mouvement tourne dans le fil qui lance le mouvement (l'exécuteur), avec une lecture des galets injectable (N6 pourra brancher son fil des entrées) ; un chariot arrêté sur le galet de fin (après `E20`) peut refaire son origine (galet de fin toléré tant qu'il se relâche dans `DEGAGEMENT_MAX_MM`). Autres choix : `SUIVI_NUIT_2026-12-10.md`.
+
 ## 10/12/2026 (nuit, tâche N1) : logique, config, squelette (sans Julien)
 Écrits : `rpi/LOGIQUE.md` (fils, états, position mémorisée, séquences des ordres 0 à 10, défauts, démarrage, brochage), `rpi/vitis_rpi/config.py` (brochage de la V3 cité ligne par ligne, tout « à vérifier », `verifier_config()`, `resume_a_verifier()`), squelettes des modules, `rpi/.gitignore`, `rpi/tests/` (31 tests verts). Choix important [H] : tant que la course n'est pas mesurée (essai 3), `COURSE_NOMINALE_MM = None` et les translations 2 et 3 sont refusées (`E11`) : pas de course inventée sans butée mécanique. Autres choix [H] : `SUIVI_NUIT_2026-12-10.md`.
 

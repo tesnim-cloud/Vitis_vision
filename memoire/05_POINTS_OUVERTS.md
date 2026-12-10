@@ -42,7 +42,7 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | C3 | Dépôt de l'ancien prototype `Vitis-Optima` (github.com/JulienBEBL/Vitis-Optima) ≠ `Vitis_vision` (machine vision). Ne pas les confondre. |
 | C5 | Le modèle TTK contient une image collée (section `¤#Logo¤`, chemin `C:\Users\Julien\Documents\10. TTK\Schema Elec\Image_Collée_U2ZYIWOR21.jpg`) sur son folio 4. Le générateur ne reprend pas les folios du modèle : sans effet sur les schémas générés. Laissée dans le modèle Vitis (copie), à confirmer (30/11, nuit). |
 | C6 | Caméra : déclenchement par un relais du PCB [D, cadrage] ; le code de Tesnim n'utilise que le mode libre ou le déclenchement logiciel (`camera/1test_init_camera/cam.py` l. 73-74, 143-150). Entrée de déclenchement de la caméra (tension, isolement) à vérifier. |
-| C7 | Nombre de caméras : « caméra 1 » au cadrage ; le code de Tesnim teste jusqu'à 2 caméras Basler USB 3 (`cam.py` l. 41). |
+| C7 | Nombre de caméras : « caméra 1 » au cadrage ; le 10/12, Tesnim ajoute une **caméra 2** en face de la face coupée (`machine/classification_diametre/LISEZMOI.md`). Position le long de la translation, ordre de déplacement associé : à préciser. |
 | C8 | Éclairage : le code de Tesnim suppose un rétro-éclairage (`rotation.py` l. 19) ; ni alimentation ni commande d'éclairage au cadrage de l'armoire. |
 | C9 | Usage : « greffage » non écrit dans `Vitis-Optima` (poste fille = « greffon ») ; lecture [H] dans 09. |
 | C10 | EV : 1 bobine sur V2 / V3 (relais à 0 = mandrin ouvert, lame haute : état sûr) ; bistables sur la machine vision (pas d'état sûr par coupure, voir D2). |

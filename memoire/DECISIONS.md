@@ -2,6 +2,13 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 10/12/2026 (après-midi) : réponses de Julien
+- [D] Liste des ordres validée comme base (0 état, 1 prise d'origine, 2 translation absolue, 3 translation relative, 4 rotation relative, 5 serrer, 6 desserrer, 7 coupe, 8 arrêt, 9 acquitter), à revoir plus tard.
+- [D] Lundi 14/12 : Tesnim fait les essais seule ; Julien est chez le client.
+- [D] Matériel disponible : RPi 5, PCB de la V3 (Clean and Protech), DM860H, armoire complète, EV.
+- [D] Heure : RPi sur Internet si possible ; sinon le PC envoie l'heure. [H] Les deux : NTP si disponible, heure du PC à chaque connexion, horodatage monotone en plus.
+- [H] Données : base SQLite et journaux tournants sur la RPi, hors git.
+
 ## 10/12/2026 : lancement du code RPi (Julien)
 - [D] Échéance : machine qui tourne le lundi 14 ou le mardi 15/12/2026 (avant le 10/01/2027).
 - [D] Le PC vision envoie un ordre numéroté avec ses paramètres ; la RPi l'exécute et renvoie le résultat.

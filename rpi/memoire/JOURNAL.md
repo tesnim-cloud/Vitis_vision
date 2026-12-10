@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 10/12/2026 (après-midi) : réponses de Julien, analyse du dépôt, plan refait
+Julien valide la liste des ordres (à revoir plus tard). Lundi 14/12, Tesnim fait les essais seule (Julien chez le client). Matériel présent : RPi, PCB de la V3 (Clean and Protech), DM860H, armoire complète, EV. Heure : RPi idéalement sur Internet, sinon le PC envoie l'heure. Analyse du dépôt : nouveau `machine/classification_diametre/` (Tesnim, 10/12) : copie de `vitis_ihm` + **caméra 2** en face de la face coupée, catégorie de diamètre (greffons 6 à 9 mm), comparaison caméra 1 / caméra 2 ; prévu pour le futur programme du cycle « PC maître, RPi esclave » (`classification.py` l. 15-18). Toujours aucun protocole d'ordres ni programme de cycle chez Tesnim. Binaires C#, `__pycache__`, images de sessions commités (pas de `.gitignore` racine). Réponse : plan refait sur l'échéance de lundi, 4 questions.
+
 ## 10/12/2026 : lancement du code RPi, échéance lundi / mardi (Julien)
 Julien veut la machine qui tourne le lundi 14 ou le mardi 15/12. Il demande le code de la RPi : un `main` principal, des tests unitaires, la liaison avec le PC vision (RPi esclave). Logique : le code de Tesnim envoie un ordre (un numéro) avec ses paramètres (techniques, temporels, physiques), la RPi l'exécute (déplacement de X mm, rotation de X degrés, etc.). Journaux, informations annexes (états des capteurs, position réelle, angle, heures de début et de fin) consignés dans un dossier ou une base simple. Base d'inspiration : `indus_V3` (sans copier-coller). Réponse : questions (4) puis plan d'action en lots, avant tout code. Constats : les deux tâches planifiées ont tourné le 10/12 vers 09:20 (PC éteint la nuit) ; leurs commits ont été poussés à 12:49 hors de cette session.
 

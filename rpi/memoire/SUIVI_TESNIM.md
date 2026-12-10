@@ -18,6 +18,7 @@ Commande : `git log --format='%h %ad %an %s' --date=short --since=2026-11-26 -- 
 | 73ae75c | 26/11 | Reorganize into camera/ and add machine/ and connection/ dirs |
 
 ## Ce qui concerne la RPi
+- **10/12 (après-midi)** [C] : `machine/classification_diametre/` (commit `c1c5a96`) : copie de `vitis_ihm` + caméra 2 en face de la face coupée, catégorie de diamètre (6 à 9 mm), comparaison caméra 1 / caméra 2 ; `classification.py` l. 15-18 vise le futur programme du cycle (PC maître, RPi esclave). Pas encore de protocole d'ordres ni de programme de cycle. Le dépôt contient des binaires C#, des `__pycache__` et des images de sessions (pas de `.gitignore` racine).
 - **Liaison TCP** [C] (essais) : `connection/test_msg/pi_server.py` (RPi, écoute sur le port 5005, une ligne par message, répond `OK`) ; `pc_send.py` (PC, vers 192.168.10.2). `connection/test_send_file/` : même port ; `master.py` (PC) ; `slave.py` (RPi) n'accepte les fichiers que de 192.168.10.1.
 - **Attention** [C] : `connection/test_send_file/slave.py` enregistre dans `~/received` et **exécute** tout `.py` reçu (délai 30 s), puis répond `DONE exit=...`. À ne pas reprendre sur le contrôleur (05 C16 ; exigence E6). Le mot `DONE` y a un autre sens que dans nos ordres (E4).
 - **Protocole des ordres machine** [C] : **n'existe pas** au 10/12. Aucun fichier de Tesnim ne cite d'ordre machine ; `machine/` est vide. Seule trace : l'esquisse `MoteurPi` de `camera/00rotation_test/rotation.py` (TCP 192.168.1.50:5000, `ROT <degrés>`, réponse `OK`), valeurs d'essai anciennes.

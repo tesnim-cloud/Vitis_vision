@@ -2,12 +2,19 @@
 """
 serveur_ihm.py — PONT entre la vision Python et l'interface graphique C# (VitisIHM, Avalonia).
 
+
+
+
 Principe :
     • Python reste le « cerveau » : caméra, segmentation, nœud, oblong, périgée, coupe, zone 0,01 mm…
     • l'interface C# est le « visage » : elle affiche l'image, les mesures et les graphiques ;
     • les deux programmes parlent par une connexion TCP LOCALE (127.0.0.1, port IHM_PORT = 5055) :
           Python → C# : une TRAME par image analysée = mesures (texte JSON) + image dessinée (JPEG) ;
           C# → Python : les TOUCHES appuyées dans la fenêtre C# (s, u, i, o, j, k, g, f, a, +, -, q).
+
+          
+
+
 
 Format d'une trame Python → C# (tous les entiers en « big-endian » = octet de poids fort en premier) :
     4 octets   « VITS »                    marque de début (pour se resynchroniser si besoin)
@@ -16,7 +23,11 @@ Format d'une trame Python → C# (tous les entiers en « big-endian » = octet d
     n1 octets  JSON (UTF-8)                mesures + profil 0,01 mm + face coupée + état
     n2 octets  JPEG                        image caméra avec les dessins (0 si pas d'image)
 
+    
+
 Format C# → Python : une ligne de texte par touche :  « K 115\n »  (115 = code de la touche « s »).
+
+
 
 Rien ne ralentit la vision :
     • un fil (« thread ») attend que le C# se connecte ; s'il se déconnecte, on attend le suivant ;
@@ -187,13 +198,6 @@ class ServeurIHM:
                     s.close()
             except OSError:
                 pass
-
-
-def jpeg_base64(image_bgr, qualite=QUALITE_JPEG):
-    """Image → JPEG → texte base64 (pour la glisser dans le JSON : page OPÉRATEUR de l'IHM)."""
-    import base64
-    ok, buf = cv2.imencode(".jpg", image_bgr, [cv2.IMWRITE_JPEG_QUALITY, qualite])
-    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
 
 
 def lancer_ihm(dossier_csharp, port=5055, plein_ecran=True, ecran=None):

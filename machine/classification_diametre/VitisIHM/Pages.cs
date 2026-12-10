@@ -58,6 +58,7 @@ public partial class MainWindow
         BarreAdmin.IsVisible = m == ModeIhm.Admin;                       // …mais les boutons seulement en Admin
         Connexion.IsVisible = false;
         BtnAccueil.IsVisible = m != ModeIhm.Accueil;
+        PastilleCategorie.IsVisible = m != ModeIhm.Accueil;            // catégorie en haut, sauf sur l'accueil
         PastilleMode.IsVisible = m != ModeIhm.Accueil;
         (TxtMode.Text, PastilleMode.Background) = m switch
         {
@@ -158,6 +159,9 @@ public partial class MainWindow
         OpMessage.Text = !ok ? (Texte(r, "message") ?? "")
                        : !mm ? "Caméra pas calibrée : valeurs en PIXELS (calibrer en mode ADMIN)" : "";
 
+        MajCategorie(r);                                             // catégorie de l'oblong (page + en-tête)
+        MajComparaison(r);                                           // catégorie de DIAMÈTRE cam 1 / cam 2 (Comparaison.cs)
+
         // image recadrée sur la coupe, envoyée par Python en texte (base64) dans le JSON
         string? b64 = Texte(r, "operateur_jpeg");
         if (!string.IsNullOrEmpty(b64))
@@ -168,6 +172,42 @@ public partial class MainWindow
             _imageOp?.Dispose();                                     // libère l'ancienne image
             _imageOp = nouvelle;
             TxtAttenteOp.IsVisible = false;
+        }
+    }
+
+    // =========================================================================================== CATÉGORIE
+    // couleur de chaque catégorie : 1 vert → 5 rouge (index 0 = pas de catégorie)
+    private static readonly string[] CouleursCat = { "#26313C", "#2E7D32", "#689F38", "#C9A227", "#E07B24", "#C62828" };
+
+    /// <summary>Catégorie de l'oblong (« categorie » dans le JSON : {num, nom, rapport} ou null) + compteur.</summary>
+    private void MajCategorie(JsonElement r)
+    {
+        int num = 0; string nom = ""; double rapport = double.NaN;
+        if (r.TryGetProperty("categorie", out var c) && c.ValueKind == JsonValueKind.Object)
+        {
+            if (c.TryGetProperty("num", out var n) && n.ValueKind == JsonValueKind.Number) num = n.GetInt32();
+            nom = Texte(c, "nom") ?? "";
+            if (c.TryGetProperty("rapport", out var q) && q.ValueKind == JsonValueKind.Number) rapport = q.GetDouble();
+        }
+        num = Math.Clamp(num, 0, 5);
+        var fond = new SolidColorBrush(Color.Parse(CouleursCat[num]));
+        CadreCategorie.Background = fond;
+        PastilleCategorie.Background = fond;
+        OpCatNum.Text = num > 0 ? num.ToString() : "—";
+        OpCatNom.Text = num > 0 ? nom : "pas de nœud";
+        OpCatRapport.Text = num > 0 ? $"forme d1/d2 = {rapport.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}" : "";
+        TxtCategorieEntete.Text = num > 0 ? $"CATÉGORIE {num} · {nom.ToUpperInvariant()}" : "CATÉGORIE —";
+
+        // compteur de l'enregistrement automatique (« registre » : {n, deja, stable, stab})
+        if (r.TryGetProperty("registre", out var g) && g.ValueKind == JsonValueKind.Object)
+        {
+            int nb = g.TryGetProperty("n", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+            bool deja = g.TryGetProperty("deja", out var d) && d.ValueKind == JsonValueKind.True;
+            bool stable = g.TryGetProperty("stable", out var st) && st.ValueKind == JsonValueKind.True;
+            string etat = num == 0 ? "en attente d'une branche"
+                        : deja ? "✔ branche enregistrée — retirer la branche"
+                        : stable ? "enregistrement…" : $"stabilisation {Texte(g, "stab")}";
+            OpRegistre.Text = $"Branches enregistrées : {nb}   ·   {etat}";
         }
     }
 }

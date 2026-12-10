@@ -31,6 +31,10 @@
                      VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <!-- pastille de la CATÉGORIE de l'oblong (couleur = catégorie) -->
+          <Border x:Name="PastilleCategorie" Classes="pastille" Background="#26313C" IsVisible="False">
+            <TextBlock x:Name="TxtCategorieEntete" FontSize="13" FontWeight="Bold" Foreground="White"/>
+          </Border>
           <!-- pastille du mode : OPÉRATEUR / RÉSULTATS / ADMIN -->
           <Border x:Name="PastilleMode" Classes="pastille" Background="#26313C" IsVisible="False">
             <TextBlock x:Name="TxtMode" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Texte}"/>
@@ -89,30 +93,127 @@
 
       <!-- ============ PAGE 2 : OPÉRATEUR = face coupée prédite + caméra recadrée sur la coupe ============ -->
       <Grid x:Name="PageOperateur" ColumnDefinitions="*,560" Margin="16" IsVisible="False">
-        <Border Classes="carte" Padding="10" Margin="0,0,16,0">
-          <Grid RowDefinitions="Auto,*">
-            <TextBlock Classes="titreCarte" FontSize="14" Text="CAMÉRA · LIGNE DE COUPE (BLANC) ET ZONE DE COUPE (CYAN)"/>
-            <Panel Grid.Row="1" Background="#0B0E11">
-              <Image x:Name="ImageOperateur" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-              <TextBlock x:Name="TxtAttenteOp" Text="Placer une branche devant la caméra…" FontSize="22"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TexteDoux}"/>
-            </Panel>
+       <!-- colonne de gauche : caméra (en haut) + COMPARAISON caméra 1 / caméra 2 (en bas) -->
+       <Grid RowDefinitions="*,Auto" Margin="0,0,16,0">
+        <!-- LES 2 CAMÉRAS EN DIRECT, CÔTE À CÔTE : caméra 1 (avant coupe) à gauche, caméra 2 (après coupe) à droite -->
+        <Grid ColumnDefinitions="*,*">
+          <Border Classes="carte" Padding="10" Margin="0,0,6,0">
+            <Grid RowDefinitions="Auto,*">
+              <TextBlock Classes="titreCarte" FontSize="14" Text="CAMÉRA 1 · AVANT COUPE · LIGNE (BLANC), ZONE (CYAN)"/>
+              <Panel Grid.Row="1" Background="#0B0E11">
+                <Image x:Name="ImageOperateur" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                <TextBlock x:Name="TxtAttenteOp" Text="Placer une branche devant la caméra 1…" FontSize="20"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TexteDoux}"/>
+              </Panel>
+            </Grid>
+          </Border>
+          <Border Grid.Column="1" Classes="carte" Padding="10" Margin="6,0,0,0">
+            <Grid RowDefinitions="Auto,*">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="titreCarte" FontSize="14" Text="CAMÉRA 2 · FACE COUPÉE · CONTOUR (VERT), OBLONG (JAUNE)"/>
+                <!-- diamètre mesuré en direct par la caméra 2 (+ sa catégorie) -->
+                <TextBlock Grid.Column="1" x:Name="TxtCam2Direct" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{StaticResource Cyan}" Margin="8,0,0,6"/>
+              </Grid>
+              <Panel Grid.Row="1" Background="#0B0E11">
+                <Image x:Name="ImageCam2Direct" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                <TextBlock x:Name="TxtAttenteCam2" Text="En attente de la caméra 2…" FontSize="20" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="12"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TexteDoux}"/>
+              </Panel>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- COMPARAISON des catégories de DIAMÈTRE : caméra 1 (prédit avant la coupe) / caméra 2 (réel après la coupe).
+             Rempli par Comparaison.cs avec « comparaison » du JSON (classification.py côté Python). -->
+        <Border Grid.Row="1" Classes="carte" Padding="14,10" Margin="0,12,0,0">
+          <Grid RowDefinitions="Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="titreCarte" FontSize="14" Text="FACE COUPÉE · CAMÉRA 1 (PRÉDITE) / CAMÉRA 2 (RÉELLE) · CATÉGORIE = PETIT D"/>
+              <TextBlock Grid.Column="1" x:Name="CmpConcordance" FontSize="14" FontWeight="SemiBold"
+                         Foreground="{StaticResource TexteDoux}" Margin="0,0,0,6"/>
+            </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*,Auto">
+              <!-- caméra 1 -->
+              <Border x:Name="CmpCadre1" CornerRadius="12" Padding="16,8" Background="#26313C">
+                <StackPanel>
+                  <TextBlock x:Name="CmpTitre1" Text="CAMÉRA 1 · PRÉDIT" FontSize="13" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                  <StackPanel Orientation="Horizontal" Spacing="14">
+                    <TextBlock x:Name="CmpCode1" Text="—" FontSize="54" FontWeight="Bold" Foreground="White"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="CmpD1" Text="" FontSize="24" FontWeight="SemiBold" Foreground="White"/>
+                      <TextBlock x:Name="CmpNom1" Text="" FontSize="14" Foreground="White" Opacity="0.85"/>
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- verdict : = (même catégorie) / ≠ (différente) / … (en attente) -->
+              <Border Grid.Column="1" x:Name="CmpVerdict" CornerRadius="12" Padding="14,8" Margin="12,0" MinWidth="170"
+                      Background="#26313C">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock x:Name="CmpSigne" Text="…" FontSize="44" FontWeight="Bold" Foreground="White"
+                             HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="CmpTexte" Text="" FontSize="15" FontWeight="SemiBold" Foreground="White"
+                             HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
+                </StackPanel>
+              </Border>
+              <!-- caméra 2 -->
+              <Border Grid.Column="2" x:Name="CmpCadre2" CornerRadius="12" Padding="16,8" Background="#26313C">
+                <StackPanel>
+                  <TextBlock Text="CAMÉRA 2 · RÉEL" FontSize="13" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                  <StackPanel Orientation="Horizontal" Spacing="14">
+                    <TextBlock x:Name="CmpCode2" Text="—" FontSize="54" FontWeight="Bold" Foreground="White"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="CmpD2" Text="" FontSize="24" FontWeight="SemiBold" Foreground="White"/>
+                      <TextBlock x:Name="CmpNom2" Text="" FontSize="14" Foreground="White" Opacity="0.85"/>
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- ce que la caméra 2 a mesuré (contour vert, oblong jaune, grand D violet, petit D bleu) -->
+              <Border Grid.Column="3" Margin="12,0,0,0" Width="200" Background="#0B0E11" CornerRadius="8" ClipToBounds="True">
+                <Panel>
+                  <Image x:Name="CmpImage2" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <TextBlock x:Name="CmpAttenteImage" Text="caméra 2" FontSize="14" Foreground="{StaticResource TexteDoux}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Panel>
+              </Border>
+            </Grid>
+            <TextBlock Grid.Row="2" x:Name="CmpInfo" Text="" FontSize="14" Foreground="{StaticResource TexteDoux}"
+                       TextWrapping="Wrap" Margin="0,6,0,0"/>
           </Grid>
         </Border>
+       </Grid>
         <Border Grid.Column="1" Classes="carte" Padding="28,22">
           <StackPanel Spacing="10" VerticalAlignment="Center">
-            <TextBlock Text="FACE COUPÉE PRÉDITE" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TexteDoux}"/>
-            <TextBlock Text="surface" FontSize="18" Foreground="{StaticResource TexteDoux}" Margin="0,16,0,0"/>
+            <!-- CATÉGORIE de l'oblong (1 à 5, couleur = catégorie) -->
+            <Border x:Name="CadreCategorie" CornerRadius="14" Padding="20,12" Background="#26313C">
+              <StackPanel>
+                <TextBlock Text="CATÉGORIE DE L'OBLONG" FontSize="16" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                  <TextBlock x:Name="OpCatNum" Text="—" FontSize="80" FontWeight="Bold" Foreground="White"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="OpCatNom" Text="" FontSize="30" FontWeight="SemiBold" Foreground="White"/>
+                    <TextBlock x:Name="OpCatRapport" Text="" FontSize="16" Foreground="White" Opacity="0.85"/>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="OpRegistre" Text="" FontSize="15" Foreground="{StaticResource TexteDoux}"/>
+            <TextBlock Text="FACE COUPÉE PRÉDITE" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TexteDoux}"
+                       Margin="0,10,0,0"/>
+            <TextBlock Text="surface" FontSize="18" Foreground="{StaticResource TexteDoux}"/>
             <StackPanel Orientation="Horizontal" Spacing="10">
-              <TextBlock x:Name="OpSurface" Text="—" FontSize="96" FontWeight="Bold" Foreground="{StaticResource Vigne}"/>
+              <TextBlock x:Name="OpSurface" Text="—" FontSize="80" FontWeight="Bold" Foreground="{StaticResource Vigne}"/>
               <TextBlock x:Name="OpSurfaceUnite" Text="mm²" FontSize="30" Foreground="{StaticResource TexteDoux}"
                          VerticalAlignment="Bottom" Margin="0,0,0,18"/>
             </StackPanel>
             <Border Height="1" Background="{StaticResource BordCarte}" Margin="0,10"/>
             <TextBlock Text="grand diamètre" FontSize="18" Foreground="{StaticResource TexteDoux}"/>
-            <TextBlock x:Name="OpGrandD" Text="—" FontSize="60" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
+            <TextBlock x:Name="OpGrandD" Text="—" FontSize="48" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
             <TextBlock Text="petit diamètre" FontSize="18" Foreground="{StaticResource TexteDoux}" Margin="0,10,0,0"/>
-            <TextBlock x:Name="OpPetitD" Text="—" FontSize="60" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
+            <TextBlock x:Name="OpPetitD" Text="—" FontSize="48" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
             <TextBlock x:Name="OpMessage" Text="" FontSize="16" Foreground="{StaticResource Alerte}" TextWrapping="Wrap"
                        Margin="0,16,0,0"/>
           </StackPanel>
@@ -146,21 +247,38 @@
         <Grid Grid.Row="1" ColumnDefinitions="*,380" Margin="12">
           <Grid RowDefinitions="3*,2*" Margin="0,0,12,0">
 
-            <!-- IMAGE CAMÉRA -->
-            <Border Classes="carte" Grid.Row="0" Padding="10" Margin="0,0,0,12">
-              <Grid RowDefinitions="Auto,*">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="titreCarte" Text="CAMÉRA · PÉRIGÉE, COUPE ET ZONE (CYAN)"/>
-                  <TextBlock Grid.Column="1" x:Name="TxtMessage" FontSize="12" Foreground="{StaticResource Alerte}"/>
+            <!-- LES 2 CAMÉRAS CÔTE À CÔTE : caméra 1 (périgée, coupe, zone) | caméra 2 (contour de la face coupée) -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,*" Margin="0,0,0,12">
+              <Border Classes="carte" Padding="10" Margin="0,0,6,0">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="titreCarte" Text="CAMÉRA 1 · PÉRIGÉE, COUPE ET ZONE (CYAN)"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtMessage" FontSize="12" Foreground="{StaticResource Alerte}"/>
+                  </Grid>
+                  <Panel Grid.Row="1" Background="#0B0E11">
+                    <Image x:Name="ImageCamera" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <TextBlock x:Name="TxtAttente" Text="Démarrage de la caméra…"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                               Foreground="{StaticResource TexteDoux}"/>
+                  </Panel>
                 </Grid>
-                <Panel Grid.Row="1" Background="#0B0E11">
-                  <Image x:Name="ImageCamera" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                  <TextBlock x:Name="TxtAttente" Text="Démarrage de la caméra…"
-                             HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
-                             Foreground="{StaticResource TexteDoux}"/>
-                </Panel>
-              </Grid>
-            </Border>
+              </Border>
+              <Border Grid.Column="1" Classes="carte" Padding="10" Margin="6,0,0,0">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="titreCarte" Text="CAMÉRA 2 · CONTOUR DE LA FACE (SEGMENTATION)"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtCam2Detail" FontSize="12" Foreground="{StaticResource Cyan}"/>
+                  </Grid>
+                  <Panel Grid.Row="1" Background="#0B0E11">
+                    <Image x:Name="ImageCam2Detail" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <TextBlock x:Name="TxtAttenteCam2Detail" Text="En attente de la caméra 2…" TextWrapping="Wrap"
+                               TextAlignment="Center" Margin="12"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                               Foreground="{StaticResource TexteDoux}"/>
+                  </Panel>
+                </Grid>
+              </Border>
+            </Grid>
 
             <!-- 2 GRAPHIQUES -->
             <Grid Grid.Row="1" ColumnDefinitions="*,*">

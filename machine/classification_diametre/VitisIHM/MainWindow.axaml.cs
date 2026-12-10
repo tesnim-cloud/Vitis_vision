@@ -198,6 +198,23 @@ public partial class MainWindow : Window
     {
         var def = new List<(string, List<(string, Func<Mesures, string>)>)>
         {
+            ("CAMÉRA 2 · FACE COUPÉE RÉELLE", new()
+            {
+                ("surface", m => AvecU(m.Nombre("cam2_surface"), 2, m.Texte("cam2_unite") == "px" ? "px²" : "mm²")),
+                ("grand diamètre", m => AvecU(m.Nombre("cam2_grand_D"), 3, m.Texte("cam2_unite") ?? "mm")),
+                ("petit diamètre", m => AvecU(m.Nombre("cam2_petit_D"), 3, m.Texte("cam2_unite") ?? "mm")),
+                ("surface oblong", m => AvecU(m.Nombre("cam2_surface_oblong"), 2, m.Texte("cam2_unite") == "px" ? "px²" : "mm²")),
+                ("catégorie caméra 2", m => m.Texte("cam2_categorie") ?? "—"),
+                ("catégorie caméra 1 (prédite)", m => m.Texte("cam1_categorie") ?? "—"),
+            }),
+            ("COMPARAISON CAM 1 / CAM 2 (DERNIÈRE BRANCHE)", new()
+            {
+                ("branche", m => m.Nombre("cmp_branche") == null ? "—" : Fmt(m.Nombre("cmp_branche"), 0)),
+                ("verdict", m => m.Texte("cmp_verdict") ?? "—"),
+                ("écart de surface", m => SigneU(m.Nombre("cmp_ecart_surface_pct"), 2, "%")),
+                ("écart grand diamètre", m => SigneU(m.Nombre("cmp_ecart_grand_D"), 3, "mm")),
+                ("écart petit diamètre", m => SigneU(m.Nombre("cmp_ecart_petit_D"), 3, "mm")),
+            }),
             ("ZONE DE COUPE · 0,01 MM", new()
             {
                 ("points / longueur", m => $"{Fmt(m.Nombre("zone_nb_points"), 0)} pts · {AvecUnite(m.Nombre("zone_longueur"), 3)}"),

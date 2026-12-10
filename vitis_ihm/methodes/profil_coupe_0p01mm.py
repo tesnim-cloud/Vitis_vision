@@ -163,6 +163,25 @@ IHM_LANCER_AUTO = True     # True : la caméra lance AUSSI l'IHM C# (écran tact
 IHM_DOSSIER = "../VitisIHM"   # dossier du projet C# (VitisIHM.csproj), relatif à ce script
 IHM_PLEIN_ECRAN = True     # True : IHM en plein écran sur l'écran tactile (option --fenetre : IHM en fenêtre normale)
 IHM_ECRAN = None           # None = écran choisi tout seul ; 0, 1… = numéro d'écran imposé (option --ecran 1)
+ANTI_VIBRATION_TOUJOURS = True   # True : anti-vibration TOUJOURS active (la touche f ne l'arrête plus)
+OP_MARGE = 1.2             # page OPÉRATEUR : marge autour de la zone de coupe, en diamètres de tige
+OP_LARGEUR_MAX = 1000      # page OPÉRATEUR : image recadrée réduite à 1000 px de large au plus (envoi rapide)
+
+# CATÉGORIE DE L'OBLONG : selon sa FORME = allongement d1 / d2 (grand diamètre / petit diamètre).
+#   Sans unité → marche avec ou sans calibration. Seuils de départ : À AJUSTER après un lot de test.
+#   (borne haute exclue, nom affiché)
+CATEGORIES = [
+    (1.20, "Rond"),            # 1 : d1/d2 < 1,20         → nœud presque rond
+    (1.45, "Peu allongé"),     # 2 : 1,20 ≤ d1/d2 < 1,45
+    (1.75, "Allongé"),         # 3 : 1,45 ≤ d1/d2 < 1,75
+    (2.10, "Très allongé"),    # 4 : 1,75 ≤ d1/d2 < 2,10
+    (float("inf"), "Hors norme"),  # 5 : d1/d2 ≥ 2,10    → à vérifier à la main
+]
+
+# ENREGISTREMENT AUTOMATIQUE : 1 ligne par BRANCHE, 1 fichier CSV par SESSION (= par lancement du programme)
+DOSSIER_CSV = "csv"        # dossier des CSV (à côté de ce script) : csv/session_AAAA-MM-JJ_HH-MM-SS.csv
+DOSSIER_IMAGE = "image"    # dossier des images : image/session_…_branche_001.jpg
+N_VIDE_NOUVELLE = 5        # images SANS branche d'affilée → la branche suivante est une NOUVELLE branche
 DOSSIER_SESSIONS = "sessions"   # sous-dossier (à côté du script) où chaque lancement crée sa session
 VIRGULE_DECIMALE = True    # True : 12,345 (Excel en FRANÇAIS) ; False : 12.345 (Excel en anglais / Python)
 ENREGISTRER_IMAGES = True  # True : photos dans le fichier Excel (miniatures) + PNG pleine résolution (dossier images/)
@@ -1314,6 +1333,121 @@ def vue_camera(res):
     return out
 
 
+def vue_operateur(res):
+    """
+    PAGE OPÉRATEUR : image caméra SANS les autres dessins, avec seulement la LIGNE DE COUPE (blanc, bord noir)
+    et la ZONE DE COUPE (cadre cyan), recadrée autour de la coupe. Même méthode que le reste (Otsu classique) :
+    on réutilise les résultats de analyser(). Renvoie None si la coupe n'est pas trouvée.
+    """
+    R, B, O, Z = res.get("R"), res.get("B"), res.get("O"), res.get("Z")
+    Cp = (O or {}).get("coupe")
+    if R is None or B is None or Cp is None or Z is None:
+        return None                                                    # pas de coupe → rien à montrer
+    out = res["img"].copy()                                            # image caméra brute (sans dessins)
+    ep = max(2, int(round(out.shape[1] / TUILE_W * 2)))                # même épaisseur de trait que vue_camera
+    m = Z["dans"]
+    hz, bz = Z["haut_xy"][m], Z["bas_xy"][m]                           # bords mesurés tous les 0,01 mm
+    cadre = vers_image(R, np.vstack([hz, bz[::-1]]))                   # rectangle de la zone, en pixels image
+    ligne(out, cadre, (255, 255, 0), max(1, ep // 2) + 1, ferme=True)  # ZONE DE COUPE (cyan)
+    T_, B_c = vers_image(R, [Cp["T"], Cp["B"]])                        # 2 bouts de la ligne de coupe
+    cv2.line(out, tuple(int(v) for v in np.round(T_)), tuple(int(v) for v in np.round(B_c)), (0, 0, 0), ep + 3, cv2.LINE_AA)
+    ligne(out, [T_, B_c], (255, 255, 255), ep)                         # LIGNE DE COUPE (blanc, bord noir)
+    pts = np.vstack([cadre, [T_, B_c]])                                # tout ce qu'il faut voir
+    marge = OP_MARGE * float(B["D0"])                                  # marge = 1,2 diamètre de tige
+    x0, y0 = np.floor(pts.min(axis=0) - marge).astype(int)
+    x1, y1 = np.ceil(pts.max(axis=0) + marge).astype(int)
+    hh, ww = out.shape[:2]
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(ww, x1), min(hh, y1)  # on reste dans l'image
+    if x1 - x0 < 20 or y1 - y0 < 20:
+        return None
+    crop = out[y0:y1, x0:x1]
+    if crop.shape[1] > OP_LARGEUR_MAX:                                 # réduite si trop large (moins d'octets)
+        f = OP_LARGEUR_MAX / crop.shape[1]
+        crop = cv2.resize(crop, (OP_LARGEUR_MAX, int(crop.shape[0] * f)), interpolation=cv2.INTER_AREA)
+    return crop
+
+
+def categorie_oblong(res):
+    """
+    CATÉGORIE de l'oblong (1 à 5) selon sa forme : allongement r = d1 / d2 (voir CATEGORIES en haut).
+    Renvoie {"num": 1..5, "nom": "...", "rapport": r}, ou None si pas d'oblong (pas de branche / nœud non trouvé).
+    """
+    O = (res or {}).get("O")
+    if not O or not O.get("d1") or not O.get("d2"):
+        return None
+    d1, d2 = float(O["d1"]["px"]), float(O["d2"]["px"])               # en pixels : le rapport n'a pas d'unité
+    if not (np.isfinite(d1) and np.isfinite(d2)) or d2 <= 0:
+        return None
+    r = max(d1, d2) / min(d1, d2)                                      # ≥ 1 (grand / petit)
+    for num, (borne, nom) in enumerate(CATEGORIES, start=1):
+        if r < borne:
+            return {"num": num, "nom": nom, "rapport": round(r, 3)}
+    return None
+
+
+class Registre:
+    """
+    ENREGISTREMENT AUTOMATIQUE des branches (sans touche) :
+      • 1 fichier CSV par SESSION : csv/session_AAAA-MM-JJ_HH-MM-SS.csv (nouveau fichier à chaque lancement) ;
+      • 1 LIGNE par BRANCHE, écrite dès que la branche est STABLE (anti-vibration terminée = image figée) ;
+      • l'image (dessins de la coupe) va dans image/ ; la colonne « image » du CSV donne son chemin ;
+      • colonnes : date_heure ; mesures ; categorie ; image.
+    Une branche n'est enregistrée qu'UNE fois : il faut qu'elle sorte du champ (N_VIDE_NOUVELLE images sans
+    branche) pour que la suivante soit comptée comme une nouvelle branche.
+    """
+    # (nom de colonne dans le CSV, nom dans donnees_mesure) : les « autres données »
+    COLONNES = [("unite", "unite"), ("diametre_tige", "diametre_tige"), ("renflement_pct", "renflement_pct"),
+                ("d1_grand_diametre", "d1_grand_diametre"), ("d2_petit_diametre", "d2_petit_diametre"),
+                ("oblong_surface", "oblong_surface"), ("face_grand_D", "face_grand_D"),
+                ("face_petit_D", "face_petit_D"), ("face_surface", "face_surface"),
+                ("angle_perigee_deg", "angle_perigee_deg"), ("angle_coupe_deg", "angle_coupe_deg"),
+                ("zone_D_moyen", "zone_D_moyen"), ("bords_valides_pct", "bords_valides_pct")]
+
+    def __init__(self, dossier_script):
+        self.debut = time.strftime("%Y-%m-%d_%H-%M-%S")               # nom de la session = heure de lancement
+        self.d_csv = os.path.join(dossier_script, DOSSIER_CSV)
+        self.d_img = os.path.join(dossier_script, DOSSIER_IMAGE)
+        self.fichier = os.path.join(self.d_csv, f"session_{self.debut}.csv")
+        self.n = 0                                                    # branches enregistrées dans cette session
+        self.arme = True                                              # True = prêt à enregistrer la prochaine branche
+        self.vide = 0                                                 # images sans branche d'affilée
+
+    def voir(self, res, stable, calib, src, stab_txt, dessin):
+        """Appelé à CHAQUE image. Enregistre la branche si elle est nouvelle et stable. Renvoie True si enregistrée."""
+        cat = categorie_oblong(res)
+        if cat is None:                                               # pas de branche (ou nœud non trouvé)
+            self.vide += 1
+            if self.vide >= N_VIDE_NOUVELLE:
+                self.arme = True                                      # la branche est partie → prêt pour la suivante
+            return False
+        self.vide = 0
+        if not (self.arme and stable and res.get("ok")):
+            return False                                              # déjà enregistrée, ou pas encore stable
+        self.ecrire(res, cat, calib, src, stab_txt, dessin)
+        self.arme = False                                             # cette branche est faite
+        return True
+
+    def ecrire(self, res, cat, calib, src, stab_txt, dessin):
+        os.makedirs(self.d_csv, exist_ok=True)
+        os.makedirs(self.d_img, exist_ok=True)
+        self.n += 1
+        nom_img = f"session_{self.debut}_branche_{self.n:03d}.jpg"
+        cv2.imwrite(os.path.join(self.d_img, nom_img), dessin, [cv2.IMWRITE_JPEG_QUALITY, 92])   # image (≈ 300 ko)
+        d = dict(donnees_mesure(res, calib, self.n, src, stab_txt))   # toutes les mesures, par nom
+        ligne_csv = [time.strftime("%Y-%m-%d %H:%M:%S"), str(self.n)]  # date_heure ; branche
+        ligne_csv += [valeur_csv(d.get(cle)) for _, cle in self.COLONNES]
+        ligne_csv += [valeur_csv(cat["rapport"]), f"{cat['num']} - {cat['nom']}",   # rapport d1/d2 ; categorie
+                      f"{DOSSIER_IMAGE}/{nom_img}"]                   # image (chemin relatif au script)
+        nouveau = not os.path.exists(self.fichier)
+        with open(self.fichier, "a", encoding="utf-8-sig" if nouveau else "utf-8", newline="") as f:
+            if nouveau:                                               # 1re branche : on écrit les titres
+                f.write(";".join(["date_heure", "branche"] + [c for c, _ in self.COLONNES]
+                                 + ["rapport_d1_d2", "categorie", "image"]) + "\n")
+            f.write(";".join(ligne_csv) + "\n")                       # écrit tout de suite : rien n'est perdu
+        print(f"Branche {self.n} enregistrée : catégorie {cat['num']} ({cat['nom']}, d1/d2 = {cat['rapport']:.2f})"
+              f" → {self.fichier}")
+
+
 def encart_coupe(res, calib, w=330, h=240):
     """Petit dessin de la face coupée : VRAIE face (beige, à partir des diamètres tous les 0,01 mm) + ellipse (pointillés)."""
     g = np.full((h, w, 3), 255, np.uint8)
@@ -1900,10 +2034,12 @@ def main():
           "+/- exposition · q quitter")
     session = Session(dossier)                                        # NOUVELLE session à chaque lancement
     print(f"Session : {session.dossier}  (créée au 1er appui sur s)")
+    registre = Registre(dossier)                                      # enregistrement AUTO : 1 ligne par branche
+    print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
     ihm, proc_ihm = None, None                                        # serveur TCP + processus de l'IHM C#
     if IHM_CSHARP:                                                    # PONT vers l'interface C# (serveur_ihm.py)
         try:
-            from serveur_ihm import ServeurIHM, trame_vision
+            from serveur_ihm import ServeurIHM, trame_vision, jpeg_base64
             ihm = ServeurIHM(IHM_PORT)
             if ihm_auto:                                              # lance l'IHM C# : elle se connecte toute seule
                 from serveur_ihm import lancer_ihm
@@ -1982,20 +2118,33 @@ def main():
                 if cal_px is not None:
                     etat.append(f"CALIBRATION etalon {ref_mm:.3f} mm : {len(cal_px)}/{N_MOYENNE} - ne bouge pas")
                 etat.append(f"Session {session.debut} : {session.n} mesure(s) enregistree(s) (s = +1 ligne)")
-                etat.append(f"Anti-vibration : {stab.n}/{N_STAB} images" + (" - STABLE (fige)" if stab.n >= N_STAB else " - en cours...") + "  (f = arreter)" if stab_actif
+                etat.append(f"Anti-vibration : {stab.n}/{N_STAB} images" + (" - STABLE (fige)" if stab.n >= N_STAB else " - en cours...") + ("" if ANTI_VIBRATION_TOUJOURS else "  (f = arreter)") if stab_actif
                             else "Anti-vibration ARRETEE (f = activer)")
                 if montrer_P:
                     P = res["P"]
                     etat.append(f"[reglages] flou {2 * FLOU + 1}, morpho {2 * MORPHO + 1}, contraste min {CONTRASTE_MIN}, "
                                 f"bord noeud {BORD_NOEUD_PCT:.0f} %, lissage {P.get('lissage_px', 0):.1f} px")
                 dessin = vue_camera(res)                                  # image pleine résolution (pour s)
+                stable = stab_actif and stab.n >= N_STAB                  # image figée = branche immobile
+                registre.voir(res, stable, calib, src, f"{stab.n}/{N_STAB}", dessin)   # 1 ligne par branche (auto)
+                cat = categorie_oblong(res)                               # catégorie affichée en direct
+                etat.append(f"Categorie : {cat['num']} - {cat['nom']} (d1/d2 = {cat['rapport']:.2f})" if cat
+                            else "Categorie : -")
+                etat.append(f"Enregistrement auto : {registre.n} branche(s)" + ("" if registre.arme else " - branche deja enregistree"))
                 ecran = mosaique(res, calib, etat)                        # les 4 fenêtres
                 if fenetre:
                     cv2.imshow(fen, ecran)
                 if ihm is not None and ihm.connecte:                      # → interface C# : mesures + image dessinée
                     stab_txt = f"{stab.n}/{N_STAB}" if stab_actif else "arretee"
-                    ihm.publier(trame_vision(res, calib, donnees_mesure(res, calib, session.n, src, stab_txt),
-                                             etat, session, REGLAGE, time.time()), dessin)
+                    trame = trame_vision(res, calib, donnees_mesure(res, calib, session.n, src, stab_txt),
+                                         etat, session, REGLAGE, time.time())
+                    op = vue_operateur(res)                               # page OPÉRATEUR : caméra recadrée sur la coupe
+                    if op is not None:
+                        trame["operateur_jpeg"] = jpeg_base64(op)         # image dans le JSON (texte base64)
+                    trame["categorie"] = cat                              # {num, nom, rapport} ou None
+                    trame["registre"] = {"n": registre.n, "deja": not registre.arme,
+                                         "stable": bool(stable), "stab": f"{stab.n}/{N_STAB}"}
+                    ihm.publier(trame, dessin)
             except Exception as e:
                 nom = f"{type(e).__name__}: {e}"
                 if nom not in erreurs:                            # chaque erreur n'est écrite qu'une fois
@@ -2023,8 +2172,11 @@ def main():
             elif k == ord('g'):                                       # graphique brut / lissé
                 REGLAGE["lisse"] = not REGLAGE["lisse"]
             elif k == ord('f'):                                       # anti-vibration marche / arrêt
-                stab_actif = not stab_actif; stab = Stabilisateur()
-                print("Anti-vibration :", "activée" if stab_actif else "arrêtée")
+                if ANTI_VIBRATION_TOUJOURS:
+                    print("Anti-vibration : toujours active (ANTI_VIBRATION_TOUJOURS = True)")
+                else:
+                    stab_actif = not stab_actif; stab = Stabilisateur()
+                    print("Anti-vibration :", "activée" if stab_actif else "arrêtée")
             elif k == ord('p'):
                 montrer_P = not montrer_P
             elif k == ord('c'):                                       # CALIBRATION : étalon de diamètre connu

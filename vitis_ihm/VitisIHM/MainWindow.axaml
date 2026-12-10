@@ -31,6 +31,10 @@
                      VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <!-- pastille de la CATÉGORIE de l'oblong (couleur = catégorie) -->
+          <Border x:Name="PastilleCategorie" Classes="pastille" Background="#26313C" IsVisible="False">
+            <TextBlock x:Name="TxtCategorieEntete" FontSize="13" FontWeight="Bold" Foreground="White"/>
+          </Border>
           <!-- pastille du mode : OPÉRATEUR / RÉSULTATS / ADMIN -->
           <Border x:Name="PastilleMode" Classes="pastille" Background="#26313C" IsVisible="False">
             <TextBlock x:Name="TxtMode" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Texte}"/>
@@ -101,18 +105,33 @@
         </Border>
         <Border Grid.Column="1" Classes="carte" Padding="28,22">
           <StackPanel Spacing="10" VerticalAlignment="Center">
-            <TextBlock Text="FACE COUPÉE PRÉDITE" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TexteDoux}"/>
-            <TextBlock Text="surface" FontSize="18" Foreground="{StaticResource TexteDoux}" Margin="0,16,0,0"/>
+            <!-- CATÉGORIE de l'oblong (1 à 5, couleur = catégorie) -->
+            <Border x:Name="CadreCategorie" CornerRadius="14" Padding="20,12" Background="#26313C">
+              <StackPanel>
+                <TextBlock Text="CATÉGORIE DE L'OBLONG" FontSize="16" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                  <TextBlock x:Name="OpCatNum" Text="—" FontSize="80" FontWeight="Bold" Foreground="White"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="OpCatNom" Text="" FontSize="30" FontWeight="SemiBold" Foreground="White"/>
+                    <TextBlock x:Name="OpCatRapport" Text="" FontSize="16" Foreground="White" Opacity="0.85"/>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="OpRegistre" Text="" FontSize="15" Foreground="{StaticResource TexteDoux}"/>
+            <TextBlock Text="FACE COUPÉE PRÉDITE" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TexteDoux}"
+                       Margin="0,10,0,0"/>
+            <TextBlock Text="surface" FontSize="18" Foreground="{StaticResource TexteDoux}"/>
             <StackPanel Orientation="Horizontal" Spacing="10">
-              <TextBlock x:Name="OpSurface" Text="—" FontSize="96" FontWeight="Bold" Foreground="{StaticResource Vigne}"/>
+              <TextBlock x:Name="OpSurface" Text="—" FontSize="80" FontWeight="Bold" Foreground="{StaticResource Vigne}"/>
               <TextBlock x:Name="OpSurfaceUnite" Text="mm²" FontSize="30" Foreground="{StaticResource TexteDoux}"
                          VerticalAlignment="Bottom" Margin="0,0,0,18"/>
             </StackPanel>
             <Border Height="1" Background="{StaticResource BordCarte}" Margin="0,10"/>
             <TextBlock Text="grand diamètre" FontSize="18" Foreground="{StaticResource TexteDoux}"/>
-            <TextBlock x:Name="OpGrandD" Text="—" FontSize="60" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
+            <TextBlock x:Name="OpGrandD" Text="—" FontSize="48" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
             <TextBlock Text="petit diamètre" FontSize="18" Foreground="{StaticResource TexteDoux}" Margin="0,10,0,0"/>
-            <TextBlock x:Name="OpPetitD" Text="—" FontSize="60" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
+            <TextBlock x:Name="OpPetitD" Text="—" FontSize="48" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
             <TextBlock x:Name="OpMessage" Text="" FontSize="16" Foreground="{StaticResource Alerte}" TextWrapping="Wrap"
                        Margin="0,16,0,0"/>
           </StackPanel>

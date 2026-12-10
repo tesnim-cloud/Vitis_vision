@@ -1,19 +1,50 @@
 # -*- coding: utf-8 -*-
 """
 profil_coupe_0p01mm.py — DIAMÈTRE TOUS LES 0,01 mm DANS LA ZONE DE LA COUPE  (+ nœud, oblong, périgée, coupe)
+
+VERSION « classification_diametre » (Vitis_vision/machine, 10/12/2026) = la version de Vitis_vision/vitis_ihm, PLUS :
+    • CATÉGORIE DE DIAMÈTRE (classification.py) : caméra 1 = diamètre PRÉDIT là où la lame passe (zone_D_moyen) ;
+    • CAMÉRA 2 (option --cam2), placée EN FACE de la FACE COUPÉE (l'oblong) : segmentation (Otsu classique) →
+      CONTOUR EXTÉRIEUR → surface réelle, grand diamètre, petit diamètre de la face ;
+    • COMPARAISON face PRÉDITE par la caméra 1 / face RÉELLE vue par la caméra 2 (surface, grand D, petit D,
+      catégorie), branche par branche : CSV + carte sur l'IHM ;
+    • touche v : calibration px → mm de la caméra 2 (calibration_cam2.json), avec un DISQUE étalon vu de face ;
+    • caméras ouvertes par n° (0, 1) OU par n° de SÉRIE (sûr : l'ordre des caméras USB peut changer) ;
+    • page OPÉRATEUR : caméra 1 ET caméra 2 EN DIRECT, côte à côte (la caméra 2 est lue à chaque image).
+Tout le reste est IDENTIQUE à la version d'origine.
+
+
 Une branche n'a pas le même diamètre partout. Ce qui compte pour la coupe, c'est le diamètre LÀ OÙ LA LAME PASSE.
-Ce programme mesure donc le diamètre SEULEMENT dans le RECTANGLE DE LA COUPE (cadre cyan) :
+
+
+Ce programme mesure donc le diamètre SEULEMENT dans le RECTANGLE DE LA COUPE (cadre bleu ciel) :
+
     • le rectangle va, le long de la branche, du bout HAUT de la ligne de coupe (T) à son bout BAS (B) ;
+
     • un diamètre TOUS LES PAS_MM = 0,01 mm le long de l'axe de la tige, dans ce rectangle seulement ;
+
     • chaque diamètre est mesuré sur une LIGNE PERPENDICULAIRE à la tige, tracée exactement à cette position
       (l'image est lue entre les pixels par interpolation bicubique, tous les 0,1 px le long de la ligne) ;
+      
       bord = endroit où le gris traverse la moitié entre le FOND et la BRANCHE (sub-pixel) ;
+
     • avec ces diamètres, on calcule la VRAIE FACE COUPÉE (sans supposer une tige cylindrique) :
+
       largeur de la face en chaque point de la ligne de coupe = 2 √(R² − d²)  (R = rayon de la tige à cet endroit,
+
       d = distance du point à l'axe), puis surface = somme des largeurs × 0,01 mm ;
-      elle est comparée à l'ellipse « tige cylindrique » (D_P / cos a, π/4 × D_G × D_P) ;
+
+      elle est comparée à l'ellipse « tige cylindique » (D_P / cos a, π/4 × D_G × D_P) ;
+
     • touche s : profil_coupe_AAAAMMJJ_HHMMSS.csv (tous les points de 0,01 mm), coupe_face_….csv (largeur de la
       face tous les 0,01 mm) + une ligne de résumé dans mesures_profil_coupe.csv.
+
+
+
+
+
+
+
 FENÊTRES : 1 caméra + RECTANGLE DE LA COUPE, 2 masque + face coupée (réelle et ellipse),
            3 GRAPHIQUES : diamètre tous les 0,01 mm dans la zone / largeur de la face, 4 informations.
 IMPORTANT : 0,01 mm est PLUS PETIT qu'un pixel (≈ 0,02 à 0,05 mm). Les points ne sont donc PAS indépendants :
@@ -146,6 +177,33 @@ IHM_ECRAN = None           # None = écran choisi tout seul ; 0, 1… = numéro 
 ANTI_VIBRATION_TOUJOURS = True   # True : anti-vibration TOUJOURS active (la touche f ne l'arrête plus)
 OP_MARGE = 1.2             # page OPÉRATEUR : marge autour de la zone de coupe, en diamètres de tige
 OP_LARGEUR_MAX = 1000      # page OPÉRATEUR : image recadrée réduite à 1000 px de large au plus (envoi rapide)
+
+# CATÉGORIE DE L'OBLONG : selon sa FORME = allongement d1 / d2 (grand diamètre / petit diamètre).
+#   Sans unité → marche avec ou sans calibration. Seuils de départ : À AJUSTER après un lot de test.
+#   (borne haute exclue, nom affiché)
+CATEGORIES = [
+    (1.20, "Rond"),            # 1 : d1/d2 < 1,20         → nœud presque rond
+    (1.45, "Peu allongé"),     # 2 : 1,20 ≤ d1/d2 < 1,45
+    (1.75, "Allongé"),         # 3 : 1,45 ≤ d1/d2 < 1,75
+    (2.10, "Très allongé"),    # 4 : 1,75 ≤ d1/d2 < 2,10
+    (float("inf"), "Hors norme"),  # 5 : d1/d2 ≥ 2,10    → à vérifier à la main
+]
+
+# CAMÉRA 2 (après la coupe) : diamètre RÉEL au bout coupé → catégorie de diamètre, comparée à la caméra 1.
+#   Les tranches de diamètre (catégories) sont dans classification.py (CATEGORIES_DIAMETRE).
+CAM2 = None                # None = pas de caméra 2 par défaut ; option --cam2 1 (n° Basler), --cam2 40123456 (n° de
+                           # série, conseillé) ou --cam2 image.png (essai sur une photo)
+CAM2_RAYONS = 720          # bord sub-pixel de la face : 720 rayons depuis le centre (1 tous les 0,5°)
+CAM2_OBJET = "auto"        # segmentation de la FACE COUPÉE (Otsu classique) sur :
+                           #   "auto"   = écart au FOND (fond lu sur les bords de l'image) : face claire OU sombre ;
+                           #   "sombre" = 255 − gris (comme la caméra 1 : face plus sombre que le fond) ;
+                           #   "clair"  = gris (face plus claire que le fond, ex. fond noir + éclairage de face)
+CALIB_CAM2 = "calibration_cam2.json"   # calibration px → mm de la CAMÉRA 2 (touche v) : pas la même que la caméra 1
+
+# ENREGISTREMENT AUTOMATIQUE : 1 ligne par BRANCHE, 1 fichier CSV par SESSION (= par lancement du programme)
+DOSSIER_CSV = "csv"        # dossier des CSV (à côté de ce script) : csv/session_AAAA-MM-JJ_HH-MM-SS.csv
+DOSSIER_IMAGE = "image"    # dossier des images : image/session_…_branche_001.jpg
+N_VIDE_NOUVELLE = 5        # images SANS branche d'affilée → la branche suivante est une NOUVELLE branche
 DOSSIER_SESSIONS = "sessions"   # sous-dossier (à côté du script) où chaque lancement crée sa session
 VIRGULE_DECIMALE = True    # True : 12,345 (Excel en FRANÇAIS) ; False : 12.345 (Excel en anglais / Python)
 ENREGISTRER_IMAGES = True  # True : photos dans le fichier Excel (miniatures) + PNG pleine résolution (dossier images/)
@@ -241,6 +299,12 @@ class SourceBasler:
         from pypylon import pylon
         self.pylon = pylon
         infos = pylon.TlFactory.GetInstance().EnumerateDevices()
+        if isinstance(index, str):                                    # N° DE SÉRIE → position dans la liste
+            k = [i for i, d in enumerate(infos) if d.GetSerialNumber() == index]
+            if not k:
+                raise SystemExit(f"Caméra S/N {index} absente ({len(infos)} trouvée(s) : "
+                                 f"{', '.join(d.GetSerialNumber() for d in infos) or 'aucune'}).")
+            index = k[0]
         if index >= len(infos):
             raise SystemExit(f"Caméra n° {index} absente ({len(infos)} trouvée(s)). Câble ? pylon Viewer fermé ?")
         self.cam = pylon.InstantCamera(pylon.TlFactory.GetInstance().CreateDevice(infos[index]))
@@ -313,6 +377,14 @@ class Stabilisateur:
             self.petit = (1 - a) * self.petit + a * p
         # sinon : N_STAB images déjà moyennées → l'image est FIGÉE (plus aucune vibration) jusqu'au prochain mouvement
         return cv2.convertScaleAbs(self.acc)                          # arrondi + retour en 8 bits (rapide)
+
+
+def ouvrir_source(arg):
+    """« 0 », « 1 » → caméra n° ; 6 chiffres ou plus → n° de SÉRIE Basler ; sinon → chemin d'une image."""
+    arg = str(arg)
+    if arg.isdigit():
+        return SourceBasler(arg if len(arg) >= 6 else int(arg))
+    return SourceImage(arg)
 
 
 class SourceImage:
@@ -1331,6 +1403,256 @@ def vue_operateur(res):
     return crop
 
 
+def categorie_oblong(res):
+    """
+    CATÉGORIE de l'oblong (1 à 5) selon sa forme : allongement r = d1 / d2 (voir CATEGORIES en haut).
+    Renvoie {"num": 1..5, "nom": "...", "rapport": r}, ou None si pas d'oblong (pas de branche / nœud non trouvé).
+    """
+    O = (res or {}).get("O")
+    if not O or not O.get("d1") or not O.get("d2"):
+        return None
+    d1, d2 = float(O["d1"]["px"]), float(O["d2"]["px"])               # en pixels : le rapport n'a pas d'unité
+    if not (np.isfinite(d1) and np.isfinite(d2)) or d2 <= 0:
+        return None
+    r = max(d1, d2) / min(d1, d2)                                      # ≥ 1 (grand / petit)
+    for num, (borne, nom) in enumerate(CATEGORIES, start=1):
+        if r < borne:
+            return {"num": num, "nom": nom, "rapport": round(r, 3)}
+    return None
+
+
+def segmenter_face(img, P=None):
+    """
+    CAMÉRA 2 : SEGMENTATION de la face coupée = même OTSU CLASSIQUE que la caméra 1 (flou 21×21 → seuil d'Otsu →
+    nettoyage 7×7 → plus grosse forme REMPLIE : la moelle et les cernes ne font pas de trous), mais sur une image
+    choisie par CAM2_OBJET (voir en haut). Renvoie (masque rempli, contour extérieur) ou (None, None).
+    """
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    if CAM2_OBJET == "sombre":
+        e = 255.0 - g                                                 # face plus sombre que le fond
+    elif CAM2_OBJET == "clair":
+        e = g                                                         # face plus claire que le fond
+    else:                                                             # "auto" : écart au fond, dans les 2 sens
+        b = 8                                                         # bande de 8 px sur les 4 bords = le FOND
+        fond = float(np.median(np.concatenate([g[:b].ravel(), g[-b:].ravel(), g[:, :b].ravel(), g[:, -b:].ravel()])))
+        e = np.abs(g - fond)                                          # 0 = fond, grand = face (claire ou sombre)
+    return segmenter(e, 0.0, P)
+
+
+def bord_face_subpixel(img, c, n=CAM2_RAYONS):
+    """
+    BORD SUB-PIXEL de la face (comme la caméra 1 : « bord = moitié entre le FOND et la BRANCHE ») :
+    le contour Otsu (fait sur une image floutée 21×21, donc un peu décalé) sert seulement de GUIDE.
+    Sur n rayons partant du centre de la face, on lit l'image NON floutée (interpolation bilinéaire, tous les
+    0,1 px) de part et d'autre du bord guide :
+        fond  = médiane juste à l'extérieur (de +6 à +20 px) ;
+        objet = ÉCORCE : médiane de 2 à 6 px à l'intérieur du 1er vrai changement (en venant de l'extérieur) —
+                pas le bois clair plus loin, qui fausserait la moitié ;
+        bord  = point, en venant de l'extérieur, où l'écart au fond atteint 50 % de (écorce − fond),
+                position interpolée entre 2 échantillons (sub-pixel).
+    Renvoie les points du bord (n × 2, pixels image, float) ou None.
+    """
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 0.8)   # bruit seulement
+    mo = cv2.moments(c)
+    if mo["m00"] <= 0:
+        return None
+    cx, cy = mo["m10"] / mo["m00"], mo["m01"] / mo["m00"]             # centre de gravité de la face
+    pts = c.reshape(-1, 2).astype(np.float64)
+    ang_c = np.arctan2(pts[:, 1] - cy, pts[:, 0] - cx)                # angle de chaque point du contour guide
+    r_c = np.hypot(pts[:, 0] - cx, pts[:, 1] - cy)
+    o = np.argsort(ang_c)
+    th = np.linspace(-math.pi, math.pi, n, endpoint=False)
+    r_g = np.interp(th, ang_c[o], r_c[o], period=2 * math.pi)        # rayon du bord GUIDE dans chaque direction
+    d = np.arange(-20.0, 20.0001, 0.1)                                # positions autour du bord guide (px)
+    R = r_g[:, None] + d[None, :]
+    X = (cx + R * np.cos(th)[:, None]).astype(np.float32)
+    Y = (cy + R * np.sin(th)[:, None]).astype(np.float32)
+    prof = cv2.remap(g, X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)   # profils (n × len(d))
+    fond = np.median(prof[:, d >= 6], axis=1)                         # niveau du fond, rayon par rayon
+    ecart_f = np.abs(prof - fond[:, None])                            # écart au fond
+    r_b = np.full(n, np.nan)
+    for i in range(n):
+        e = ecart_f[i]
+        M = float(e[d <= 0].max())                                    # plus grand écart à l'intérieur
+        if M < CONTRASTE_MIN:
+            continue                                                  # pas assez de contraste : rayon ignoré
+        j0 = np.nonzero(e[::-1] >= 0.25 * M)[0]                       # 1er vrai changement en venant de l'EXTÉRIEUR
+        if len(j0) == 0:
+            continue
+        j0 = len(e) - 1 - j0[0]
+        objet = float(np.median(prof[i, max(0, j0 - 60):max(1, j0 - 20)]))   # ÉCORCE : 2 à 6 px à l'intérieur du bord
+        h = abs(objet - fond[i])
+        if h < CONTRASTE_MIN:
+            continue
+        en = np.abs(prof[i] - fond[i]) / h                            # 0 = fond, 1 = écorce
+        j = np.nonzero(en[: j0 + 21][::-1] >= 0.5)[0]                 # dernier point ≥ 50 % près du bord (vers l'extérieur)
+        if len(j) == 0:
+            continue
+        j = j0 + 20 - j[0]
+        if j + 1 >= len(en):
+            continue
+        t = (en[j] - 0.5) / max(en[j] - en[j + 1], 1e-9)              # interpolation entre j et j + 1 (sub-pixel)
+        r_b[i] = R[i, j] + t * 0.1
+    ok = np.isfinite(r_b)
+    if ok.sum() < 0.8 * n:
+        return None                                                   # trop de rayons ratés : bord pas fiable
+    r_b = np.where(ok, r_b, np.interp(th, th[ok], r_b[ok], period=2 * math.pi))   # trous bouchés
+    return np.column_stack([cx + r_b * np.cos(th), cy + r_b * np.sin(th)])
+
+
+def mesure_cam2(img, calib2):
+    """
+    CAMÉRA 2, en face de la FACE COUPÉE (l'oblong) : CONTOUR EXTÉRIEUR → mesures de la face RÉELLE.
+      • surface   = aire à l'intérieur du contour extérieur (px² → mm² : × a²) ;
+      • petit D = largeur MINIMALE de la face (pied à coulisse sur 360 directions, tous les 0,5°) ;
+        grand D  = longueur de la face perpendiculairement au petit D (les 2 axes de l'oblong) ;
+      • surface oblong = L × H − (4 − π) × r²  (r = H / 2 : bouts arrondis), même formule que surface_oblong() ;
+      • D équivalent = diamètre du disque de même surface (sert à la calibration avec un disque étalon).
+    Le bord mesuré est SUB-PIXEL (bord_face_subpixel) ; le contour Otsu ne sert que de guide.
+    Renvoie {"ok", "msg", "S", "G", "P", "S_oblong", "D_eq_px", "img", "contour", dessins…} (mm si calibrée, sinon px).
+    """
+    img = calib2.corriger(img)                                        # distorsion (si calibration damier)
+    out = {"ok": False, "msg": "", "img": img, "contour": None}
+    P_ = {}
+    masque, c = segmenter_face(img, P_)
+    out["contour"] = c
+    if masque is None:
+        out["msg"] = "Camera 2 : aucune face coupee"
+        return out
+    bord = bord_face_subpixel(img, c)                                 # BORD SUB-PIXEL (le contour Otsu = guide)
+    if bord is None:
+        out["msg"] = "Camera 2 : bord de la face pas assez net"
+        return out
+    out["bord"] = bord
+    x_, y_ = bord[:, 0], bord[:, 1]
+    S_px = 0.5 * abs(float(np.dot(x_, np.roll(y_, -1)) - np.dot(y_, np.roll(x_, -1))))   # surface (formule du lacet)
+    # PIED À COULISSE sur 360 directions (tous les 0,5°) : largeur de la face entre 2 mâchoires parallèles
+    a_ = np.radians(np.arange(0.0, 180.0, 0.5))
+    proj = bord @ np.vstack([np.cos(a_), np.sin(a_)])                 # position de chaque point du bord, par direction
+    larg = proj.max(axis=0) - proj.min(axis=0)                        # largeur dans chaque direction (px)
+    iP = int(np.argmin(larg))                                         # petit diamètre = largeur MINIMALE
+    P_px = float(larg[iP])
+    v = np.array([math.cos(a_[iP]), math.sin(a_[iP])])                # direction du petit diamètre
+    u = np.array([-v[1], v[0]])                                       # grand axe = perpendiculaire
+    pu = bord @ u
+    G_px = float(pu.max() - pu.min())                                 # grand diamètre = longueur selon cet axe
+    pv = bord @ v
+    ctr = 0.5 * (pu.max() + pu.min()) * u + 0.5 * (pv.max() + pv.min()) * v    # centre de l'oblong
+    if P_px < 5:
+        out["msg"] = "Camera 2 : face trop petite"
+        return out
+    k = calib2.vl(1.0)                                                # mm par pixel (1 si pas calibrée)
+    G, Pm = float(calib2.vd(G_px)), float(calib2.vd(P_px))           # diamètres : a·px + b (comme la caméra 1)
+    r = 0.5 * Pm
+    out.update(ok=True, S=S_px * k * k, G=G, P=Pm, S_oblong=G * Pm - (4 - math.pi) * r * r,
+               D_eq_px=2.0 * math.sqrt(S_px / math.pi), G_px=G_px, P_px=P_px, centre=tuple(ctr),
+               g1=tuple(ctr - 0.5 * G_px * u), g2=tuple(ctr + 0.5 * G_px * u),          # grand diamètre (violet)
+               p1=tuple(ctr - 0.5 * P_px * v), p2=tuple(ctr + 0.5 * P_px * v),          # petit diamètre (bleu)
+               oblong=contour_stade(ctr, u, v, G_px, P_px))
+    return out
+
+
+def contour_stade(ctr, u, v, L, H, n=24):
+    """Contour de l'OBLONG (rectangle L × H aux 2 bouts arrondis de rayon H / 2), en pixels image."""
+    r, a = 0.5 * H, max(0.5 * L - 0.5 * H, 0.0)                       # rayon des bouts, demi-longueur de la partie droite
+    pts = []
+    for sgn in (1, -1):                                               # bout droit puis bout gauche (demi-cercles)
+        for t in np.linspace(-math.pi / 2, math.pi / 2, n):
+            pts.append(ctr + sgn * (a + r * math.cos(t)) * u + sgn * r * math.sin(t) * v)
+    return np.array(pts)
+
+
+def vue_cam2(m):
+    """
+    Image caméra 2 : CONTOUR EXTÉRIEUR de la segmentation (vert), OBLONG (jaune), grand diamètre (violet),
+    petit diamètre (bleu), centre (rouge) — mêmes couleurs que la caméra 1. Sans texte.
+    """
+    out = m["img"].copy()
+    ep = max(2, int(round(out.shape[1] / TUILE_W * 2)))
+    if m.get("bord") is not None:
+        ligne(out, m["bord"], (0, 255, 0), ep, ferme=True)                       # contour extérieur sub-pixel (vert)
+    elif m.get("contour") is not None:
+        cv2.drawContours(out, [m["contour"]], -1, (0, 255, 0), ep, cv2.LINE_AA)   # contour de la segmentation (vert)
+    if m.get("ok"):
+        ligne(out, m["oblong"], (0, 215, 255), max(1, ep // 2), ferme=True)       # oblong (jaune)
+        ligne(out, [m["g1"], m["g2"]], (255, 0, 255), ep)                         # grand diamètre (violet)
+        ligne(out, [m["p1"], m["p2"]], (255, 120, 0), ep)                         # petit diamètre (bleu)
+        cx, cy = (int(round(x)) for x in m["centre"])
+        cv2.circle(out, (cx, cy), ep + 2, (0, 0, 255), -1, cv2.LINE_AA)          # centre (rouge)
+    return out
+
+
+def reduire(img, largeur=OP_LARGEUR_MAX):
+    """Image réduite à « largeur » pixels au plus (moins d'octets à envoyer à l'IHM)."""
+    if img is None or img.shape[1] <= largeur:
+        return img
+    f = largeur / img.shape[1]
+    return cv2.resize(img, (largeur, int(img.shape[0] * f)), interpolation=cv2.INTER_AREA)
+
+
+class Registre:
+    """
+    ENREGISTREMENT AUTOMATIQUE des branches (sans touche) :
+      • 1 fichier CSV par SESSION : csv/session_AAAA-MM-JJ_HH-MM-SS.csv (nouveau fichier à chaque lancement) ;
+      • 1 LIGNE par BRANCHE, écrite dès que la branche est STABLE (anti-vibration terminée = image figée) ;
+      • l'image (dessins de la coupe) va dans image/ ; la colonne « image » du CSV donne son chemin ;
+      • colonnes : date_heure ; mesures ; categorie ; image.
+    Une branche n'est enregistrée qu'UNE fois : il faut qu'elle sorte du champ (N_VIDE_NOUVELLE images sans
+    branche) pour que la suivante soit comptée comme une nouvelle branche.
+    """
+    # (nom de colonne dans le CSV, nom dans donnees_mesure) : les « autres données »
+    COLONNES = [("unite", "unite"), ("diametre_tige", "diametre_tige"), ("renflement_pct", "renflement_pct"),
+                ("d1_grand_diametre", "d1_grand_diametre"), ("d2_petit_diametre", "d2_petit_diametre"),
+                ("oblong_surface", "oblong_surface"), ("face_grand_D", "face_grand_D"),
+                ("face_petit_D", "face_petit_D"), ("face_surface", "face_surface"),
+                ("angle_perigee_deg", "angle_perigee_deg"), ("angle_coupe_deg", "angle_coupe_deg"),
+                ("zone_D_moyen", "zone_D_moyen"), ("bords_valides_pct", "bords_valides_pct")]
+
+    def __init__(self, dossier_script):
+        self.debut = time.strftime("%Y-%m-%d_%H-%M-%S")               # nom de la session = heure de lancement
+        self.d_csv = os.path.join(dossier_script, DOSSIER_CSV)
+        self.d_img = os.path.join(dossier_script, DOSSIER_IMAGE)
+        self.fichier = os.path.join(self.d_csv, f"session_{self.debut}.csv")
+        self.n = 0                                                    # branches enregistrées dans cette session
+        self.arme = True                                              # True = prêt à enregistrer la prochaine branche
+        self.vide = 0                                                 # images sans branche d'affilée
+
+    def voir(self, res, stable, calib, src, stab_txt, dessin):
+        """Appelé à CHAQUE image. Enregistre la branche si elle est nouvelle et stable. Renvoie True si enregistrée."""
+        cat = categorie_oblong(res)
+        if cat is None:                                               # pas de branche (ou nœud non trouvé)
+            self.vide += 1
+            if self.vide >= N_VIDE_NOUVELLE:
+                self.arme = True                                      # la branche est partie → prêt pour la suivante
+            return False
+        self.vide = 0
+        if not (self.arme and stable and res.get("ok")):
+            return False                                              # déjà enregistrée, ou pas encore stable
+        self.ecrire(res, cat, calib, src, stab_txt, dessin)
+        self.arme = False                                             # cette branche est faite
+        return True
+
+    def ecrire(self, res, cat, calib, src, stab_txt, dessin):
+        os.makedirs(self.d_csv, exist_ok=True)
+        os.makedirs(self.d_img, exist_ok=True)
+        self.n += 1
+        nom_img = f"session_{self.debut}_branche_{self.n:03d}.jpg"
+        cv2.imwrite(os.path.join(self.d_img, nom_img), dessin, [cv2.IMWRITE_JPEG_QUALITY, 92])   # image (≈ 300 ko)
+        d = dict(donnees_mesure(res, calib, self.n, src, stab_txt))   # toutes les mesures, par nom
+        ligne_csv = [time.strftime("%Y-%m-%d %H:%M:%S"), str(self.n)]  # date_heure ; branche
+        ligne_csv += [valeur_csv(d.get(cle)) for _, cle in self.COLONNES]
+        ligne_csv += [valeur_csv(cat["rapport"]), f"{cat['num']} - {cat['nom']}",   # rapport d1/d2 ; categorie
+                      f"{DOSSIER_IMAGE}/{nom_img}"]                   # image (chemin relatif au script)
+        nouveau = not os.path.exists(self.fichier)
+        with open(self.fichier, "a", encoding="utf-8-sig" if nouveau else "utf-8", newline="") as f:
+            if nouveau:                                               # 1re branche : on écrit les titres
+                f.write(";".join(["date_heure", "branche"] + [c for c, _ in self.COLONNES]
+                                 + ["rapport_d1_d2", "categorie", "image"]) + "\n")
+            f.write(";".join(ligne_csv) + "\n")                       # écrit tout de suite : rien n'est perdu
+        print(f"Branche {self.n} enregistrée : catégorie {cat['num']} ({cat['nom']}, d1/d2 = {cat['rapport']:.2f})"
+              f" → {self.fichier}")
+
+
 def encart_coupe(res, calib, w=330, h=240):
     """Petit dessin de la face coupée : VRAIE face (beige, à partir des diamètres tous les 0,01 mm) + ellipse (pointillés)."""
     g = np.full((h, w, 3), 255, np.uint8)
@@ -1896,11 +2218,27 @@ class Session:
 # =========================================================================================================
 def main():
     av = sys.argv[1:]                                                 # options ; la valeur après --ecran n'est pas la caméra
-    arg = next((a for i, a in enumerate(av) if not a.startswith("--") and (i == 0 or av[i - 1] != "--ecran")), "0")
+    arg = next((a for i, a in enumerate(av) if not a.startswith("--")
+                and (i == 0 or av[i - 1] not in ("--ecran", "--cam2"))), "0")
     dossier = os.path.dirname(os.path.abspath(__file__))
     calib = Calibration(os.path.join(dossier, "calibration.json"))
     print("Calibration :", f"OK ({calib.a:.5f} mm/px)" if calib.ok else "absente → mesures en pixels")
-    src = SourceBasler(int(arg)) if arg.isdigit() else SourceImage(arg)
+    src = ouvrir_source(arg)                                          # caméra 1 : n°, n° de série ou image
+    from classification import Comparateur, categorie_diametre        # catégories de diamètre + comparaison cam 1 / 2
+    cam2_arg = sys.argv[sys.argv.index("--cam2") + 1] if "--cam2" in sys.argv[:-1] else CAM2
+    src2 = None                                                       # caméra 2 (après la coupe), si elle est là
+    if cam2_arg is not None:
+        try:
+            src2 = ouvrir_source(cam2_arg)
+        except SystemExit as e_:                                      # caméra 2 absente : on continue avec la caméra 1
+            print("!! Caméra 2 non ouverte :", e_)
+    fichier_cal2 = os.path.join(dossier, CALIB_CAM2)
+    calib2 = Calibration(fichier_cal2)                                # calibration PROPRE à la caméra 2
+    stab2, mes2 = Stabilisateur(), None                               # anti-vibration + dernière mesure de la caméra 2
+    etalons2, cal_cible = [], 1                                       # calibration : étalons cam 2 ; caméra calibrée (1 / 2)
+    print("Caméra 2 :", "absente (option --cam2 1 ou --cam2 N°SERIE)" if src2 is None else
+          f"OK, face coupée (segmentation « {CAM2_OBJET} ») ; calibration " + (f"{calib2.a:.5f} mm/px" if calib2.ok else
+                                                                   "ABSENTE (touche v) → pas de catégorie cam 2"))
     fen = "Zone de coupe tous les 0,01 mm  -  q quitter"
     ihm_auto = IHM_CSHARP and IHM_LANCER_AUTO and "--sans-ihm" not in sys.argv   # l'IHM C# démarre avec la caméra
     fenetre = (FENETRE_OPENCV and "--sans-fenetre" not in sys.argv     # fenêtre OpenCV ou seulement l'interface C#
@@ -1917,6 +2255,10 @@ def main():
           "+/- exposition · q quitter")
     session = Session(dossier)                                        # NOUVELLE session à chaque lancement
     print(f"Session : {session.dossier}  (créée au 1er appui sur s)")
+    registre = Registre(dossier)                                      # enregistrement AUTO : 1 ligne par branche
+    print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
+    comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE)   # cam 1 ↔ cam 2
+    print(f"Comparaison cam 1 / cam 2 : {comparateur.fichier}  (créé à la 1re branche)")
     ihm, proc_ihm = None, None                                        # serveur TCP + processus de l'IHM C#
     if IHM_CSHARP:                                                    # PONT vers l'interface C# (serveur_ihm.py)
         try:
@@ -1952,22 +2294,33 @@ def main():
             try:                                                  # une image ratée (branche qui bouge vite, flou…)
                                                                   # ne doit JAMAIS arrêter le programme
                 res = analyser(img, calib)
-                if cal_px is not None and res.get("B") is not None:      # CALIBRATION en cours (touche c)
-                    D = res["B"]["D"]                                     # diamètre brut sub-pixel, en PIXELS
-                    n = len(D); Dc = D[int(0.2 * n):int(0.8 * n)]         # on garde le milieu de l'étalon (pas les bouts)
-                    if np.isfinite(Dc).sum() > 20:
-                        cal_px.append(float(np.nanmedian(Dc)))            # 1 valeur par image
-                    if len(cal_px) >= N_MOYENNE:
-                        px, sd = float(np.mean(cal_px)), float(np.std(cal_px, ddof=1))
-                        etalons.append((px, ref_mm))
-                        a_, b_ = calib.enregistrer(fichier_cal, etalons)
-                        print(f"Étalon Ø {ref_mm:.3f} mm = {px:.3f} px (± {sd:.3f} px sur {len(cal_px)} images)")
-                        print(f"→ calibration.json enregistré : D_mm = {a_:.6f} × D_px + {b_:+.4f}   "
-                              f"({len(etalons)} étalon(s) ; 1 mm = {1 / a_:.2f} px)")
-                        if len(etalons) >= 2:
-                            for p_, m_ in etalons:
-                                print(f"   contrôle : étalon {m_:.3f} mm → mesuré {a_ * p_ + b_:.4f} mm (écart {a_ * p_ + b_ - m_:+.4f})")
-                        cal_px = None
+                mes2 = None                                               # CAMÉRA 2 : lue et mesurée à CHAQUE image
+                if src2 is not None:                                      # (affichée en direct à côté de la caméra 1)
+                    img2 = src2.lire()
+                    if img2 is not None:
+                        img2 = stab2.ajouter(img2)                        # même anti-vibration que la caméra 1
+                        mes2 = mesure_cam2(img2, calib2)
+                if cal_px is not None:                                    # CALIBRATION en cours (touche c ou v)
+                    if cal_cible == 1 and res.get("B") is not None:       # caméra 1 : tige étalon vue de côté
+                        D = res["B"]["D"]                                 # diamètre brut sub-pixel, en PIXELS
+                        n = len(D); Dc = D[int(0.2 * n):int(0.8 * n)]     # on garde le milieu de l'étalon (pas les bouts)
+                        if np.isfinite(Dc).sum() > 20:
+                            cal_px.append(float(np.nanmedian(Dc)))        # 1 valeur par image
+                    elif cal_cible == 2 and mes2 is not None and mes2.get("ok"):   # caméra 2 : DISQUE étalon vu de face
+                        cal_px.append(float(mes2["D_eq_px"]))             # diamètre du disque de même surface (px)
+                if cal_px is not None and len(cal_px) >= N_MOYENNE:
+                    px, sd = float(np.mean(cal_px)), float(np.std(cal_px, ddof=1))
+                    cal_obj, cal_fic, cal_et = ((calib, fichier_cal, etalons) if cal_cible == 1
+                                                else (calib2, fichier_cal2, etalons2))
+                    cal_et.append((px, ref_mm))
+                    a_, b_ = cal_obj.enregistrer(cal_fic, cal_et)
+                    print(f"Étalon Ø {ref_mm:.3f} mm = {px:.3f} px (± {sd:.3f} px sur {len(cal_px)} images)")
+                    print(f"→ {os.path.basename(cal_fic)} enregistré : D_mm = {a_:.6f} × D_px + {b_:+.4f}   "
+                          f"({len(cal_et)} étalon(s) ; 1 mm = {1 / a_:.2f} px)")
+                    if len(cal_et) >= 2:
+                        for p_, m_ in cal_et:
+                            print(f"   contrôle : étalon {m_:.3f} mm → mesuré {a_ * p_ + b_:.4f} mm (écart {a_ * p_ + b_ - m_:+.4f})")
+                    cal_px = None
                 if moy is not None and res["ok"] and res["O"] is not None:   # moyenne en cours (touche a)
                     O = res["O"]
                     nan, Pg = float("nan"), O["perigee"]
@@ -1997,7 +2350,7 @@ def main():
                 if moy is not None:
                     etat = [f"Moyenne en cours : {len(moy)}/{N_MOYENNE} - ne bouge pas la branche"]
                 if cal_px is not None:
-                    etat.append(f"CALIBRATION etalon {ref_mm:.3f} mm : {len(cal_px)}/{N_MOYENNE} - ne bouge pas")
+                    etat.append(f"CALIBRATION camera {cal_cible} etalon {ref_mm:.3f} mm : {len(cal_px)}/{N_MOYENNE} - ne bouge pas")
                 etat.append(f"Session {session.debut} : {session.n} mesure(s) enregistree(s) (s = +1 ligne)")
                 etat.append(f"Anti-vibration : {stab.n}/{N_STAB} images" + (" - STABLE (fige)" if stab.n >= N_STAB else " - en cours...") + ("" if ANTI_VIBRATION_TOUJOURS else "  (f = arreter)") if stab_actif
                             else "Anti-vibration ARRETEE (f = activer)")
@@ -2006,6 +2359,29 @@ def main():
                     etat.append(f"[reglages] flou {2 * FLOU + 1}, morpho {2 * MORPHO + 1}, contraste min {CONTRASTE_MIN}, "
                                 f"bord noeud {BORD_NOEUD_PCT:.0f} %, lissage {P.get('lissage_px', 0):.1f} px")
                 dessin = vue_camera(res)                                  # image pleine résolution (pour s)
+                stable = stab_actif and stab.n >= N_STAB                  # image figée = branche immobile
+                Fr1 = res.get("Fr") or {}                                 # FACE COUPÉE PRÉDITE par la caméra 1
+                face1 = {"S": Fr1.get("S"), "G": Fr1.get("D_G"), "P": Fr1.get("D_P")}   # surface, grand D, petit D
+                cat_d = categorie_diametre(face1["P"]) if calib.ok else None    # catégorie (petit D) en direct
+                if registre.voir(res, stable, calib, src, f"{stab.n}/{N_STAB}", dessin):   # 1 ligne par branche (auto)
+                    comparateur.nouvelle_cam1(registre.n, face1, calib.ok)     # → attend la caméra 2
+                if mes2 is not None and cal_px is None:                   # caméra 2 → fin de la branche ?
+                    comparateur.voir_cam2(mes2, stab2.n >= N_STAB, calib2.ok, lambda: vue_cam2(mes2))
+                cat = categorie_oblong(res)                               # catégorie affichée en direct
+                etat.append(f"Categorie : {cat['num']} - {cat['nom']} (d1/d2 = {cat['rapport']:.2f})" if cat
+                            else "Categorie : -")
+                etat.append(f"Enregistrement auto : {registre.n} branche(s)" + ("" if registre.arme else " - branche deja enregistree"))
+                etat.append(f"Face predite cam 1 : petit D {cat_d['D']:.3f} mm -> categorie {cat_d['code']}" if cat_d
+                            else "Face predite cam 1 : - (calibration ou coupe manquante)")
+                dc = comparateur.dernier
+                if comparateur.attend_cam2:
+                    etat.append(f"Camera 2 : attend la branche {comparateur.attente['n']}"
+                                + ("" if src2 is not None else " (PAS DE CAMERA 2 : option --cam2)"))
+                elif dc:
+                    c1, c2 = (dc["cam1"] or {}).get("cat"), (dc["cam2"] or {}).get("cat")
+                    etat.append(f"Branche {dc['n']} : cam 1 {c1['code'] if c1 else '-'} / cam 2 {c2['code'] if c2 else '-'}"
+                                + ("" if dc["identique"] is None else (" = MEME categorie" if dc["identique"] else " = DIFFERENTE"))
+                                + f"   ({comparateur.n_identiques}/{comparateur.n} identiques)")
                 ecran = mosaique(res, calib, etat)                        # les 4 fenêtres
                 if fenetre:
                     cv2.imshow(fen, ecran)
@@ -2014,8 +2390,36 @@ def main():
                     trame = trame_vision(res, calib, donnees_mesure(res, calib, session.n, src, stab_txt),
                                          etat, session, REGLAGE, time.time())
                     op = vue_operateur(res)                               # page OPÉRATEUR : caméra recadrée sur la coupe
-                    if op is not None:
-                        trame["operateur_jpeg"] = jpeg_base64(op)         # image dans le JSON (texte base64)
+                    if op is None:                                        # pas de coupe trouvée : image caméra 1 entière
+                        op = reduire(res["img"])                          # (on voit toujours ce que voit la caméra 1)
+                    trame["operateur_jpeg"] = jpeg_base64(op)             # image dans le JSON (texte base64)
+                    if mes2 is not None:                                  # CAMÉRA 2 EN DIRECT : image + mesure dessinée
+                        trame["cam2_jpeg"] = jpeg_base64(reduire(vue_cam2(mes2)))
+                    ok2 = bool(mes2 and mes2.get("ok"))
+                    trame["cam2_direct"] = {                              # face RÉELLE vue par la caméra 2, en direct
+                        "presente": src2 is not None, "ok": ok2, "unite": "mm" if calib2.ok else "px",
+                        "S": mes2["S"] if ok2 else None, "G": mes2["G"] if ok2 else None,
+                        "P": mes2["P"] if ok2 else None, "S_oblong": mes2["S_oblong"] if ok2 else None,
+                        "cat": categorie_diametre(mes2["P"]) if (ok2 and calib2.ok) else None,
+                        "msg": (mes2 or {}).get("msg", "")}
+                    me = trame["mesures"]                                 # page RÉSULTATS : carte CAMÉRA 2
+                    cd2 = trame["cam2_direct"]
+                    me.update(cam2_surface=cd2["S"], cam2_grand_D=cd2["G"], cam2_petit_D=cd2["P"],
+                              cam2_surface_oblong=cd2["S_oblong"], cam2_unite=cd2["unite"],
+                              cam2_categorie=(f"{cd2['cat']['code']} ({cd2['cat']['nom']})" if cd2["cat"] else None),
+                              cam1_categorie=(f"{cat_d['code']} ({cat_d['nom']})" if cat_d else None))
+                    dc = comparateur.dernier                              # dernière comparaison (page RÉSULTATS)
+                    if dc:
+                        me.update(cmp_branche=dc["n"], cmp_ecart_surface_pct=dc["ecart_S_pct"],
+                                  cmp_ecart_grand_D=dc["ecart_G"], cmp_ecart_petit_D=dc["ecart_P"],
+                                  cmp_verdict=("-" if dc["identique"] is None else
+                                               ("MEME categorie" if dc["identique"] else
+                                                f"DIFFERENTE ({dc['ecart_classes']:+d} classe)")))
+                    trame["categorie"] = cat                              # {num, nom, rapport} ou None
+                    trame["comparaison"] = comparateur.etat_ihm(            # carte COMPARAISON cam 1 / cam 2
+                        face1, src2 is not None, calib.ok, calib2.ok, (mes2 or {}).get("msg", ""))
+                    trame["registre"] = {"n": registre.n, "deja": not registre.arme,
+                                         "stable": bool(stable), "stab": f"{stab.n}/{N_STAB}"}
                     ihm.publier(trame, dessin)
             except Exception as e:
                 nom = f"{type(e).__name__}: {e}"
@@ -2051,10 +2455,17 @@ def main():
                     print("Anti-vibration :", "activée" if stab_actif else "arrêtée")
             elif k == ord('p'):
                 montrer_P = not montrer_P
-            elif k == ord('c'):                                       # CALIBRATION : étalon de diamètre connu
+            elif k in (ord('c'), ord('v')):                           # CALIBRATION : c = caméra 1, v = caméra 2
+                if k == ord('v') and src2 is None:
+                    print("Pas de caméra 2 (option --cam2) : calibration caméra 2 impossible.")
+                    continue
+                cal_cible = 1 if k == ord('c') else 2
+                print(f"--- CALIBRATION CAMÉRA {cal_cible} ---")
                 try:
-                    ref_mm = float(input("Place l'étalon (tige calibrée) à la place de la branche.\n"
-                                         "Diamètre de l'étalon en mm (ex. 10.00) : ").replace(",", "."))
+                    ref_mm = float(input(("Place l'étalon (tige calibrée) à la place de la branche.\n" if cal_cible == 1 else
+                                          "Place un DISQUE étalon (bout de tige calibrée coupé droit) EN FACE de la "
+                                          "caméra 2, à la place de la face coupée.\n")
+                                         + "Diamètre de l'étalon en mm (ex. 10.00) : ").replace(",", "."))
                     cal_px = []; print(f"Mesure de l'étalon sur {N_MOYENNE} images…")
                 except ValueError:
                     print("Nombre invalide, calibration annulée.")
@@ -2088,6 +2499,8 @@ def main():
             from serveur_ihm import arreter_ihm
             arreter_ihm(proc_ihm)
         src.fermer()
+        if src2 is not None:
+            src2.fermer()
         cv2.destroyAllWindows()
 
 

@@ -1,0 +1,57 @@
+VitisIHM — interface graphique C# (Avalonia + ScottPlot) pour la vision caméra 1
+================================================================================
+
+QUI FAIT QUOI
+  Python  (profil_coupe_0p01mm.py + serveur_ihm.py) : caméra, vision, mesures, Excel. C'est le « cerveau ».
+  C#      (VitisIHM)                                : affichage : image, cartes de mesures, graphiques.
+  Les 2 programmes parlent par TCP local (127.0.0.1, port 5055). Les touches appuyées dans la
+  fenêtre C# sont envoyées à Python (s, u, i, o, j, k, g, f, a, +, -, q).
+
+1) INSTALLER .NET 8 (une seule fois, Ubuntu 22.04 / 24.04)
+      sudo apt update
+      sudo apt install -y dotnet-sdk-8.0
+      dotnet --version                 → doit afficher 8.0.xxx
+
+2) METTRE LES FICHIERS
+      ~/Desktop/vitis/methodes/profil_coupe_0p01mm.py   (nouvelle version)
+      ~/Desktop/vitis/methodes/serveur_ihm.py           (nouveau, À CÔTÉ du programme Python)
+      ~/Desktop/vitis/VitisIHM/                          (tout le dossier C#)
+
+3) LANCER (2 terminaux)
+   Terminal 1 — Python :
+      cd ~/Desktop/vitis/methodes
+      python3 profil_coupe_0p01mm.py                    (caméra 0, fenêtre OpenCV + C#)
+      python3 profil_coupe_0p01mm.py 0 --sans-fenetre   (caméra 0, seulement l'interface C#)
+      python3 profil_coupe_0p01mm.py photo.png --sans-fenetre   (test avec une image)
+   Terminal 2 — C# :
+      cd ~/Desktop/vitis/VitisIHM
+      dotnet run                       (la 1re fois : télécharge Avalonia et ScottPlot, ≈ 1 min)
+   L'ordre n'a pas d'importance : le C# attend Python et se reconnecte tout seul.
+
+4) SI dotnet run AFFICHE DES ERREURS
+   Ce code n'a pas pu être compilé avant l'envoi (téléchargement des paquets bloqué).
+   Copie-colle les lignes « error CS… » ou « error AVLN… » à Claude : il corrigera.
+
+RÉGLAGES
+   Port : IHM_PORT dans le programme Python, et  dotnet run -- --port 5055  côté C#.
+   Couleurs : App.axaml (Fond, Carte, Vigne…).
+   Cartes de droite : MainWindow.axaml.cs → CreerCartes() (une ligne = une mesure, mêmes noms que l'Excel).
+   Pas d'interface C# : IHM_CSHARP = False dans le programme Python.
+
+NOUVEAU (03/12/2026) — L'IHM S'OUVRE TOUTE SEULE SUR L'ÉCRAN TACTILE
+   • Python lance l'IHM C# lui-même (IHM_LANCER_AUTO = True) : UN SEUL programme à démarrer.
+   • L'IHM s'ouvre en PLEIN ÉCRAN sur l'écran tactile ; s'il y a 2 écrans, elle va sur l'écran
+     qui n'est pas le principal. Sinon : option --ecran N (les numéros sont écrits dans le terminal).
+   • Barre du bas = 12 BOUTONS TACTILES (mêmes actions que les touches s u i o j k g f a - + q).
+   • Plus de fenêtre OpenCV quand l'IHM est lancée (option --avec-fenetre pour la garder).
+
+   Une seule fois : compiler l'IHM (démarrage en ≈ 1 s ensuite au lieu de « dotnet run ») :
+      cd ~/Desktop/vitis/vitis_ihm/VitisIHM && dotnet build -c Release
+      (À REFAIRE après chaque modification du code C#.)
+
+   Lancer :
+      ~/Desktop/vitis/vitis_ihm/lancer_vitis.sh                 (caméra 0 + IHM plein écran)
+      ~/Desktop/vitis/vitis_ihm/lancer_vitis.sh --ecran 1       (IHM sur l'écran n° 1)
+      ~/Desktop/vitis/vitis_ihm/lancer_vitis.sh --fenetre       (IHM en fenêtre normale, pour développer)
+      python3 profil_coupe_0p01mm.py 0 --sans-ihm               (ancien fonctionnement : C# lancé à la main)
+   Icône sur le bureau : copier Vitis_Optima.desktop dans ~/.local/share/applications/

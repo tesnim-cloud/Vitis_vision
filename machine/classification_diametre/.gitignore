@@ -1,0 +1,7 @@
+# compilation C#
+VitisIHM/bin/
+VitisIHM/obj/
+# résultats de mesure (générés à chaque session)
+methodes/csv/
+methodes/image/
+methodes/sessions/

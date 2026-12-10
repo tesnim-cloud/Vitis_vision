@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 10/12/2026 : script d'essai 1, fréquence des impulsions PUL (tâche planifiée, Julien absent)
+Écrit `rpi/essais/essai_01_frequence_impulsions.py` et son `README.md` : partie A sans moteur (thread Python comme la V3, attente active, `lgpio.tx_pulse`), partie B sur la rotation M2 seulement. Vérifié en simulation sur le PC ; rien d'essayé sur la RPi. Doc `lgpio` : `tx_*` cadencés par logiciel. Aucune décision nouvelle. Détail et questions : `rpi/memoire/JOURNAL.md`.
+
 ## 10/12/2026 : mise en place de `rpi/memoire/` (tâche planifiée, Julien absent)
 Créé `rpi/memoire/` (README, JOURNAL, EXIGENCES, AVANCEMENT, SUIVI_TESNIM, QUESTIONS), demandé le 09/12 au soir. `rpi/CLAUDE.md` et `rpi/README.md` mis à jour. Dépôt synchronisé (2 commits de Tesnim du 10/12, `vitis_ihm/` seulement) ; `.xrs` local gardé. Constats : protocole des ordres de Tesnim inexistant au 10/12 ; `rpi/essais/` absent à 09:21 (script de 06:30 non trouvé). Aucune décision nouvelle.
 

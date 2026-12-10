@@ -2,6 +2,10 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 10/12/2026 : script d'essai 1, fréquence des impulsions (tâche planifiée, Julien absent)
+Écrit `rpi/essais/essai_01_frequence_impulsions.py` et `rpi/essais/README.md` (procédure, calcul pas/s ↔ mm/s). Partie A sans moteur (ENA = 1) : 3 méthodes comparées (`thread_v3` comme la V3, `boucle_active`, `lgpio.tx_pulse`), fil de bouclage optionnel. Partie B avec moteur, rotation M2 seulement (M1 interdite), paliers choisis par l'opérateur, tours entiers, repère visuel. Arrêt sûr unique (PUL 0, ENA 1, relais 0), Ctrl+C, SIGTERM. Doc `lgpio` lue : `tx_pulse` / `tx_pwm` / `tx_wave` sont cadencés par logiciel (thread C), `tx_pwm` 0,1-10 000 Hz ; rien sur la RPi 5 ; PWM matériel non testé. Vérifié en `--simulation` sur le PC (Python 3.15) : parties A et B, 3 méthodes, Ctrl+C, SIGTERM. Un défaut trouvé et corrigé en simulation : le thread d'impulsions pouvait écrire PUL après la mise en sécurité. Non vérifié : tout sur la RPi réelle. Aucune décision nouvelle.
+Questions : 1. Quel driver du PCB porte M2 (rotation), lequel M1 ? *Défaut : à relever au câblage ; le script exige `--driver`.* 2. GPIO 22 est-il libre sur le PCB pour un fil de bouclage, ou un oscilloscope / analyseur logique est-il disponible ? *Défaut : bouclage sur GPIO 22, à vérifier.* 3. Vitesse de translation visée (mm/s) ? *Défaut : aucune ; l'essai donne le plafond.*
+
 ## 10/12/2026 : mise en place de `rpi/memoire/` (tâche planifiée, Julien absent)
 Création de ce dossier (README, JOURNAL, EXIGENCES, AVANCEMENT, SUIVI_TESNIM, QUESTIONS), demandée par Julien le 09/12 au soir. Dépôt synchronisé : 2 commits de Tesnim du 10/12 (`vitis_ihm/` seulement), aucun conflit ; `.xrs` local gardé, non commité. Constat : `rpi/essais/` absent à 09:21 le 10/12 (script de fréquence des impulsions prévu à 06:30 par une autre tâche). Aucune décision nouvelle.
 

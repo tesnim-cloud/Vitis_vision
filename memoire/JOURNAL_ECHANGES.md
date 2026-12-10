@@ -8,6 +8,9 @@ Un paragraphe par échange, le plus récent en haut.
 ## 10/12/2026 : mise en place de `rpi/memoire/` (tâche planifiée, Julien absent)
 Créé `rpi/memoire/` (README, JOURNAL, EXIGENCES, AVANCEMENT, SUIVI_TESNIM, QUESTIONS), demandé le 09/12 au soir. `rpi/CLAUDE.md` et `rpi/README.md` mis à jour. Dépôt synchronisé (2 commits de Tesnim du 10/12, `vitis_ihm/` seulement) ; `.xrs` local gardé. Constats : protocole des ordres de Tesnim inexistant au 10/12 ; `rpi/essais/` absent à 09:21 (script de 06:30 non trouvé). Aucune décision nouvelle.
 
+## 10/12/2026 (soir) : protocole v1 validé et transmis
+Julien valide le protocole v1 et demande de l'envoyer à Tesnim, de commiter et de mettre le dépôt à jour. `rpi/PROTOCOLE.md` passe en « v1 validée » ; poussé sur GitHub (`rpi/PROTOCOLE.md`). L'assistant n'a pas de canal vers Tesnim : message prêt à envoyer rédigé pour Julien.
+
 ## 10/12/2026 (soir) : intégration côté PC, contact de l'AU, identification des E/S
 Julien : le protocole est bon, mais Tesnim doit prendre en compte l'architecture des deux côtés pour intégrer la communication proprement (un ou plusieurs programmes, processus, fils) : fiable, simple à maintenir, performant. Brochage par défaut validé ; il faut des tests pour vérifier qui est connecté. Contact de l'AU non câblé, prévu sur une ancienne entrée de butée. Identification des capteurs pendant les essais, sans doute lundi. Principe : la RPi donne des outils fiables à Tesnim, qui écrit la logique des ordres. Fait : § 12 du protocole (couches, un processus et des fils côté RPi, module client et fil de lecture côté PC, 3 questions pour Tesnim), plan de nuit ajusté (contact AU optionnel, `essai_02` guidé pour Tesnim, API bloquante du client).
 

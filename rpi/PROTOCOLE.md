@@ -1,7 +1,7 @@
-# Protocole RPi ↔ PC vision : version 1 (brouillon du 10/12/2026)
+# Protocole RPi ↔ PC vision : version 1 (10/12/2026)
 
 Échange des ordres entre le PC vision (programme de Tesnim, **maître**) et la Raspberry Pi 5 (programme de Julien, **esclave**).
-Statut : **brouillon v1**, à valider par Julien, puis envoyé à Tesnim. Toute modification après le 14/12/2026 garde la compatibilité (champs ajoutés, jamais retirés) ou change le numéro de version.
+Statut : **v1 validée par Julien le 10/12/2026**, transmise à Tesnim. Points marqués [H] : choix proposés, ajustables après les essais. Toute modification après le 14/12/2026 garde la compatibilité (champs ajoutés, jamais retirés) ou change le numéro de version.
 Décisions de fond : `memoire/DECISIONS.md` (09-10/12/2026). Logique interne de la RPi : `rpi/LOGIQUE.md` (à écrire).
 
 ## 1. Principes

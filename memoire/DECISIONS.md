@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 10/12/2026 (soir) : protocole v1
+- [D] `rpi/PROTOCOLE.md` v1 validé par Julien, transmis à Tesnim. Les points [H] restent ajustables après les essais ; après le 14/12, compatibilité gardée ou version changée.
+
 ## 10/12/2026 (soir) : principe des outils, contact de l'AU, identification
 - [D] La RPi fournit des outils de pilotage fiables ; la logique des ordres (cycle) est chez Tesnim. Fonctions techniques séparées de la manière de piloter.
 - [D] L'intégration de la communication doit être étudiée des deux côtés (architecture) : fiable, simple à maintenir, performante. [H] Un processus et des fils côté RPi ; un module client unique avec fil de lecture et fonctions bloquantes côté PC (`rpi/PROTOCOLE.md` § 12).

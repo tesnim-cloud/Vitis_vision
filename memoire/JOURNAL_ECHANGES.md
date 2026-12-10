@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 10/12/2026 : mise en place de `rpi/memoire/` (tâche planifiée, Julien absent)
+Créé `rpi/memoire/` (README, JOURNAL, EXIGENCES, AVANCEMENT, SUIVI_TESNIM, QUESTIONS), demandé le 09/12 au soir. `rpi/CLAUDE.md` et `rpi/README.md` mis à jour. Dépôt synchronisé (2 commits de Tesnim du 10/12, `vitis_ihm/` seulement) ; `.xrs` local gardé. Constats : protocole des ordres de Tesnim inexistant au 10/12 ; `rpi/essais/` absent à 09:21 (script de 06:30 non trouvé). Aucune décision nouvelle.
+
 ## 09/12/2026 (soir) : position mémorisée, repères fixes, règle `rpi/`, tâches de nuit (Julien)
 Julien demande : la RPi, bien qu'esclave, garde ses informations et ses journaux ; avant chaque mouvement, elle enregistre la dernière position connue et la destination, pour savoir où elle est au redémarrage (arrêt, bogue, panne). Raison : pas de butée mécanique propre au-delà des fins de course ; le chariot peut aller taper et casser. Repères fixes du bâti : lame, caméra 1, capteurs min / max ; le calcul de report caméra ↔ translation est fait par Tesnim, mais la RPi doit savoir où elle est et comment rejoindre une position de coupe. Règle n° 1 : code et fichiers techniques seulement dans `rpi/` ; `memoire/` permise ; rien dans la vision. Demandes : un dossier `rpi/memoire/` (échanges, fait / pas fait, suivi de l'avancement de Tesnim et de `rpi/`), mis en place par une tâche de nuit ; le script d'essai de fréquence des impulsions préparé par une tâche vers 6 h 30 le 10/12. Détail : `11` § 6.
 

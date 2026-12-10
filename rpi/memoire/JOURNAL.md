@@ -1,0 +1,21 @@
+# Journal des échanges : RPi
+
+Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
+
+## 10/12/2026 : mise en place de `rpi/memoire/` (tâche planifiée, Julien absent)
+Création de ce dossier (README, JOURNAL, EXIGENCES, AVANCEMENT, SUIVI_TESNIM, QUESTIONS), demandée par Julien le 09/12 au soir. Dépôt synchronisé : 2 commits de Tesnim du 10/12 (`vitis_ihm/` seulement), aucun conflit ; `.xrs` local gardé, non commité. Constat : `rpi/essais/` absent à 09:21 le 10/12 (script de fréquence des impulsions prévu à 06:30 par une autre tâche). Aucune décision nouvelle.
+
+## 09/12/2026 (soir) : position mémorisée, repères fixes, règle `rpi/`
+La RPi garde ses informations et ses journaux, bien qu'esclave. Avant chaque mouvement, elle enregistre la dernière position connue et la destination ; au démarrage, elle relit cet état. Raison : pas de butée mécanique après les fins de course (05 C18). Repères fixes : lame, caméra 1, capteurs min / max ; report caméra ↔ translation par Tesnim (05 C19). Règle n° 1 : technique dans `rpi/` seulement. Demandes : ce dossier `rpi/memoire/` ; script d'essai de fréquence des impulsions vers 06:30 le 10/12.
+
+## 09/12/2026 : capteurs, vis, livrables, banc
+EV à 1 bobine confirmées (relais à 0 = mandrin ouvert, lame haute). Capteurs de translation à galet, NO ou NF au choix ; capteur intermédiaire : usage à définir. Vis trapézoïdale ; rotation sans réducteur. Livrables au 10/01/2027 validés. PCB le 10/12 ; drivers et moteurs prêts.
+
+## 09/12/2026 : PCB, EV, translation
+PCB Clean and Protech des prototypes. EV des prototypes en 24 V CC. Pas de relais caméra. Vis de pas 1,5 mm, course à définir, précision visée 0,1 mm. Tesnim écrit le protocole en parallèle. Calcul : 0,31 mm/s seulement à 6400 pas / tr et 1 324 pas/s (plus haute fréquence de la V3) : la vitesse est la limite, pas la résolution.
+
+## 09/12/2026 : réponses de Julien, dossier `rpi/`
+Répartition validée : PC maître de la séquence, RPi exécutant. Protocole des ordres écrit par Tesnim. La RPi remonte défauts et état de chaque capteur. Rotation : analyse sur 260°, angle d'insertion inconnu, raccord tournant. Contact aux. KM1 vers la RPi. Aucun voyant. Jamais rotation et translation en même temps ; précision d'abord. Dossier `rpi/` créé.
+
+## 09/12/2026 : lancement du code de contrôle RPi 5
+Julien lance le code Python de la RPi 5. RPi esclave du PC vision par Ethernet ; 2 DM860H (M1 translation, M2 rotation sur le chariot) ; 3 capteurs de translation ; rotation sans capteur, infinie ; 2 EV (coupe, mandrin) ; l'AU n'agit que sur l'électrique. Lu le code de liaison de Tesnim : `slave.py` exécute tout `.py` reçu (05 C16). Frontière RPi / PC proposée puis validée.

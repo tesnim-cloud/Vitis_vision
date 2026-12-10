@@ -3,6 +3,7 @@
 Code Python de la Raspberry Pi 5 de la machine vision 1 : axes, capteurs, électrovannes, bloc de communication avec le PC vision. Responsable : Julien.
 
 ## À lire d'abord
+- `rpi/memoire/README.md` (mémoire de la RPi : journal, exigences, avancement, suivi de Tesnim, questions).
 - `memoire/11_CONTEXTE_CODE.md` § 6 (répartition RPi / PC, décisions du 09/12/2026).
 - `memoire/10_CODE_RPI_PROTOTYPES.md` (brochage, drivers, timings des prototypes V1-V3).
 - `memoire/QUESTIONS_POUR_JULIEN.md`, thème 7.

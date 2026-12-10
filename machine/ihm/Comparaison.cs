@@ -134,6 +134,7 @@ public partial class MainWindow
             string cal = Texte(d, "calibration") ?? "";
             if (cal != "") texte = cal;                          // calibration caméra 2 en cours (touche v)
             TxtCam2Direct.Text = texte;
+            MajCategorie2(d);                                    // page OPÉRATEUR : grosse carte catégorie caméra 2
             TxtCam2Detail.Text = texte;
             TxtAttenteCam2.Text = attente;
             TxtAttenteCam2Detail.Text = attente;
@@ -181,6 +182,27 @@ public partial class MainWindow
             d.Text = "";
             nom.Text = texteVide;
         }
+    }
+
+    /// <summary>
+    /// Page OPÉRATEUR : catégorie de la CAMÉRA 2 (oblong orange : même table, mêmes couleurs que la caméra 1)
+    /// + surface, grand D, petit D de la face RÉELLE (colonne « RÉELLE (cam 2) »).
+    /// </summary>
+    private void MajCategorie2(JsonElement d)
+    {
+        JsonElement cat = default;
+        bool aCat = Vrai(d, "ok") && Obj(d, "cat", out cat);
+        int num = aCat ? Math.Clamp(Entier(cat, "num"), 0, CouleursCat.Length - 1) : 0;
+        CadreCategorie2.Background = new SolidColorBrush(Color.Parse(CouleursCat[num]));
+        OpCat2Num.Text = num > 0 ? num.ToString() : "—";
+        OpCat2Nom.Text = num > 0 ? (Texte(cat, "nom") ?? "") : (Vrai(d, "presente") ? "pas de face" : "pas de caméra 2");
+        OpCat2Rapport.Text = num > 0 ? $"forme d1/d2 = {Fmt(Nombre(cat, "rapport"), 2)}"
+                                       + (Texte(d, "source") == "jaune" ? "  (bois : écorce non vue)" : "") : "";
+        string u = Texte(d, "unite") ?? "px";
+        int dec = u == "px" ? 1 : 3;
+        OpSurface2.Text = Vrai(d, "ok") ? Fmt(Nombre(d, "S"), u == "px" ? 0 : 2) : "—";
+        OpGrandD2.Text = Vrai(d, "ok") ? AvecU(Nombre(d, "G"), dec, u) : "—";
+        OpPetitD2.Text = Vrai(d, "ok") ? AvecU(Nombre(d, "P"), dec, u) : "—";
     }
 
     /// <summary>Case du milieu : signe (= ≠ … ?), texte et couleur.</summary>

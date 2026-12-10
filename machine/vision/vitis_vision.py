@@ -195,6 +195,7 @@ COMPARER_CAM1 = "oblong"   # catégorie de la caméra 1 comparée à la caméra 
                            #   "oblong" = l'OBLONG de la caméra 1 (d1, d2 : la catégorie affichée par la caméra 1) ;
                            #   "face"   = la FACE COUPÉE PRÉDITE (grand D, petit D de la coupe simulée)
 CAM2_IHM_TAILLE = (900, 840)   # image caméra 2 envoyée à l'IHM (« ce que voit la caméra » + « zoom »), en pixels
+FICHIER_PARAMETRES = "parametres.json"   # réglages faits dans la page MAINTENANCE de l'IHM (relus à chaque lancement)
 
 # ENREGISTREMENT AUTOMATIQUE : 1 ligne par BRANCHE, 1 fichier CSV par SESSION (= par lancement du programme)
 DOSSIER_CSV = "csv"        # dossier des CSV (à côté de ce script) : csv/session_AAAA-MM-JJ_HH-MM-SS.csv
@@ -354,8 +355,9 @@ class Stabilisateur:
     Détection du mouvement : image réduite 8× en gris, corrigée du scintillement global de la lumière, comparée
     à la moyenne ; mouvement si plus de PART_MVT des pixels changent de plus de SEUIL_MVT niveaux.
     """
-    def __init__(self, n_max=N_STAB):
-        self.n_max, self.acc, self.petit, self.n = n_max, None, None, 0
+    def __init__(self, n_max=None):
+        self.n_max = N_STAB if n_max is None else n_max               # lu au moment de la création (réglable)
+        self.acc, self.petit, self.n = None, None, 0
 
     def ajouter(self, img):
         p = cv2.cvtColor(cv2.resize(img, None, fx=0.125, fy=0.125, interpolation=cv2.INTER_AREA),
@@ -918,7 +920,7 @@ def diametres_bouts(B):
     return out["d3"], out["d4"]
 
 
-def perigee(B, O, angle_deg, entree=ENTREE):
+def perigee(B, O, angle_deg, entree=None):
     """
     Ligne rouge partant du SOMMET de l'oblong P0 (haut de l'axe en travers), faisant l'angle « angle_deg » avec
     l'axe EN TRAVERS de l'oblong (repère local du nœud), et descendant vers l'entrée :
@@ -927,6 +929,7 @@ def perigee(B, O, angle_deg, entree=ENTREE):
     Périgée = perpendiculaire à la TIGE en P1 (inclinaison locale de la tige) ; d5 = diamètre de la tige en P1.
     """
     sv, D0 = B["s"], B["D0"]
+    entree = ENTREE if entree is None else entree                    # lu à CHAQUE appel (réglable en MAINTENANCE)
     sens = -1.0 if entree == "gauche" else 1.0
     a = math.radians(angle_deg)
     P0 = np.array(O["sommet"])
@@ -2097,6 +2100,96 @@ def main():
     print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
     comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE, COMPARER_CAM1)   # cam 1 ↔ cam 2
     print(f"Comparaison cam 1 / cam 2 : {comparateur.fichier}  (créé à la 1re branche)")
+
+    # ---------------------------------------------------------------- PARAMÈTRES (page MAINTENANCE de l'IHM)
+    # Chaque ligne = un réglage : (clé, groupe, nom affiché, lire, écrire, unité, mini, maxi, pas / choix, aide).
+    # lire / écrire touchent la VRAIE valeur utilisée par la vision (variable globale, REGLAGE, caméra…).
+    # Les valeurs ENREGISTRÉES (parametres.json) sont relues et appliquées ICI, à chaque lancement.
+    import classification as cls_m                                    # catégories (seuils d1/d2)
+    import cam2_oblong as c2m                                         # réglages de la caméra 2 (variables du module)
+    from parametres import Param, Parametres
+    G = globals()
+
+    def glob(nom):                                                    # lire / écrire une variable de CE programme
+        return (lambda: G[nom]), (lambda v: G.__setitem__(nom, v))
+
+    def mod2(nom):                                                    # lire / écrire une variable de cam2_oblong
+        return (lambda: getattr(c2m, nom)), (lambda v: setattr(c2m, nom, v))
+
+    def seuil(i):                                                     # borne haute de la catégorie i+1 (d1/d2)
+        def ecr(v):
+            bas = cls_m.CATEGORIES[i - 1][0] + 0.01 if i > 0 else 1.0
+            haut = cls_m.CATEGORIES[i + 1][0] - 0.01 if math.isfinite(cls_m.CATEGORIES[i + 1][0]) else 9.99
+            cls_m.CATEGORIES[i] = (round(min(max(v, bas), haut), 2), cls_m.CATEGORIES[i][1])   # même liste partout
+        return (lambda: cls_m.CATEGORIES[i][0]), ecr
+
+    def ecr_nstab(v):                                                 # anti-vibration caméra 1 : nombre d'images
+        G["N_STAB"] = int(v); stab.n_max = int(v)
+
+    def ecr_cmp(v):                                                   # catégorie de la caméra 1 comparée
+        G["COMPARER_CAM1"] = v; comparateur.source_cam1 = v
+
+    def ecr_expo1(v):                                                 # exposition caméra 1 (µs)
+        src.expo = float(v); src.exposition(1.0)
+
+    def ecr_place(i):                                                 # taille idéale de la face (caméra 2), en %
+        def ecr(v):
+            a, b = c2m.PLACE_IDEAL
+            c2m.PLACE_IDEAL = (v / 100, b) if i == 0 else (a, v / 100)
+        return (lambda: round(100 * c2m.PLACE_IDEAL[i])), ecr
+
+    def ecr_ecorce2(v):                                               # 0 = écorce MESURÉE, sinon valeur fixe (mm)
+        c2m.ECORCE_MM = None if v == 0 else float(v)
+
+    liste_p = [
+        # ---- CAMÉRA 1 (coupe, vue de côté)
+        Param("cam1_coupe", "cam1", "Angle de la coupe", lambda: REGLAGE["coupe"],
+              lambda v: REGLAGE.__setitem__("coupe", float(v)), "°", 0, 75, 1,
+              aide="inclinaison de la lame par rapport à une coupe droite (touches u / i)"),
+        Param("cam1_sens", "cam1", "Sens de la coupe", lambda: REGLAGE["sens"],
+              lambda v: REGLAGE.__setitem__("sens", int(v)), choix=[1, -1], aide="côté vers lequel la coupe penche (o)"),
+        Param("cam1_perigee", "cam1", "Angle de la périgée", lambda: REGLAGE["angle"],
+              lambda v: REGLAGE.__setitem__("angle", float(v)), "°", 1, 89, 1, aide="ligne rouge depuis le sommet de l'oblong (j / k)"),
+        Param("cam1_entree", "cam1", "Entrée de la branche", *glob("ENTREE"), choix=["gauche", "droite"],
+              aide="côté par où la branche entre dans l'image"),
+        Param("cam1_expo", "cam1", "Exposition", lambda: float(src.expo or EXPO_US), ecr_expo1, "µs", 100, 100000, 100,
+              aide="temps de pose de la caméra 1 (+ / -)"),
+        Param("cam1_contraste", "cam1", "Contraste minimum du bord", *glob("CONTRASTE_MIN"), "gris", 1, 80, 1,
+              aide="bord accepté si fond et branche diffèrent d'au moins ça"),
+        Param("cam1_bord_noeud", "cam1", "Bord du nœud", *glob("BORD_NOEUD_PCT"), "%", 5, 80, 1,
+              aide="limites du nœud : base + ce % de la hauteur du renflement"),
+        Param("cam1_ecorce", "cam1", "Épaisseur d'écorce (cambium)", *glob("ECORCE_MM"), "mm", 0, 2, 0.05,
+              aide="0 = pas d'ellipse du cambium"),
+        Param("cam1_stab", "cam1", "Anti-vibration", lambda: G["N_STAB"], ecr_nstab, "images", 1, 100, 1,
+              aide="images moyennées quand la branche est immobile"),
+        Param("cam1_marge", "cam1", "Marge de la vue opérateur", *glob("OP_MARGE"), "× D", 0.3, 3, 0.1,
+              aide="autour de la zone de coupe, en diamètres de tige"),
+        Param("cmp_source", "cam1", "Catégorie comparée (caméra 1)", lambda: G["COMPARER_CAM1"], ecr_cmp,
+              choix=["oblong", "face"], aide="oblong de la caméra 1 ou face coupée prédite"),
+        # ---- CAMÉRA 2 (face coupée, de face)
+        Param("cam2_expo", "cam2", "Exposition", (lambda: float(cam2.expo)) if cam2 else (lambda: float(c2m.EXPO_US)),
+              (lambda v: cam2.regler_expo(v)) if cam2 else (lambda v: None), "µs", 100, 100000, 100,
+              aide="temps de pose de la caméra 2"),
+        Param("cam2_stab", "cam2", "Anti-vibration", *mod2("N_STAB"), "images", 1, 100, 1,
+              aide="images moyennées quand la face est immobile"),
+        Param("cam2_vu_min", "cam2", "Bord d'écorce vu au minimum", *mod2("VU_POURCENT_MIN"), "%", 0, 100, 1,
+              aide="sinon : écorce non mesurée, catégorie sur le bois (jaune)"),
+        Param("cam2_bande", "cam2", "Recherche de l'écorce", *mod2("BANDE_ECORCE"), "× rayon", 0.05, 0.8, 0.05,
+              aide="jusqu'où chercher le bord de l'écorce au-delà du bois"),
+        Param("cam2_angle_ec", "cam2", "Mesure de l'écorce", *mod2("ANGLE_ECORCE"), "° autour du petit axe", 5, 45, 1,
+              aide="rayons utilisés pour l'épaisseur d'écorce"),
+        Param("cam2_ecorce", "cam2", "Épaisseur d'écorce fixe", lambda: c2m.ECORCE_MM or 0.0, ecr_ecorce2, "mm", 0, 2, 0.05,
+              aide="0 = MESURÉE sur l'image (conseillé)"),
+        Param("cam2_place_min", "cam2", "Taille idéale de la face : min", *ecr_place(0), "% de l'image", 5, 90, 5,
+              aide="jauge de placement (zone verte)"),
+        Param("cam2_place_max", "cam2", "Taille idéale de la face : max", *ecr_place(1), "% de l'image", 10, 95, 5,
+              aide="jauge de placement (zone verte)"),
+        # ---- CATÉGORIES (les mêmes pour les 2 caméras)
+        *[Param(f"cat_seuil_{i + 1}", "cat", f"Limite {i + 1} → {i + 2}  ({cls_m.CATEGORIES[i][1]} → "
+                f"{cls_m.CATEGORIES[i + 1][1]})", *seuil(i), "d1/d2", 1.0, 9.99, 0.01,
+                aide=f"d1/d2 sous cette valeur = catégorie {i + 1}") for i in range(len(cls_m.CATEGORIES) - 1)],
+    ]
+    params = Parametres(os.path.join(dossier, FICHIER_PARAMETRES), liste_p)
     ihm, proc_ihm = None, None                                        # serveur TCP + processus de l'IHM C#
     if IHM_CSHARP:                                                    # PONT vers l'interface C# (serveur_ihm.py)
         try:
@@ -2122,6 +2215,11 @@ def main():
         return k_
     try:
         while True:
+            while ihm is not None:                                    # réglages reçus de la page MAINTENANCE
+                cmd_p = ihm.commande()
+                if cmd_p is None:
+                    break
+                params.traiter(cmd_p)                                 # appliqué TOUT DE SUITE (enregistré sur S)
             img = src.lire()
             if img is None:
                 if lire_touche() == ord('q'):
@@ -2271,6 +2369,7 @@ def main():
                                                ("MEME categorie" if dc["identique"] else
                                                 f"DIFFERENTE ({dc['ecart_classes']:+d} classe)")))
                     trame["categorie"] = cat                              # {num, nom, rapport} ou None
+                    trame["parametres"] = params.etat_ihm()               # page MAINTENANCE : réglages + état
                     trame["comparaison"] = comparateur.etat_ihm(            # carte COMPARAISON cam 1 / cam 2
                         face1, cam2 is not None, calib.ok, bool(cam2 is not None and cam2.cal.ok), cd2["msg"])
                     trame["registre"] = {"n": registre.n, "deja": not registre.arme,

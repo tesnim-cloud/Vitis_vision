@@ -63,8 +63,8 @@ public partial class MainWindow : Window
         KeyDown += ToucheAppuyee;
 
         // boutons tactiles : chaque bouton envoie sa touche (Tag) à Python, comme le clavier
-        foreach (var b in Boutons.Children.OfType<Button>())
-            b.Click += (_, _) => EnvoyerCode(((string?)b.Tag ?? " ")[0]);
+        foreach (var b in Boutons.Children.OfType<Button>().Where(b => b.Tag is string))   // (PARAMÈTRES : pas de Tag)
+            b.Click += (_, _) => EnvoyerCode(((string)b.Tag!)[0]);
 
         // plein écran sur l'écran tactile (option --plein-ecran, lancée par Python)
         if (Program.PleinEcran) Opened += (_, _) => PleinEcranTactile();
@@ -134,6 +134,7 @@ public partial class MainWindow : Window
             bool ok = r.TryGetProperty("ok", out var okv) && okv.ValueKind == JsonValueKind.True;
             TxtMessage.Text = ok ? "" : (Texte(r, "message") ?? "");
             MajOperateur(r, m, ok);                                   // page OPÉRATEUR (Pages.cs)
+            MajParametres(r);                                         // panneau PARAMÈTRES (Parametres.cs)
 
             // --- barre du haut
             TxtUnite.Text = m.Bool("calibre") == true ? $"mm · {m.Nombre("mm_par_px")?.ToString("0.00000", FR)} mm/px"

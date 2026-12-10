@@ -1530,6 +1530,7 @@ class Camera2:
         self._dernier, self._id = None, 0
         self._cal_px, self._cal_mm, self.cal_msg = None, None, ""
         self._expo = None                                             # facteur d'exposition demandé (appliqué dans le fil)
+        self._expo_us = None                                          # exposition demandée en µs (page MAINTENANCE)
         self.actif = True
         self.fil = threading.Thread(target=self._boucle, name="camera2", daemon=True)
         self.fil.start()
@@ -1540,6 +1541,8 @@ class Camera2:
             try:
                 if self._expo is not None and hasattr(self.src, "exposition"):
                     self.src.exposition(self._expo); self._expo = None
+                if self._expo_us is not None and hasattr(self.src, "exposition"):
+                    self.src.expo = float(self._expo_us); self.src.exposition(1.0); self._expo_us = None
                 brut = self.src.lire()
                 if brut is None:
                     time.sleep(0.01)
@@ -1588,6 +1591,16 @@ class Camera2:
 
     def exposition(self, f):
         self._expo = f
+
+    def regler_expo(self, us):
+        """Exposition de la caméra 2 en µs (appliquée dans le fil, à l'image suivante)."""
+        self._expo_us = float(us)
+        if getattr(self.src, "expo", None) is not None or not hasattr(self.src, "cam"):
+            self.src.expo = float(us)                                 # (photo : retenue pour l'affichage)
+
+    @property
+    def expo(self):
+        return self._expo_us if self._expo_us is not None else (getattr(self.src, "expo", None) or EXPO_US)
 
     def dernier(self):
         with self.verrou:

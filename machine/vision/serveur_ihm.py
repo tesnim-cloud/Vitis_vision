@@ -82,6 +82,7 @@ class ServeurIHM:
         self.derniere = None                                          # dernière trame prête à partir
         self.nouvelle = threading.Event()                             # « une nouvelle trame attend »
         self.touches = queue.Queue()                                  # touches reçues du C#
+        self.commandes = queue.Queue()                                # paramètres reçus du C# (page MAINTENANCE)
         self.actif = True
         self.n_envoyees = 0
         self.ecoute = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -129,9 +130,13 @@ class ServeurIHM:
                 tampon += bloc
                 while b"\n" in tampon:
                     ligne, tampon = tampon.split(b"\n", 1)
-                    morceaux = ligne.decode("utf-8", "ignore").split()
+                    morceaux = ligne.decode("utf-8", "ignore").split(maxsplit=2)
                     if len(morceaux) == 2 and morceaux[0] == "K" and morceaux[1].isdigit():
                         self.touches.put(int(morceaux[1]))
+                    elif len(morceaux) == 3 and morceaux[0] == "P":            # « P cle valeur » : régler un paramètre
+                        self.commandes.put(("P", morceaux[1], morceaux[2].strip()))
+                    elif len(morceaux) == 1 and morceaux[0] in ("S", "D"):     # « S » enregistrer, « D » valeurs d'origine
+                        self.commandes.put((morceaux[0],))
         except OSError:
             pass
         self._perdu(c)
@@ -163,6 +168,13 @@ class ServeurIHM:
                 self._perdu(c)
 
     # ------------------------------------------------------------------ appelé par la boucle principale
+    def commande(self):
+        """Prochaine commande de paramètre reçue du C# (("P", cle, valeur), ("S",), ("D",)), ou None."""
+        try:
+            return self.commandes.get_nowait()
+        except queue.Empty:
+            return None
+
     def touche(self):
         """Prochaine touche reçue du C#, ou 255 s'il n'y en a pas (comme cv2.waitKey)."""
         try:

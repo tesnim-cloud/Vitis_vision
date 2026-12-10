@@ -21,6 +21,7 @@ Tout ce qu'il faut pour faire tourner la vision de la machine, **sur un seul éc
 | `Vitis_Machine.desktop` | icône du bureau (lance `lancer_vitis.sh`) |
 | `vision/vitis_vision.py` | programme principal : caméra 1 (identique à `profil_coupe_0p01mm.py`), caméra 2, comparaison, IHM |
 | `vision/cam2_oblong.py` | caméra 2 : méthode « contours dépliés » (= `camera/7test_oblong_cam2/oblong_cam2_contours.py`) + fil à part + image pour l'IHM. Marche aussi **tout seul** pour tester la caméra 2 |
+| `vision/parametres.py` | réglages de la page MAINTENANCE, enregistrés dans `vision/parametres.json` (relu à chaque lancement) |
 | `vision/classification.py` | **LA** table des catégories (forme d1/d2) + comparaison cam 1 / cam 2 + CSV |
 | `vision/serveur_ihm.py` | pont Python ↔ IHM (TCP local), lance l'IHM |
 | `vision/calibration.json` | calibration caméra 1 (copie de `classification_diametre`) |
@@ -87,7 +88,12 @@ diamètre tous les 0,01 mm, face coupée prédite. **Catégorie** = forme de son
 - Sorties (dans `vision/`) : `csv/comparaison_<session>.csv` (1 ligne par branche),
   `image/comparaison_<session>_branche_NNN_cam2.jpg`, + l'enregistrement auto de la caméra 1 (`csv/session_….csv`).
 
-## 5. Touches / boutons (clavier ou barre ADMIN de l'IHM)
+## 5. Réglages : page MAINTENANCE → PARAMÈTRES
+
+Tous les réglages des 2 caméras et les seuils des catégories se changent dans l'IHM (MAINTENANCE → PARAMÈTRES) :
+appliqués tout de suite, **ENREGISTRER** les garde dans `vision/parametres.json`, relu à chaque lancement.
+
+## 6. Touches / boutons (clavier ou barre MAINTENANCE de l'IHM)
 
 | | |
 |---|---|
@@ -98,7 +104,7 @@ diamètre tous les 0,01 mm, face coupée prédite. **Catégorie** = forme de son
 | `j / k` | angle de la périgée −/+ 1° |
 | `a` | moyenne sur 15 images · `g` profil brut/lissé · `+ / -` exposition caméra 1 · `q` quitter |
 
-## 6. Avant d'y croire
+## 7. Avant d'y croire
 
 - **Calibrer les 2 caméras** (`c` puis `v`) pour avoir des mm ; la catégorie de forme marche déjà en pixels.
 - **Caméra 2 bien EN FACE de la coupe** : vue de biais, la face paraît plus allongée → catégorie trop haute.

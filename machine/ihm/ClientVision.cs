@@ -93,14 +93,23 @@ public sealed class ClientVision : IDisposable
     }
 
     /// <summary>Envoie une touche à Python (code ASCII, ex. 's' = 115). Sans effet si pas connecté.</summary>
-    public void EnvoyerTouche(int code)
+    public void EnvoyerTouche(int code) => EnvoyerLigne($"K {code}");
+
+    /// <summary>Est-on connecté à Python ?</summary>
+    public bool Connecte { get { lock (_verrou) return _flux != null; } }
+
+    /// <summary>
+    /// Envoie une ligne de commande à Python : « K code » (touche), « P cle valeur » (régler un paramètre),
+    /// « S » (enregistrer les paramètres), « D » (valeurs d'origine). Sans effet si pas connecté.
+    /// </summary>
+    public void EnvoyerLigne(string ligne)
     {
         lock (_verrou)
         {
             if (_flux == null) return;
             try
             {
-                var b = Encoding.ASCII.GetBytes($"K {code}\n");
+                var b = Encoding.UTF8.GetBytes(ligne + "\n");
                 _flux.Write(b, 0, b.Length);
             }
             catch (Exception) { /* la boucle réseau se rendra compte de la coupure */ }

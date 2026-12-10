@@ -1,9 +1,9 @@
-// Pages.cs — les 3 MODES de l'IHM (suite de MainWindow, même classe « partial ») :
-//   • ACCUEIL    : 3 gros boutons ;
-//   • OPÉRATEUR  : face coupée prédite (surface, grand D, petit D) + caméra recadrée sur la coupe ;
-//   • RÉSULTATS  : tout l'affichage (cartes + graphiques), LECTURE SEULE (aucune touche envoyée à Python) ;
-//   • ADMIN      : tout l'affichage + barre de boutons (toutes les modifications), après identifiant + mot de passe.
-// Le retour à l'accueil DÉCONNECTE l'admin.
+// Pages.cs — les PAGES de l'IHM (suite de MainWindow, même classe « partial ») :
+//   • ACCUEIL      : 2 gros boutons (OPÉRATEUR / MAINTENANCE) ;
+//   • OPÉRATEUR    : les 2 caméras + catégorie caméra 1 ET caméra 2 + comparaison (lecture seule) ;
+//   • MAINTENANCE  : tout l'affichage + barre de boutons + PARAMÈTRES (Parametres.cs), après identifiant + mot de passe ;
+//   • QUITTER      : en haut à droite, sur TOUTES les pages (2 appuis : le 1er demande de confirmer).
+// Le retour à l'accueil DÉCONNECTE la maintenance.
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,11 +15,11 @@ using Avalonia.Media.Imaging;
 
 namespace VitisIHM;
 
-public enum ModeIhm { Accueil, Operateur, Resultats, Admin }
+public enum ModeIhm { Accueil, Operateur, Maintenance }
 
 public partial class MainWindow
 {
-    // ------------------------------------------------------------------ identifiants ADMIN
+    // ------------------------------------------------------------------ identifiants MAINTENANCE (les mêmes qu'avant)
     // Le mot de passe n'est PAS écrit en clair : on garde seulement son empreinte SHA-256.
     // Pour le changer : python3 -c "import hashlib;print(hashlib.sha256(b'NOUVEAU').hexdigest())"
     // puis remplacer la valeur ci-dessous et recompiler (dotnet build -c Release).
@@ -27,7 +27,8 @@ public partial class MainWindow
     private const string AdminEmpreinte = "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f";   // = 12345678
 
     private ModeIhm _mode = ModeIhm.Accueil;               // page affichée
-    private bool Admin => _mode == ModeIhm.Admin;       // true = modifications autorisées
+    private bool Admin => _mode == ModeIhm.Maintenance; // true = modifications autorisées (page MAINTENANCE)
+    private DateTime _quitterDemande = DateTime.MinValue;  // 1er appui sur QUITTER (le 2e, dans les 4 s, quitte)
     private Bitmap? _imageOp;                        // image recadrée de la page opérateur
     private string _saisieUtil = "", _saisieMdp = ""; // texte tapé dans la connexion
     private bool _champMdp;                          // false = on tape l'identifiant, true = le mot de passe
@@ -36,9 +37,10 @@ public partial class MainWindow
     private void InitPages()
     {
         BtnOperateur.Click += (_, _) => Aller(ModeIhm.Operateur);
-        BtnResultats.Click += (_, _) => Aller(ModeIhm.Resultats);
-        BtnAdmin.Click += (_, _) => OuvrirConnexion();
-        BtnAccueil.Click += (_, _) => Aller(ModeIhm.Accueil);         // retour = déconnexion admin
+        BtnMaintenance.Click += (_, _) => OuvrirConnexion();
+        BtnAccueil.Click += (_, _) => Aller(ModeIhm.Accueil);         // retour = déconnexion de la maintenance
+        BtnQuitter.Click += (_, _) => Quitter();
+        InitParametres();                                              // panneau PARAMÈTRES (Parametres.cs)
         BtnAnnuler.Click += (_, _) => Connexion.IsVisible = false;
         BtnValider.Click += (_, _) => Valider();
         ChampUtilisateur.Click += (_, _) => { _champMdp = false; MajChamps(); };
@@ -54,8 +56,9 @@ public partial class MainWindow
         _mode = m;
         PageAccueil.IsVisible = m == ModeIhm.Accueil;
         PageOperateur.IsVisible = m == ModeIhm.Operateur;
-        PageDetail.IsVisible = m is ModeIhm.Resultats or ModeIhm.Admin;    // même page pour Résultats et Admin…
-        BarreAdmin.IsVisible = m == ModeIhm.Admin;                       // …mais les boutons seulement en Admin
+        PageDetail.IsVisible = m == ModeIhm.Maintenance;                 // tout l'affichage + boutons + paramètres
+        BarreAdmin.IsVisible = m == ModeIhm.Maintenance;
+        PanneauParametres.IsVisible = false;                             // les paramètres s'ouvrent avec leur bouton
         Connexion.IsVisible = false;
         BtnAccueil.IsVisible = m != ModeIhm.Accueil;
         PastilleCategorie.IsVisible = m != ModeIhm.Accueil;            // catégorie en haut, sauf sur l'accueil
@@ -63,13 +66,35 @@ public partial class MainWindow
         (TxtMode.Text, PastilleMode.Background) = m switch
         {
             ModeIhm.Operateur => ("OPÉRATEUR", new SolidColorBrush(Color.Parse("#1F3A24"))),
-            ModeIhm.Resultats => ("RÉSULTATS · LECTURE SEULE", new SolidColorBrush(Color.Parse("#26313C"))),
-            ModeIhm.Admin => ("ADMIN · MODIFICATIONS", new SolidColorBrush(Color.Parse("#5A2A2A"))),
+            ModeIhm.Maintenance => ("MAINTENANCE · RÉGLAGES", new SolidColorBrush(Color.Parse("#5A2A2A"))),
             _ => ("", new SolidColorBrush(Color.Parse("#26313C"))),
         };
     }
 
-    // =========================================================================================== CONNEXION ADMIN
+    // =========================================================================================== QUITTER
+    /// <summary>
+    /// QUITTER (toutes les pages) : 1er appui → « CONFIRMER ? » pendant 4 s ; 2e appui → Python s'arrête (session
+    /// fermée proprement, il ferme aussi l'IHM). Sans Python : l'IHM se ferme toute seule.
+    /// </summary>
+    private void Quitter()
+    {
+        if ((DateTime.Now - _quitterDemande).TotalSeconds > 4)
+        {
+            _quitterDemande = DateTime.Now;
+            BtnQuitter.Content = "CONFIRMER ?";
+            Avalonia.Threading.DispatcherTimer.RunOnce(() => BtnQuitter.Content = "QUITTER", TimeSpan.FromSeconds(4));
+            return;
+        }
+        BtnQuitter.Content = "ARRÊT…";
+        if (_client.Connecte)
+        {
+            _client.EnvoyerTouche('q');                                   // Python ferme la session puis l'IHM
+            Avalonia.Threading.DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(5));   // au cas où
+        }
+        else Close();
+    }
+
+    // =========================================================================================== CONNEXION MAINTENANCE
     private void OuvrirConnexion()
     {
         _saisieUtil = ""; _saisieMdp = ""; _champMdp = false;       // champs vides à chaque ouverture
@@ -83,7 +108,7 @@ public partial class MainWindow
     {
         string empreinte = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_saisieMdp))).ToLowerInvariant();
         if (_saisieUtil == AdminUtilisateur && empreinte == AdminEmpreinte)
-            Aller(ModeIhm.Admin);                                        // bon : page complète + boutons
+            Aller(ModeIhm.Maintenance);                                  // bon : page complète + boutons + paramètres
         else
         {
             TxtErreurConnexion.Text = "Identifiant ou mot de passe incorrect";
@@ -157,7 +182,7 @@ public partial class MainWindow
         OpGrandD.Text = AvecUnite(m.Nombre("face_grand_D"), 3);
         OpPetitD.Text = AvecUnite(m.Nombre("face_petit_D"), 3);
         OpMessage.Text = !ok ? (Texte(r, "message") ?? "")
-                       : !mm ? "Caméra pas calibrée : valeurs en PIXELS (calibrer en mode ADMIN)" : "";
+                       : !mm ? "Caméra 1 pas calibrée : valeurs en PIXELS (calibrer en MAINTENANCE)" : "";
 
         MajCategorie(r);                                             // catégorie de l'oblong (page + en-tête)
         MajComparaison(r);                                           // catégorie de DIAMÈTRE cam 1 / cam 2 (Comparaison.cs)

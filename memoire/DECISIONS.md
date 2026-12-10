@@ -2,6 +2,12 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 10/12/2026 : lancement du code RPi (Julien)
+- [D] Échéance : machine qui tourne le lundi 14 ou le mardi 15/12/2026 (avant le 10/01/2027).
+- [D] Le PC vision envoie un ordre numéroté avec ses paramètres ; la RPi l'exécute et renvoie le résultat.
+- [D] Livrables du code : `main` principal, tests unitaires, journaux, informations annexes (capteurs, position, angle, horodatage début / fin) consignées dans un dossier ou une base simple.
+- [D] `indus_V3` sert d'inspiration, pas de copier-coller.
+
 ## 09/12/2026 (soir) : position mémorisée, repères fixes, règle `rpi/` (Julien)
 - [D] **Règle n° 1** : tout fichier technique (code, scripts, essais) va dans `rpi/` seulement. `memoire/` reste modifiable. Jamais rien dans la vision (`camera/`, `machine/`, `connection/`, `vitis_ihm/`).
 - [D] La RPi garde ses informations et ses journaux, bien qu'esclave du PC.

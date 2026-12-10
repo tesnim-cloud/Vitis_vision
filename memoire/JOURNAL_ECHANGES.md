@@ -8,6 +8,9 @@ Un paragraphe par échange, le plus récent en haut.
 ## 10/12/2026 : mise en place de `rpi/memoire/` (tâche planifiée, Julien absent)
 Créé `rpi/memoire/` (README, JOURNAL, EXIGENCES, AVANCEMENT, SUIVI_TESNIM, QUESTIONS), demandé le 09/12 au soir. `rpi/CLAUDE.md` et `rpi/README.md` mis à jour. Dépôt synchronisé (2 commits de Tesnim du 10/12, `vitis_ihm/` seulement) ; `.xrs` local gardé. Constats : protocole des ordres de Tesnim inexistant au 10/12 ; `rpi/essais/` absent à 09:21 (script de 06:30 non trouvé). Aucune décision nouvelle.
 
+## 10/12/2026 (soir) : Raspberry Pi Connect en mode bureau
+Précision de Julien : Raspberry Pi Connect s'utilise en mode bureau (souris, explorateur, Geany sur un bureau graphique à distance). Les tests et essais restent en ligne de commande. Plan de nuit corrigé. Julien valide l'ordre du plan d'action (banc du 11/12, puis week-end, puis 14/12).
+
 ## 10/12/2026 (soir) : installation de la RPi, moteurs, affichage des essais
 Julien : RPi installée par Tesnim, normalement comme la V3 ; adresse Ethernet à régler (192.168.10.2, d'après le code de Tesnim) ; Internet par Wi-Fi ; code édité sur la RPi avec VS Code ; accès par Raspberry Pi Connect, jamais d'écran ni de clavier. Service de la V3 normalement absent, à vérifier. 2 moteurs identiques NEMA 24 (pas 34), courant à vérifier ; réglage de base des DM860H à proposer, puis affiner ; essai 1 à préparer proprement. Essais lancés depuis Geany : Ctrl+C ferme la fenêtre, donc affichage CLI propre. Temporisations des EV de la V3 comme base. Plan de nuit mis à jour (N9 : essai 0 de vérification du système, essai 1 repris ; tous les essais avec menu, `q`, rapport, SIGHUP ; N11 : installation sans écran, adresse sans passerelle).
 

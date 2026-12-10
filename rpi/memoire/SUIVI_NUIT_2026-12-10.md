@@ -7,7 +7,7 @@ Une ligne par tâche, mise à jour par la tâche elle-même (début, fin, état,
 |---|---|---|---|---|---|---|
 | N1 | 20:00 | fait | 20:01 | 20:05 | « Add RPi logic, config and package skeleton » | `LOGIQUE.md`, `vitis_rpi/` (config complet + squelettes), `rpi/.gitignore`, `tests/test_config.py` : 31 tests verts |
 | N2 | 21:00 | fait | 21:00 | 21:05 | bf18f02 « Add real and simulated hardware layers » | `materiel.py` (InterfaceMateriel, Materiel réel, verrou I2C, contrôles système), `simulation.py` (MaterielSimule + CablageSimule) ; `test_materiel.py`, `test_simulation.py` : 79 tests verts |
-| N3 | 22:00 | à faire | | | | |
+| N3 | 22:00 | fait | 22:01 | 22:12 | « Add log and database layers » | `journal.py` (journal tournant via file + fil d'écriture, en-tête de démarrage), `base.py` (etat.json atomique, `bilan_demarrage`, SQLite : sessions, ordres, événements, mesures, id déjà reçu, base corrompue mise de côté) ; `test_journal.py`, `test_base.py` : 37 tests, 116 au total, verts |
 | N4 | 23:00 | à faire | | | | |
 | N5 | 00:00 | à faire | | | | |
 | N6 | 01:00 | à faire | | | | |
@@ -32,6 +32,11 @@ Une ligne par tâche, mise à jour par la tâche elle-même (début, fin, état,
 - N2 : deux méthodes d'émission exposées (`ecrire_pul` comme la V3, `emettre_train` = lgpio.tx_pulse) pour choisir après l'essai 1.
 - N2 : `autre_programme_actif()` refuse toujours le service de la V3, et `vitis-rpi.service` sauf si on est ce service.
 - N2 : simulation avec un « câblage réel » séparé de config.py (drivers, sens, NO / NF, relais, KM1) pour tester la détection des erreurs ; géométrie du chariot simulé FICTIVE (course 300 mm, intermédiaire 150 mm, hystérésis 0,5 mm, casse à 3 mm au-delà d'un fin de course), servant aux tests seulement.
+- N3 : journal écrit par une file (`QueueHandler`) et un fil dédié : les fils d'impulsions et d'entrées n'attendent jamais la carte SD (V3 l. 516-518).
+- N3 : événements et mesures écrits en base par un fil « base » (non bloquant, échec journalisé et compté) ; ordres et sessions écrits tout de suite par l'exécuteur (hors mouvement).
+- N3 : ordre enregistré dès sa réception, avant les vérifications ; (session, id) unique : `IdDejaRecu` porte la réponse enregistrée (P § 6.3). Un ordre refusé garde aussi sa réponse `ERR`. Ordres restés « reçu » / « en cours » au démarrage : marqués « interrompu ».
+- N3 : `bilan_demarrage` : état fiable seulement si arrêt propre, origine faite et position connue ; sinon intervalle [position, destination] ou inconnu. `origine_faite` toujours faux, angle remis à 0.
+- N3 : base SQLite illisible ou de version différente au démarrage : renommée `*.illisible_<date>.db`, base neuve (la machine démarre quand même). Pas de purge automatique de la base (durée de conservation non décidée).
 
 ## Questions pour Julien
 (au plus 4 à la fin de la nuit, reportées dans `QUESTIONS.md`)

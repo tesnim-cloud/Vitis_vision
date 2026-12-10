@@ -8,7 +8,7 @@ Une ligne par tâche, mise à jour par la tâche elle-même (début, fin, état,
 | N1 | 20:00 | fait | 20:01 | 20:05 | « Add RPi logic, config and package skeleton » | `LOGIQUE.md`, `vitis_rpi/` (config complet + squelettes), `rpi/.gitignore`, `tests/test_config.py` : 31 tests verts |
 | N2 | 21:00 | fait | 21:00 | 21:05 | bf18f02 « Add real and simulated hardware layers » | `materiel.py` (InterfaceMateriel, Materiel réel, verrou I2C, contrôles système), `simulation.py` (MaterielSimule + CablageSimule) ; `test_materiel.py`, `test_simulation.py` : 79 tests verts |
 | N3 | 22:00 | fait | 22:01 | 22:12 | « Add log and database layers » | `journal.py` (journal tournant via file + fil d'écriture, en-tête de démarrage), `base.py` (etat.json atomique, `bilan_demarrage`, SQLite : sessions, ordres, événements, mesures, id déjà reçu, base corrompue mise de côté) ; `test_journal.py`, `test_base.py` : 37 tests, 116 au total, verts |
-| N4 | 23:00 | à faire | | | | |
+| N4 | 23:00 | fait | 23:01 | 23:25 | « Add step pulse generator » | `impulsions.py` (profils fermé / ouvert / avec ralenti, rampes en S découpées dans le temps, plafond vérifié, `GenerateurImpulsions` : un fil par mouvement, budget de pas, arrêt au pas suivant + drapeau commun, compteur sous verrou, méthodes « fil » et « train ») ; `test_impulsions.py` (fausse horloge) : 30 tests, 146 au total, verts. Défaut corrigé : palier d'un trajet court qui sautait à la vitesse de pointe |
 | N5 | 00:00 | à faire | | | | |
 | N6 | 01:00 | à faire | | | | |
 | N7 | 02:00 | à faire | | | | |
@@ -37,6 +37,7 @@ Une ligne par tâche, mise à jour par la tâche elle-même (début, fin, état,
 - N3 : ordre enregistré dès sa réception, avant les vérifications ; (session, id) unique : `IdDejaRecu` porte la réponse enregistrée (P § 6.3). Un ordre refusé garde aussi sa réponse `ERR`. Ordres restés « reçu » / « en cours » au démarrage : marqués « interrompu ».
 - N3 : `bilan_demarrage` : état fiable seulement si arrêt propre, origine faite et position connue ; sinon intervalle [position, destination] ou inconnu. `origine_faite` toujours faux, angle remis à 0.
 - N3 : base SQLite illisible ou de version différente au démarrage : renommée `*.illisible_<date>.db`, base neuve (la machine démarre quand même). Pas de purge automatique de la base (durée de conservation non décidée).
-
-## Questions pour Julien
-(au plus 4 à la fin de la nuit, reportées dans `QUESTIONS.md`)
+- N4 : config.py : `METHODE_IMPULSIONS = "fil"` (comme la V3), `DUREE_SEGMENT_TRAIN_S = 0.05`, `ATTENTE_MAX_SANS_CONTROLE_S = 0.01` (le fil ne dort jamais plus sans regarder le drapeau d'arrêt : arrêt < 10 ms même à 1 °/s). Méthode « train » : un arrêt au milieu d'un train donne des pas ESTIMÉS (`pas_exacts = False`) ; axes.py devra alors marquer la position douteuse.
+- N4 : `lancer()` refuse un moteur libre (ENA), un drapeau d'arrêt commun encore posé, un profil au-dessus du plafond, un profil ouvert sans budget. DIR est écrit par l'appelant (I2C), jamais dans le fil.
+- N4 : le drapeau d'arrêt commun (`threading.Event`) est partagé par les deux générateurs ; l'exécuteur le remet à zéro avant chaque ordre. Si le fil ne s'arrête pas dans `ARRET_THREAD_MAX_S`, `arreter()` force PUL à 0 et renvoie False (à traiter en E31 par l'exécuteur).
+- N4 : profil fermé : le dernier pas n'a pas d'intervalle (n pas = n − 1 intervalles) ; l'échéance de chaque pas est comptée depuis le pas réellement émis (V3), donc un pas dure intervalle + largeur d'impulsion (50 µs). `preparer_processus()` règle `sys.setswitchinterval` (à appeler par main et les essais).

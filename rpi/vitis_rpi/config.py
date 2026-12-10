@@ -131,6 +131,16 @@ PAS_PAR_TOUR = {AXE_TRANSLATION: 1600, AXE_ROTATION: 6400}
 # Plafond provisoire de toutes les vitesses, à remplacer par le résultat de l'essai 1.
 FREQUENCE_PAS_MAX_SPS = 1324
 
+# Méthode d'émission des pas (impulsions.py) [H], à choisir après l'essai 1 :
+#   "fil"   : un fil Python écrit PUL pas à pas (comme la V3, libs/moteur.py) ;
+#             compte de pas exact, arrêt au pas suivant ;
+#   "train" : trains lgpio.tx_pulse par segments de vitesse constante ; arrêt au
+#             milieu d'un segment = pas estimés (position douteuse). À VÉRIFIER (essai_01).
+METHODE_IMPULSIONS = "fil"
+DUREE_SEGMENT_TRAIN_S = 0.05      # [H] durée maxi d'un train (latence d'arrêt de la méthode "train")
+# Attente la plus longue sans regarder le drapeau d'arrêt, dans le fil d'impulsions [H].
+ATTENTE_MAX_SANS_CONTROLE_S = 0.01
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  TRANSLATION M1
@@ -260,6 +270,7 @@ A_VERIFIER = {
     "DIR_SENS_POSITIF": "essai_03 : sens des moteurs",
     "PAS_PAR_TOUR": "étiquette des DM860H, DIP SW5..SW8",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : fréquence maximale des impulsions",
+    "METHODE_IMPULSIONS": "essai_01 : fil Python (V3) ou trains lgpio",
     "COURSE_NOMINALE_MM": "essai_03 : course entre les deux fins de course",
     "POSITION_INTERMEDIAIRE_MM": "essai_03 : position du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
@@ -425,6 +436,7 @@ def verifier_config() -> None:
                 "CAPTEUR_LECTURES_ARRET", "FREQUENCE_LECTURE_ENTREES_HZ", "PYTHON_SWITCH_INTERVAL_S",
                 "ARRET_THREAD_MAX_S", "ANTI_REBOND_KM1_S", "TEMPS_COUPE_S",
                 "TEMPS_MANOEUVRE_MANDRIN_S", "DUREE_EV_MAX_S", "JOURNAL_TAILLE_MAX_OCTETS",
+                "DUREE_SEGMENT_TRAIN_S", "ATTENTE_MAX_SANS_CONTROLE_S",
                 "JOURNAL_NB_ARCHIVES"):
         _positif(nom, globals()[nom])
     for nom in ("DUREE_MAX_MARGE_S", "I2C_RETRIES", "TEMPS_AVANT_COUPE_S", "TEMPS_APRES_COUPE_S",
@@ -438,8 +450,12 @@ def verifier_config() -> None:
         erreurs.append("DUREE_MAX_FACTEUR doit être >= 1")
     if SENS_APPROCHE not in (-1, +1):
         erreurs.append(f"SENS_APPROCHE = {SENS_APPROCHE!r} : -1 ou +1")
+    if ATTENTE_MAX_SANS_CONTROLE_S >= ARRET_THREAD_MAX_S:
+        erreurs.append("ATTENTE_MAX_SANS_CONTROLE_S doit être < ARRET_THREAD_MAX_S")
     if not 50 <= FREQUENCE_LECTURE_ENTREES_HZ <= 1000:
         erreurs.append("FREQUENCE_LECTURE_ENTREES_HZ : entre 50 et 1000 (V3 l. 677)")
+    if METHODE_IMPULSIONS not in ("fil", "train"):
+        erreurs.append(f"METHODE_IMPULSIONS = {METHODE_IMPULSIONS!r} : \"fil\" ou \"train\"")
     if CHIEN_DE_GARDE_S <= PERIODE_PROGRESSION_S:
         erreurs.append("CHIEN_DE_GARDE_S doit dépasser PERIODE_PROGRESSION_S")
 

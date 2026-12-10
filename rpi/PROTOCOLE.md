@@ -128,6 +128,7 @@ En défaut, la RPi refuse tout sauf 0, 8, 9 (`ERR` `E14`). Le PC lit le code, co
 
 ### 6.5 Puissance coupée (AU)
 Contact auxiliaire de l'AU ouvert : mouvement arrêté, événement `PUISSANCE`, défaut `E12`. Les moteurs perdent leur couple : la position de translation devient **douteuse**, l'origine est à refaire. Les électrovannes (1 bobine, [D] 09/12) perdent leur 24 V : **mandrin desserré, lame haute** (la branche peut tomber). Au retour : 9 puis 1.
+Le contact auxiliaire n'est **pas encore câblé** (10/12) ; il est prévu sur une entrée libre des anciennes butées de la V3. Tant qu'il ne l'est pas, `puissance` vaut `null` (inconnue) : la RPi ne voit pas l'AU, ce qui est consigné comme risque (`memoire/05` D1).
 
 ### 6.6 Démarrage de la RPi
 La RPi relit sa dernière position enregistrée et la destination de l'ordre en cours au moment de l'arrêt. L'état dit `origine_faite: false` tant que l'ordre 1 n'est pas fait : aucune translation absolue avant. La position enregistrée sert à choisir le sens et la vitesse de la prise d'origine, pas à repartir sans elle.
@@ -158,6 +159,7 @@ La RPi relit sa dernière position enregistrée et la destination de l'ordre en 
 | `lame` | `haute`, `basse` |
 | `capteurs` | `true` = galet actionné |
 | `ordre_en_cours` | `null` ou `{"id": 17, "ordre": 2, "debut": "..."}` |
+| `puissance` | `true`, `false`, `null` (contact de l'AU non câblé) |
 | `heure_source` | `internet`, `pc`, `aucune` |
 
 ## 8. Codes d'erreur
@@ -209,3 +211,30 @@ Un module client Python prêt à l'emploi sera fourni dans `rpi/client_pc/` (à 
 | Coupe | 7 |
 | Analyse caméra 2 (face coupée) | 2 si la face doit être amenée devant la caméra 2 |
 | Retour et libération | 2, puis 6 |
+
+## 12. Architecture et intégration (à lire par Tesnim avant de coder)
+Principe de Julien (10/12) : **la RPi fournit des outils fiables, le PC décide**. La logique des ordres (le cycle) est chez Tesnim. La RPi sépare nettement :
+| Couche RPi | Rôle | Change si… |
+|---|---|---|
+| Pilotage technique | moteurs, impulsions, capteurs, électrovannes, sécurités matérielles | le matériel change |
+| Service d'ordres | ordres 0 à 10 : vérifications, un ordre à la fois, enregistrement en base | on ajoute un ordre |
+| Transport | TCP, JSON, `HELLO`, `PING` | on change de liaison |
+Chaque couche se teste seule (tests unitaires sur faux matériel).
+
+### Côté RPi (un seul programme)
+- **Un seul processus**, lancé par systemd. Plusieurs processus obligeraient à partager l'état (position, défauts) entre eux : plus de code, plus de pannes possibles, aucun gain ici.
+- **Des fils (threads)**, comme la V3 validée sur machine : un fil pour le réseau (lecture et écriture des messages), un fil pour l'exécution de l'ordre en cours, un fil d'impulsions par mouvement, une boucle de lecture des entrées. Ils échangent par des **files** (`queue.Queue`) : pas de variable partagée sans verrou.
+- Charge : quelques messages courts par seconde. Le réseau n'est pas le facteur limitant ; la vitesse des impulsions l'est (essai 1).
+
+### Côté PC (recommandation, à étudier par Tesnim)
+- **Un module client unique** (`rpi/client_pc/`, fourni) importé par son programme. Rien d'autre ne parle à la RPi.
+- Dans le module : **un fil de lecture** qui reçoit tout, range les réponses par `id`, met les `EVT` dans une file, envoie les `PING`. C'est le schéma que Tesnim utilise déjà dans `vitis_ihm/methodes/serveur_ihm.py` (fils + `queue.Queue` + verrou).
+- Pour le programme du cycle : des **fonctions simples et bloquantes**, ex. `rpi.translation_abs(120.0)`, qui renvoient le résultat de `DONE` ou lèvent une exception claire sur `ERR`. Le cycle s'écrit alors comme une suite d'étapes lisibles.
+- Le cycle tourne dans **son propre fil**, jamais dans celui de l'IHM ni de la caméra : une translation lente ne doit figer ni l'écran ni l'acquisition.
+- Pas besoin de plusieurs processus ni d'`asyncio` : le PC envoie un ordre à la fois et attend.
+
+### Questions pour Tesnim
+1. Ton programme du cycle : dans `profil_coupe_0p01mm.py` ou dans un programme à part qui l'appelle ?
+2. Qui lance quoi au démarrage du PC (vision, IHM, cycle) ?
+3. L'IHM doit-elle afficher l'état de la RPi (position, capteurs, défauts) ? Si oui, il passe par le même module client (pas de 2e connexion).
+

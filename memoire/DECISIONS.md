@@ -2,6 +2,13 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 10/12/2026 (soir) : principe des outils, contact de l'AU, identification
+- [D] La RPi fournit des outils de pilotage fiables ; la logique des ordres (cycle) est chez Tesnim. Fonctions techniques séparées de la manière de piloter.
+- [D] L'intégration de la communication doit être étudiée des deux côtés (architecture) : fiable, simple à maintenir, performante. [H] Un processus et des fils côté RPi ; un module client unique avec fil de lecture et fonctions bloquantes côté PC (`rpi/PROTOCOLE.md` § 12).
+- [D] Brochage par défaut validé (driver 1 translation, driver 2 rotation, origine GPB1, fin GPB4, intermédiaire GPB2, mandrin GPA2, coupe GPA5), à vérifier par essai.
+- [D] Contact auxiliaire de l'AU : pas câblé ; prévu sur une ancienne entrée de butée. [H] 0x26 GPB3 ; sans contact, `puissance` = inconnue.
+- [D] Identification des capteurs (qui est qui) pendant les essais, sans doute le 14/12. [H] `essai_02` guidé, utilisable par Tesnim seule.
+
 ## 10/12/2026 (fin d'après-midi) : brochage, cycle, protocole, nuit
 - [D] 2 caméras : caméra 1 avant la coupe, caméra 2 après la coupe (face coupée). La branche est amenée devant la caméra 2 par translation.
 - [D] Brochage : drivers 1 et 2 du PCB, capteurs de translation aux entrées des butées de la V3, relais des EV de la V3 (`indus_V3/config.py`). Attribution exacte : à relever au banc le 11/12.

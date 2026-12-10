@@ -6,7 +6,7 @@ Une ligne par tâche, mise à jour par la tâche elle-même (début, fin, état,
 | N° | Heure prévue | État | Début | Fin | Commit | Notes |
 |---|---|---|---|---|---|---|
 | N1 | 20:00 | fait | 20:01 | 20:05 | « Add RPi logic, config and package skeleton » | `LOGIQUE.md`, `vitis_rpi/` (config complet + squelettes), `rpi/.gitignore`, `tests/test_config.py` : 31 tests verts |
-| N2 | 21:00 | à faire | | | | |
+| N2 | 21:00 | fait | 21:00 | 21:05 | bf18f02 « Add real and simulated hardware layers » | `materiel.py` (InterfaceMateriel, Materiel réel, verrou I2C, contrôles système), `simulation.py` (MaterielSimule + CablageSimule) ; `test_materiel.py`, `test_simulation.py` : 79 tests verts |
 | N3 | 22:00 | à faire | | | | |
 | N4 | 23:00 | à faire | | | | |
 | N5 | 00:00 | à faire | | | | |
@@ -27,6 +27,11 @@ Une ligne par tâche, mise à jour par la tâche elle-même (début, fin, état,
 - N1 : moteurs libres au démarrage, excités au premier mouvement jusqu'à l'arrêt du programme ; excités en défaut (comme la V3).
 - N1 : `ARRET` et chien de garde (E24) arrêtent sans rampe et gardent la position comptée (origine non perdue) ; fin de course, origine non trouvée, capteurs incohérents : origine perdue.
 - N1 : sur coupure de puissance (contact KM1 présent) : relais mis à 0 en plus ; `angle_deg` remis à 0 au démarrage.
+- N2 : interface du matériel par numéro de driver (1, 2), bit de relais et octets d'entrée ; noms d'axes, de capteurs et d'EV traités plus haut (axes.py, actionneurs.py).
+- N2 : bus I2C partagé entre fils sous un verrou (fil des entrées à 1 kHz + exécuteur) ; le fil d'impulsions n'écrit que PUL (GPIO), jamais d'I2C.
+- N2 : deux méthodes d'émission exposées (`ecrire_pul` comme la V3, `emettre_train` = lgpio.tx_pulse) pour choisir après l'essai 1.
+- N2 : `autre_programme_actif()` refuse toujours le service de la V3, et `vitis-rpi.service` sauf si on est ce service.
+- N2 : simulation avec un « câblage réel » séparé de config.py (drivers, sens, NO / NF, relais, KM1) pour tester la détection des erreurs ; géométrie du chariot simulé FICTIVE (course 300 mm, intermédiaire 150 mm, hystérésis 0,5 mm, casse à 3 mm au-delà d'un fin de course), servant aux tests seulement.
 
 ## Questions pour Julien
 (au plus 4 à la fin de la nuit, reportées dans `QUESTIONS.md`)

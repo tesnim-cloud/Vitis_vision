@@ -142,6 +142,33 @@ Le rapport d1/d2 et la catégorie sont aussi dans le CSV.
    d'écorce), `s` à chaque fois, comparer avec `sessions/…/mesures.csv`.
 4. Si une mesure est fausse : envoyer la `mesure_NNN_brute.png` (le programme la garde pour ça).
 
+## Les 2 OBLONGS dessinés (version du 10/12 après-midi)
+
+- **Oblong intérieur (jaune)** = ellipse ajustée sur le bord du bois trouvé (3 tours, points aberrants enlevés).
+- **Oblong extérieur (orange)** = l'oblong du bois agrandi de l'écorce : même centre, même direction,
+  `P_ext = P_bois + 2e`, `G_ext = G_bois × P_ext / P_bois` ; `e` est mesurée aux 2 bouts du petit axe (là où
+  derrière l'écorce il y a le fond, pas la tige). Bois et écorce = 2 cylindres de même axe coupés par le même plan.
+- **Toutes les valeurs affichées sont prises sur ces oblongs** (ce qui est dessiné = ce qui est mesuré) ;
+  surface = π/4 × G × P ; catégorie sur l'oblong orange.
+- Vue technique : petits points verts = bord de l'écorce vraiment vu (pour contrôler l'oblong). Vue opérateur : non.
+
+## Écran opérateur : image entière + zoom
+
+À gauche, 2 vues l'une sous l'autre :
+- **CE QUE VOIT LA CAMÉRA** : l'image entière (oblongs en fin), avec un **cadre blanc « zoom »** = la partie agrandie
+  en dessous ; juste sous elle, la jauge de placement (taille de la face dans l'image).
+- **ZOOM sur la face** : la face agrandie (le grossissement est écrit dans le titre, ex. ×4,5), oblongs jaune / orange,
+  grand D (violet) et petit D (cyan) avec leurs valeurs.
+
+## Quel écran ?
+
+Au démarrage, le programme affiche la liste des écrans (`xrandr`) et ouvre le plein écran sur l'écran TACTILE :
+celui qui n'est pas le principal (ou, si aucun n'est marqué principal, celui qui n'est pas en (0, 0)).
+Si ce n'est pas le bon : `python3 oblong_cam2_contours.py 0 --ecran HDMI-1` (nom pris dans la liste), ou une fois
+pour toutes `export VITIS_ECRAN=HDMI-1`. Le toucher est aussi branché sur cet écran (`xinput map-to-output`).
+En session Wayland, la fenêtre est lancée en X11 (XWayland) pour pouvoir être placée ; si le doigt agit encore sur
+le mauvais écran : Paramètres → Écrans (ou se connecter en « Ubuntu sur Xorg »).
+
 ## Vraies photos du 10/12 (sessions 130256 / 130659)
 
 - Ancienne version : orange qui coupe l'écorce à droite et zigzague en haut (écorce beige ≈ même gris que le fond).

@@ -1,0 +1,380 @@
+<!-- MainWindow.axaml : la DISPOSITION de la fenêtre (ce qui est où).
+     ┌───────────────────────────── barre du haut : titre, connexion, session, unité ─────────────────────────────┐
+     │  IMAGE CAMÉRA (dessins faits par Python)                     │  FACE COUPÉE (grands chiffres)               │
+     │                                                              │  ZONE DE COUPE · 0,01 mm                      │
+     ├──────────────────────────────┬───────────────────────────────┤  PÉRIGÉE & COUPE / OBLONG / NŒUD / QUALITÉ   │
+     │  graphique diamètre 0,01 mm  │  graphique face coupée         │  (cartes, liste qui défile)                  │
+     └──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+     4 PAGES dans la même case (une seule visible à la fois, choisie par MainWindow.axaml.cs → Aller()) :
+       PageAccueil    : 3 gros boutons (Face coupée / Résultats / Admin)
+       PageOperateur  : face coupée prédite (surface, grand D, petit D) + caméra recadrée sur la coupe
+       PageDetail     : tout l'affichage ci-dessus (cartes + graphiques) ; BarreAdmin visible seulement en ADMIN
+       Connexion      : identifiant + mot de passe avec clavier à l'écran (par-dessus les pages) -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
+        x:Class="VitisIHM.MainWindow"
+        Title="Vitis Optima — Vision machine (caméra 1 + caméra 2)"
+        Width="1600" Height="960" MinWidth="1100" MinHeight="700"
+        Background="{StaticResource Fond}">
+  <Grid RowDefinitions="Auto,*">
+
+    <!-- ===================== BARRE DU HAUT ===================== -->
+    <Border Grid.Row="0" Background="#0E1216" Padding="18,10" BorderBrush="{StaticResource BordCarte}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <!-- retour à l'accueil (caché sur l'accueil) -->
+          <Button x:Name="BtnAccueil" Classes="tactile" Content="← ACCUEIL" MinWidth="150" MinHeight="48" IsVisible="False"/>
+          <Ellipse Width="14" Height="14" Fill="{StaticResource Vigne}"/>
+          <TextBlock Text="VITIS OPTIMA" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Texte}"/>
+          <TextBlock Text="Caméra 1 (coupe) + caméra 2 (face coupée) · un seul écran" FontSize="14" Foreground="{StaticResource TexteDoux}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <!-- pastille de la CATÉGORIE de l'oblong (couleur = catégorie) -->
+          <Border x:Name="PastilleCategorie" Classes="pastille" Background="#26313C" IsVisible="False">
+            <TextBlock x:Name="TxtCategorieEntete" FontSize="13" FontWeight="Bold" Foreground="White"/>
+          </Border>
+          <!-- pastille du mode : OPÉRATEUR / RÉSULTATS / ADMIN -->
+          <Border x:Name="PastilleMode" Classes="pastille" Background="#26313C" IsVisible="False">
+            <TextBlock x:Name="TxtMode" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Texte}"/>
+          </Border>
+          <TextBlock x:Name="TxtSession" Foreground="{StaticResource TexteDoux}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <Border x:Name="PastilleUnite" Classes="pastille" Background="#26313C">
+            <TextBlock x:Name="TxtUnite" Text="—" FontSize="12" Foreground="{StaticResource Texte}"/>
+          </Border>
+          <Border x:Name="PastilleConnexion" Classes="pastille" Background="#3A2222">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse x:Name="PointConnexion" Width="9" Height="9" Fill="{StaticResource Alerte}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtConnexion" Text="En attente de Python…" FontSize="12" Foreground="{StaticResource Texte}"/>
+            </StackPanel>
+          </Border>
+          <TextBlock x:Name="TxtFps" Width="70" TextAlignment="Right" Foreground="{StaticResource TexteDoux}"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ===================== LES PAGES (toutes dans la ligne 1, une seule visible) ===================== -->
+    <Panel Grid.Row="1">
+
+      <!-- ============ PAGE 1 : ACCUEIL = 3 gros boutons ============ -->
+      <Grid x:Name="PageAccueil" RowDefinitions="Auto,*" Margin="40">
+        <StackPanel HorizontalAlignment="Center" Spacing="6" Margin="0,10,0,30">
+          <TextBlock Text="Choisir un affichage" FontSize="30" FontWeight="Bold" Foreground="{StaticResource Texte}"
+                     HorizontalAlignment="Center"/>
+          <TextBlock Text="Anti-vibration toujours active" FontSize="15" Foreground="{StaticResource TexteDoux}"
+                     HorizontalAlignment="Center"/>
+        </StackPanel>
+        <UniformGrid Grid.Row="1" Rows="1" Columns="3">
+          <Button x:Name="BtnOperateur" Classes="accueil vert">
+            <StackPanel Spacing="10">
+              <TextBlock Text="FACE COUPÉE" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"/>
+              <TextBlock Text="surface · grand D · petit D" FontSize="17" HorizontalAlignment="Center"/>
+              <TextBlock Text="+ les 2 caméras + comparaison" FontSize="17" HorizontalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnResultats" Classes="accueil">
+            <StackPanel Spacing="10">
+              <TextBlock Text="RÉSULTATS" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"/>
+              <TextBlock Text="toutes les mesures et graphiques" FontSize="17" HorizontalAlignment="Center"/>
+              <TextBlock Text="lecture seule" FontSize="17" HorizontalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnAdmin" Classes="accueil rouge">
+            <StackPanel Spacing="10">
+              <TextBlock Text="ADMIN" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"/>
+              <TextBlock Text="identifiant + mot de passe" FontSize="17" HorizontalAlignment="Center"/>
+              <TextBlock Text="toutes les modifications" FontSize="17" HorizontalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </UniformGrid>
+      </Grid>
+
+      <!-- ============ PAGE 2 : OPÉRATEUR = face coupée prédite + caméra recadrée sur la coupe ============ -->
+      <Grid x:Name="PageOperateur" ColumnDefinitions="*,560" Margin="16" IsVisible="False">
+       <!-- colonne de gauche : caméra (en haut) + COMPARAISON caméra 1 / caméra 2 (en bas) -->
+       <Grid RowDefinitions="*,Auto" Margin="0,0,16,0">
+        <!-- LES 2 CAMÉRAS EN DIRECT, CÔTE À CÔTE : caméra 1 (avant coupe) à gauche, caméra 2 (après coupe) à droite -->
+        <Grid ColumnDefinitions="*,*">
+          <Border Classes="carte" Padding="10" Margin="0,0,6,0">
+            <Grid RowDefinitions="Auto,*">
+              <TextBlock Classes="titreCarte" FontSize="14" Text="CAMÉRA 1 · AVANT COUPE · LIGNE (BLANC), ZONE (CYAN)"/>
+              <Panel Grid.Row="1" Background="#0B0E11">
+                <Image x:Name="ImageOperateur" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                <TextBlock x:Name="TxtAttenteOp" Text="Placer une branche devant la caméra 1…" FontSize="20"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TexteDoux}"/>
+              </Panel>
+            </Grid>
+          </Border>
+          <Border Grid.Column="1" Classes="carte" Padding="10" Margin="6,0,0,0">
+            <Grid RowDefinitions="Auto,*">
+              <StackPanel>
+                <TextBlock Classes="titreCarte" FontSize="14" Text="CAMÉRA 2 · FACE COUPÉE · BOIS (JAUNE), FACE ENTIÈRE (ORANGE)"/>
+                <!-- catégorie + diamètres mesurés en direct par la caméra 2 (oblong orange), sous le titre -->
+                <TextBlock x:Name="TxtCam2Direct" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{StaticResource Cyan}" Margin="0,0,0,6"/>
+              </StackPanel>
+              <Panel Grid.Row="1" Background="#0B0E11">
+                <Image x:Name="ImageCam2Direct" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                <TextBlock x:Name="TxtAttenteCam2" Text="En attente de la caméra 2…" FontSize="20" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="12"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TexteDoux}"/>
+              </Panel>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- COMPARAISON des catégories de DIAMÈTRE : caméra 1 (prédit avant la coupe) / caméra 2 (réel après la coupe).
+             Rempli par Comparaison.cs avec « comparaison » du JSON (classification.py côté Python). -->
+        <Border Grid.Row="1" Classes="carte" Padding="14,10" Margin="0,12,0,0">
+          <Grid RowDefinitions="Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="titreCarte" FontSize="14" Text="CATÉGORIE DE FORME (d1/d2) · CAMÉRA 1 / CAMÉRA 2 (OBLONG ORANGE)"/>
+              <TextBlock Grid.Column="1" x:Name="CmpConcordance" FontSize="14" FontWeight="SemiBold"
+                         Foreground="{StaticResource TexteDoux}" Margin="0,0,0,6"/>
+            </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*,Auto">
+              <!-- caméra 1 -->
+              <Border x:Name="CmpCadre1" CornerRadius="12" Padding="16,8" Background="#26313C">
+                <StackPanel>
+                  <TextBlock x:Name="CmpTitre1" Text="CAMÉRA 1 · PRÉDIT" FontSize="13" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                  <StackPanel Orientation="Horizontal" Spacing="14">
+                    <TextBlock x:Name="CmpCode1" Text="—" FontSize="54" FontWeight="Bold" Foreground="White"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="CmpD1" Text="" FontSize="24" FontWeight="SemiBold" Foreground="White"/>
+                      <TextBlock x:Name="CmpNom1" Text="" FontSize="14" Foreground="White" Opacity="0.85"/>
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- verdict : = (même catégorie) / ≠ (différente) / … (en attente) -->
+              <Border Grid.Column="1" x:Name="CmpVerdict" CornerRadius="12" Padding="14,8" Margin="12,0" MinWidth="170"
+                      Background="#26313C">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock x:Name="CmpSigne" Text="…" FontSize="44" FontWeight="Bold" Foreground="White"
+                             HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="CmpTexte" Text="" FontSize="15" FontWeight="SemiBold" Foreground="White"
+                             HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
+                </StackPanel>
+              </Border>
+              <!-- caméra 2 -->
+              <Border Grid.Column="2" x:Name="CmpCadre2" CornerRadius="12" Padding="16,8" Background="#26313C">
+                <StackPanel>
+                  <TextBlock Text="CAMÉRA 2 · FACE RÉELLE" FontSize="13" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                  <StackPanel Orientation="Horizontal" Spacing="14">
+                    <TextBlock x:Name="CmpCode2" Text="—" FontSize="54" FontWeight="Bold" Foreground="White"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="CmpD2" Text="" FontSize="24" FontWeight="SemiBold" Foreground="White"/>
+                      <TextBlock x:Name="CmpNom2" Text="" FontSize="14" Foreground="White" Opacity="0.85"/>
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- ce que la caméra 2 a mesuré au moment de la comparaison (oblongs jaune / orange) -->
+              <Border Grid.Column="3" Margin="12,0,0,0" Width="200" Background="#0B0E11" CornerRadius="8" ClipToBounds="True">
+                <Panel>
+                  <Image x:Name="CmpImage2" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <TextBlock x:Name="CmpAttenteImage" Text="caméra 2" FontSize="14" Foreground="{StaticResource TexteDoux}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Panel>
+              </Border>
+            </Grid>
+            <TextBlock Grid.Row="2" x:Name="CmpInfo" Text="" FontSize="14" Foreground="{StaticResource TexteDoux}"
+                       TextWrapping="Wrap" Margin="0,6,0,0"/>
+          </Grid>
+        </Border>
+       </Grid>
+        <Border Grid.Column="1" Classes="carte" Padding="28,22">
+          <StackPanel Spacing="10" VerticalAlignment="Center">
+            <!-- CATÉGORIE de l'oblong (1 à 5, couleur = catégorie) -->
+            <Border x:Name="CadreCategorie" CornerRadius="14" Padding="20,12" Background="#26313C">
+              <StackPanel>
+                <TextBlock Text="CATÉGORIE CAMÉRA 1 (OBLONG)" FontSize="16" FontWeight="Bold" Foreground="White" Opacity="0.85"/>
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                  <TextBlock x:Name="OpCatNum" Text="—" FontSize="80" FontWeight="Bold" Foreground="White"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="OpCatNom" Text="" FontSize="30" FontWeight="SemiBold" Foreground="White"/>
+                    <TextBlock x:Name="OpCatRapport" Text="" FontSize="16" Foreground="White" Opacity="0.85"/>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="OpRegistre" Text="" FontSize="15" Foreground="{StaticResource TexteDoux}"/>
+            <TextBlock Text="FACE COUPÉE PRÉDITE" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TexteDoux}"
+                       Margin="0,10,0,0"/>
+            <TextBlock Text="surface" FontSize="18" Foreground="{StaticResource TexteDoux}"/>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock x:Name="OpSurface" Text="—" FontSize="80" FontWeight="Bold" Foreground="{StaticResource Vigne}"/>
+              <TextBlock x:Name="OpSurfaceUnite" Text="mm²" FontSize="30" Foreground="{StaticResource TexteDoux}"
+                         VerticalAlignment="Bottom" Margin="0,0,0,18"/>
+            </StackPanel>
+            <Border Height="1" Background="{StaticResource BordCarte}" Margin="0,10"/>
+            <TextBlock Text="grand diamètre" FontSize="18" Foreground="{StaticResource TexteDoux}"/>
+            <TextBlock x:Name="OpGrandD" Text="—" FontSize="48" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
+            <TextBlock Text="petit diamètre" FontSize="18" Foreground="{StaticResource TexteDoux}" Margin="0,10,0,0"/>
+            <TextBlock x:Name="OpPetitD" Text="—" FontSize="48" FontWeight="SemiBold" Foreground="{StaticResource Texte}"/>
+            <TextBlock x:Name="OpMessage" Text="" FontSize="16" Foreground="{StaticResource Alerte}" TextWrapping="Wrap"
+                       Margin="0,16,0,0"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- ============ PAGE 3 : DÉTAIL (Résultats = lecture seule ; Admin = + barre de boutons) ============ -->
+      <Grid x:Name="PageDetail" RowDefinitions="Auto,*" IsVisible="False">
+
+        <!-- BARRE ADMIN : boutons tactiles (visible seulement en ADMIN).
+             Chaque bouton envoie à Python la même touche que le clavier (Tag = la touche).
+             Anti-vibration : plus de bouton, elle est toujours active. -->
+        <Border x:Name="BarreAdmin" Grid.Row="0" Background="#0E1216" Padding="10,8" BorderBrush="{StaticResource BordCarte}"
+                BorderThickness="0,0,0,1" IsVisible="False">
+          <UniformGrid x:Name="Boutons" Rows="1">
+            <Button Classes="tactile vert" Tag="s" Content="ENREGISTRER"/>
+            <Button Classes="tactile" Tag="u" Content="COUPE −"/>
+            <Button Classes="tactile" Tag="i" Content="COUPE +"/>
+            <Button Classes="tactile" Tag="o" Content="SENS COUPE"/>
+            <Button Classes="tactile" Tag="j" Content="PÉRIGÉE −"/>
+            <Button Classes="tactile" Tag="k" Content="PÉRIGÉE +"/>
+            <Button Classes="tactile" Tag="g" Content="BRUT / LISSÉ"/>
+            <Button Classes="tactile" Tag="a" Content="MOYENNE"/>
+            <Button Classes="tactile" Tag="-" Content="EXPO −"/>
+            <Button Classes="tactile" Tag="+" Content="EXPO +"/>
+            <Button Classes="tactile rouge" Tag="q" Content="QUITTER"/>
+          </UniformGrid>
+        </Border>
+
+        <!-- ===================== CONTENU ===================== -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,380" Margin="12">
+          <Grid RowDefinitions="3*,2*" Margin="0,0,12,0">
+
+            <!-- LES 2 CAMÉRAS CÔTE À CÔTE : caméra 1 (périgée, coupe, zone) | caméra 2 (contour de la face coupée) -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,*" Margin="0,0,0,12">
+              <Border Classes="carte" Padding="10" Margin="0,0,6,0">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="titreCarte" Text="CAMÉRA 1 · PÉRIGÉE, COUPE ET ZONE (CYAN)"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtMessage" FontSize="12" Foreground="{StaticResource Alerte}"/>
+                  </Grid>
+                  <Panel Grid.Row="1" Background="#0B0E11">
+                    <Image x:Name="ImageCamera" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <TextBlock x:Name="TxtAttente" Text="Démarrage de la caméra…"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                               Foreground="{StaticResource TexteDoux}"/>
+                  </Panel>
+                </Grid>
+              </Border>
+              <Border Grid.Column="1" Classes="carte" Padding="10" Margin="6,0,0,0">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="titreCarte" Text="CAMÉRA 2 · CE QUE VOIT LA CAMÉRA + ZOOM (OBLONGS)"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtCam2Detail" FontSize="12" Foreground="{StaticResource Cyan}"/>
+                  </Grid>
+                  <Panel Grid.Row="1" Background="#0B0E11">
+                    <Image x:Name="ImageCam2Detail" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <TextBlock x:Name="TxtAttenteCam2Detail" Text="En attente de la caméra 2…" TextWrapping="Wrap"
+                               TextAlignment="Center" Margin="12"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                               Foreground="{StaticResource TexteDoux}"/>
+                  </Panel>
+                </Grid>
+              </Border>
+            </Grid>
+
+            <!-- 2 GRAPHIQUES -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,*">
+              <Border Classes="carte" Grid.Column="0" Padding="8" Margin="0,0,6,0">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Classes="titreCarte" Text="DIAMÈTRE TOUS LES 0,01 MM DANS LA ZONE"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtSurvolProfil" FontSize="12" Foreground="{StaticResource Cyan}"
+                               Margin="0,0,8,6"/>
+                    <Button Grid.Column="2" x:Name="BtnAutoProfil" Content="Auto" FontSize="11" Padding="8,2" Margin="0,0,0,6"
+                            ToolTip.Tip="Recadrer automatiquement (après un zoom à la souris)"/>
+                  </Grid>
+                  <sp:AvaPlot Grid.Row="1" x:Name="GrapheProfil"/>
+                </Grid>
+              </Border>
+              <Border Classes="carte" Grid.Column="1" Padding="8" Margin="6,0,0,0">
+                <Grid RowDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Classes="titreCarte" Text="FACE COUPÉE · RÉELLE / ELLIPSE"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtSurvolFace" FontSize="12" Foreground="{StaticResource Cyan}"
+                               Margin="0,0,8,6"/>
+                    <Button Grid.Column="2" x:Name="BtnAutoFace" Content="Auto" FontSize="11" Padding="8,2" Margin="0,0,0,6"
+                            ToolTip.Tip="Recadrer automatiquement (après un zoom à la souris)"/>
+                  </Grid>
+                  <sp:AvaPlot Grid.Row="1" x:Name="GrapheFace"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- ===================== COLONNE DE DROITE : CARTES DE MESURES ===================== -->
+          <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+              <!-- carte « héros » : la face coupée prédite, en grands chiffres -->
+              <Border Classes="carte" Padding="16,12">
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="TxtTitreFace" Classes="titreCarte" Text="FACE COUPÉE PRÉDITE"/>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock x:Name="TxtSurface" Text="—" FontSize="40" FontWeight="Bold" Foreground="{StaticResource Vigne}"
+                              />
+                    <TextBlock x:Name="TxtSurfaceUnite" Text="mm²" FontSize="16" Foreground="{StaticResource TexteDoux}"
+                               VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                  </StackPanel>
+                  <TextBlock Text="surface réelle (calculée avec les diamètres tous les 0,01 mm)" FontSize="11"
+                             Foreground="{StaticResource TexteDoux}"/>
+                  <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                    <StackPanel>
+                      <TextBlock Text="grand diamètre" Classes="etiquette" FontSize="12"/>
+                      <TextBlock x:Name="TxtGrandD" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Texte}"
+                                />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="petit diamètre" Classes="etiquette" FontSize="12"/>
+                      <TextBlock x:Name="TxtPetitD" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Texte}"
+                                />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock x:Name="TxtEcart" Text="" FontSize="12" Foreground="{StaticResource TexteDoux}" Margin="0,6,0,0"/>
+                </StackPanel>
+              </Border>
+              <!-- les autres cartes sont créées par le code (MainWindow.axaml.cs → DefinitionCartes) -->
+              <StackPanel x:Name="Cartes" Spacing="12"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Grid>
+
+      <!-- ============ CONNEXION ADMIN (par-dessus les pages) : clavier à l'écran ============ -->
+      <Grid x:Name="Connexion" Background="#CC000000" IsVisible="False">
+        <Border Classes="carte" Width="1000" Padding="28,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="14">
+            <TextBlock Text="CONNEXION ADMIN" FontSize="26" FontWeight="Bold" Foreground="{StaticResource Texte}"/>
+            <Grid ColumnDefinitions="*,*" >
+              <Button x:Name="ChampUtilisateur" Classes="champ" Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="identifiant" FontSize="14" Foreground="{StaticResource TexteDoux}"/>
+                  <TextBlock x:Name="TxtUtilisateur" Text="" FontSize="28" Foreground="{StaticResource Texte}"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="ChampMotDePasse" Grid.Column="1" Classes="champ" Margin="8,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="mot de passe" FontSize="14" Foreground="{StaticResource TexteDoux}"/>
+                  <TextBlock x:Name="TxtMotDePasse" Text="" FontSize="28" Foreground="{StaticResource Texte}"/>
+                </StackPanel>
+              </Button>
+            </Grid>
+            <!-- clavier à l'écran : rempli par le code (CreerClavier) -->
+            <StackPanel x:Name="Clavier" Spacing="6"/>
+            <TextBlock x:Name="TxtErreurConnexion" Text="" FontSize="16" Foreground="{StaticResource Alerte}"/>
+            <UniformGrid Rows="1">
+              <Button x:Name="BtnAnnuler" Classes="tactile" Content="ANNULER"/>
+              <Button x:Name="BtnValider" Classes="tactile vert" Content="VALIDER"/>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Panel>
+  </Grid>
+</Window>

@@ -1,0 +1,3 @@
+﻿date_heure;source;methode;unite;surface;grand_D;petit_D;ecorce;ecorce_mesuree;surface_bois;grand_D_bois;petit_D_bois;angle_coupe_deg;bord_ecorce_vu_pct;ecorce_px;rayons_ok_pct;rapport_d1_d2;categorie;image
+2026-12-10 13:32:53;mesure_001;2;px;42226,40171;304,44191;172,27822;8,10846;oui;33861,85662;272,95882;156,52615;55,53643;86,38889;8,10846;;1,76700;4 - Très allongé;mesure_001_brute.png
+2026-12-10 13:32:54;mesure_002;2;px;41541,84608;300,48531;170,65642;8,13888;oui;32852,95720;263,21817;156,44549;55,39358;87,22222;8,13888;;1,76100;4 - Très allongé;mesure_002_brute.png

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vitis Optima - Machine
+Comment=Vision caméra 1 + caméra 2 + IHM tactile
+Exec=/home/bebl/Desktop/vitis/Vitis_vision/machine/lancer_vitis.sh
+Path=/home/bebl/Desktop/vitis/Vitis_vision/machine
+Terminal=true
+Icon=camera-photo
+Categories=Utility;

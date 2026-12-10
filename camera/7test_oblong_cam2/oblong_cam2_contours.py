@@ -6,7 +6,11 @@ oblong_cam2_contours.py — TEST DE LA CAMÉRA 2 : face coupée (l'oblong), MÉT
     python3 oblong_cam2_contours.py 0                 caméra Basler n° 0 (ou 1, ou son N° DE SÉRIE)
     python3 oblong_cam2_contours.py photo.png         une photo
     python3 oblong_cam2_contours.py --dossier photos/ toutes les photos d'un dossier → CSV + images
-    options : --fenetre (fenêtre normale) · --ecran-principal (plein écran sur le 1er écran)
+    options : --fenetre (fenêtre normale) · --ecran-principal (plein écran sur l'écran principal)
+              --ecran NOM  (plein écran sur cette sortie, ex. --ecran HDMI-1 ; la liste est affichée au démarrage)
+
+DESSIN : 2 OBLONGS — jaune = ellipse du bois ; orange = la même agrandie de l'écorce (P + 2e, même rapport G/P).
+Toutes les mesures sont prises sur ces 2 oblongs.
 
 POURQUOI CHANGER ?
     Une vraie face n'est PAS une ellipse parfaite (bosse, côté aplati, fente). La 1re version forçait une ellipse :
@@ -52,6 +56,12 @@ import re
 import subprocess
 import sys
 import time
+
+# Ubuntu en Wayland : une fenêtre ne peut PAS choisir son écran → on lance la fenêtre en X11 (XWayland),
+# qui, lui, accepte d'être déplacée sur l'écran tactile. (À mettre AVANT « import cv2 ».)
+if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland":
+    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")                  # OpenCV compilé avec Qt
+    os.environ.setdefault("GDK_BACKEND", "x11")                      # OpenCV compilé avec GTK
 
 import cv2
 import numpy as np
@@ -514,6 +524,36 @@ def pied_a_coulisse(pts):
     return float(pu.max() - pu.min()), float(larg[i]), u, v, ctr
 
 
+def ellipse_robuste(pts, tours=3):
+    """
+    OBLONG = ellipse ajustée sur les points d'un contour (cv2.fitEllipse, moindres carrés), 3 tours :
+    à chaque tour on enlève les points trop loin de l'ellipse (> 3 × l'écart typique : éclat, bosse, ombre).
+    Renvoie (centre, u = direction du grand axe, v = direction du petit axe, grand D, petit D) en px, ou None.
+    """
+    pts = np.asarray(pts, np.float64)
+    garde = np.ones(len(pts), bool)
+    ell = None
+    for _ in range(tours):
+        if garde.sum() < 12:                                          # pas assez de points pour une ellipse
+            break
+        (ex, ey), (w, h), ang = cv2.fitEllipse(pts[garde].astype(np.float32))
+        a = math.radians(ang)
+        d1 = np.array([math.cos(a), math.sin(a)]); d2 = np.array([-d1[1], d1[0]])   # axes de l'ellipse (w le long de d1)
+        if w >= h:
+            u, v, G, P = d1, d2, w, h
+        else:
+            u, v, G, P = d2, d1, h, w
+        ctr = np.array([ex, ey])
+        ell = (ctr, u, v, float(G), float(P))
+        q = pts - ctr                                                 # écart de chaque point à l'ellipse (≈ px)
+        ru = q @ u / (0.5 * G); rv = q @ v / (0.5 * P)
+        rho = np.hypot(ru, rv)                                        # 1 = sur l'ellipse
+        ecart = np.abs(rho - 1) * np.hypot(0.5 * G * ru, 0.5 * P * rv) / np.maximum(rho, 1e-9)
+        mad = 1.4826 * float(np.median(ecart[garde]))
+        garde = ecart < max(3 * mad, 0.5)
+    return ell
+
+
 def lacet(pts):
     """Surface d'un polygone (formule du lacet), px²."""
     x, y = pts[:, 0], pts[:, 1]
@@ -725,17 +765,30 @@ def methode2(img, cal):
         re2 = lisse_median_tour(np.where(garde, re_, rb + modele), 15)   # vu + modèle, sans dents de scie (± 3,5°)
     bois = np.column_stack([cx + rb * np.cos(th), cy + rb * np.sin(th)])
     face = None if re2 is None else np.column_stack([cx + re2 * np.cos(th), cy + re2 * np.sin(th)])
-    # --- 6. MESURES sur les vrais contours
-    Gb, Pb, u, v, ctr = pied_a_coulisse(bois)
-    G_b, P_b, S_b = cal.d(Gb), cal.d(Pb), cal.s(lacet(bois))
+    # --- 6. OBLONGS : une ellipse sur le bord du bois (jaune), une sur le bord de l'écorce (orange) ;
+    #        toutes les mesures sont prises SUR CES OBLONGS (ce qui est dessiné = ce qui est mesuré)
+    ell_b = ellipse_robuste(bois)
+    if ell_b is None:
+        res["msg"] = "bord du bois introuvable"; return res
+    ctr, u, v, Gb, Pb = ell_b
+    G_b, P_b, S_b = cal.d(Gb), cal.d(Pb), cal.s(math.pi / 4 * Gb * Pb)
+    ell_f = None
     if face is not None:
-        Gx, Px, *_ = pied_a_coulisse(face)
-        G_x, P_x, S_x = cal.d(Gx), cal.d(Px), cal.s(lacet(face))
+        # OBLONG ORANGE = l'oblong du bois agrandi de l'épaisseur d'écorce (bois et écorce = 2 cylindres de même axe,
+        # coupés par le même plan → 2 ellipses de même centre, même direction, même rapport G/P) :
+        #   P_ext = P_bois + 2e   (e mesurée aux 2 bouts du PETIT axe : là, derrière l'écorce, il y a le fond)
+        #   G_ext = G_bois × P_ext / P_bois
+        # → l'oblong orange ne part plus dans la tige ni dans l'ombre de la table.
         phi_v = math.atan2(v[1], v[0])                                # direction du petit axe
         dphi = np.minimum(np.abs((th - phi_v + math.pi) % (2 * math.pi) - math.pi),
                           np.abs((th - phi_v) % (2 * math.pi) - math.pi))
         prs = dphi < math.radians(ANGLE_ECORCE)                       # rayons aux 2 bouts du petit axe
-        e_px = float(np.median(np.where(garde, gap, modele)[prs]))   # épaisseur vue (ou modèle) au petit axe
+        ep_ray = np.where(garde, gap, modele)[prs]                    # épaisseur vue (ou modèle) le long des rayons
+        cos_v = np.abs(np.cos(th[prs] - phi_v))                       # rayon ≠ normale : on ramène sur le petit axe
+        e_px = float(np.median(ep_ray * cos_v))
+        Px = Pb + 2 * e_px; Gx = Gb * Px / Pb
+        ell_f = (ctr, u, v, Gx, Px)
+        G_x, P_x, S_x = cal.d(Gx), cal.d(Px), cal.s(math.pi / 4 * Gx * Px)
         cat = categorie(Gx, Px)
         angle = math.degrees(math.acos(min(Px / Gx, 1.0)))
     else:
@@ -745,7 +798,9 @@ def methode2(img, cal):
     e_mm = ECORCE_MM if ECORCE_MM is not None else cal.l(e_px)
     if ECORCE_MM is not None and face is None:                        # épaisseur fixe : face = bois + 2 e
         P_x = P_b + 2 * e_mm; G_x = G_b * P_x / P_b; S_x = math.pi / 4 * G_x * P_x
-    res.update(ok=True, bord=bois, face=face, vu=garde, vu_brut=vu, th=th, gap=gap, modele=modele, centre=ctr,
+    res.update(ok=True, bord=bois, face=face, ell_bois=ell_b, ell_face=ell_f,
+               oblong_bois=contour_ellipse(ctr, u, v, Gb, Pb, 360),
+               oblong_face=None if ell_f is None else contour_ellipse(*ell_f, 360), vu=garde, vu_brut=vu, th=th, gap=gap, modele=modele, centre=ctr,
                G_px=Gb, P_px=Pb, u=u, v=v, G_bois=G_b, P_bois=P_b, S_bois=S_b, G=G_x, P=P_x, S=S_x,
                e=e_mm, e_px=e_px, e_mesuree=face is not None, vu_pct=100 * garde.mean(), angle=angle, cat=cat,
                polaire=Pol, r_pol=r, pas_r=pas_r, rb=rb, re=re_, re2=re2, cx=cx, cy=cy)
@@ -786,7 +841,7 @@ def dessin(img, res):
     return img, (max(0, x0), max(0, y0), min(W, x1), min(H, y1))
 
 
-def traits(t, vers, res, ep=None):
+def traits(t, vers, res, ep=None, vert=True):
     """
     Dessins sur la case DÉJÀ ZOOMÉE (épaisseur fixe à l'écran) : jaune = contour du bois ; orange = contour de la face
     entière ; vert = bord de l'écorce vraiment VU ; violet = grand D du bois ; cyan = petit D du bois ; rouge = centre.
@@ -797,11 +852,12 @@ def traits(t, vers, res, ep=None):
             ligne(t, vers(res["contour"].reshape(-1, 2)), (0, 0, 255), ep, ferme=True)
         return
     if res["methode"] == 2:
-        ligne(t, vers(res["bord"]), (0, 215, 255), ep, ferme=True)                    # contour du bois (jaune)
-        if res.get("face") is not None:
-            ligne(t, vers(res["face"]), (0, 140, 255), ep, ferme=True)                # contour de la face (orange)
-            for q in vers(res["face"][res["vu"]]):                                    # bord de l'écorce VU (vert)
-                cv2.circle(t, (int(round(q[0])), int(round(q[1]))), max(1, ep - 1), (0, 255, 0), -1, cv2.LINE_AA)
+        if res.get("oblong_face") is not None:
+            if vert:                                                                  # points du bord VU (vert, vue technique)
+                for q in vers(res["face"][res["vu"]][::3]):
+                    cv2.circle(t, (int(round(q[0])), int(round(q[1]))), 1, (0, 255, 0), -1, cv2.LINE_AA)
+            ligne(t, vers(res["oblong_face"]), (0, 140, 255), ep, ferme=True)         # OBLONG EXTÉRIEUR (orange)
+        ligne(t, vers(res["oblong_bois"]), (0, 215, 255), ep, ferme=True)             # OBLONG INTÉRIEUR, bois (jaune)
     else:
         ligne(t, vers(res["bord"]), (0, 255, 0), ep, ferme=True)                      # méthode 1 : silhouette (vert)
     G, P, u, v, ctr = res["G_px"], res["P_px"], res["u"], res["v"], res["centre"]
@@ -867,7 +923,10 @@ def zoom_tuile(d, box, w, h):
 
 def texte_lisible(img, txt, org, taille, coul, ep=1):
     """Texte avec un contour noir : lisible sur le bois clair comme sur le fond."""
-    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, taille, (0, 0, 0), ep + 3, cv2.LINE_AA)
+    # contour noir = le MÊME texte (même épaisseur, donc mêmes espacements) décalé de 2 px autour ;
+    # (un texte plus épais est aussi plus LARGE avec OpenCV → les 2 ne se superposaient pas)
+    for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1)):
+        cv2.putText(img, txt, (org[0] + dx, org[1] + dy), cv2.FONT_HERSHEY_SIMPLEX, taille, (0, 0, 0), ep, cv2.LINE_AA)
     cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, taille, coul, ep, cv2.LINE_AA)
 
 
@@ -1000,24 +1059,65 @@ BOUTONS = [("ENREGISTRER", ord('s'), (46, 125, 50)), ("VUE TECHNIQUE", ord('e'),
            ("QUITTER", ord('q'), (40, 40, 198))]
 
 
-def ecran_tactile(principal=False):
-    """
-    Position et taille de l'ÉCRAN TACTILE, lues avec xrandr : le 2e écran (pas le principal) s'il y en a 2,
-    sinon le seul écran. Renvoie (x, y, largeur, hauteur) ou None (xrandr absent : fenêtre au hasard).
-    """
+def liste_ecrans():
+    """Écrans branchés, lus avec xrandr : [(nom, principal?, x, y, largeur, hauteur)]."""
     try:
         txt = subprocess.run(["xrandr", "--query"], capture_output=True, text=True, timeout=3).stdout
     except Exception:
-        return None
+        return []
     ecr = []
     for l in txt.splitlines():
         m = re.match(r"^(\S+) connected( primary)? (\d+)x(\d+)\+(\d+)\+(\d+)", l)
         if m:
-            ecr.append((m.group(2) is not None, int(m.group(5)), int(m.group(6)), int(m.group(3)), int(m.group(4))))
+            ecr.append((m.group(1), m.group(2) is not None, int(m.group(5)), int(m.group(6)),
+                        int(m.group(3)), int(m.group(4))))
+    return ecr
+
+
+def ecran_tactile(principal=False, nom=None):
+    """
+    Écran où ouvrir l'affichage. Ordre de choix :
+      1) --ecran NOM (ou variable VITIS_ECRAN=NOM) : cette sortie xrandr ;
+      2) --ecran-principal : l'écran principal ;
+      3) sinon l'écran TACTILE = celui qui n'est PAS le principal ; si aucun n'est marqué principal,
+         celui qui n'est pas en haut à gauche (0, 0) — l'écran du bureau y est presque toujours.
+    Renvoie (nom, x, y, largeur, hauteur) ou None (xrandr absent).
+    """
+    ecr = liste_ecrans()
+    for e in ecr:                                                     # la liste, pour choisir avec --ecran
+        print(f"   écran {e[0]:10s} {e[4]}x{e[5]} à ({e[2]}, {e[3]})" + ("  [principal]" if e[1] else ""))
     if not ecr:
         return None
-    choix = [e for e in ecr if e[0] == principal] or ecr
-    return choix[0][1:]
+    nom = nom or os.environ.get("VITIS_ECRAN")
+    if nom:
+        for e in ecr:
+            if e[0] == nom:
+                return (e[0],) + e[2:]
+        print(f"   écran « {nom} » introuvable → choix automatique")
+    if principal:
+        choix = [e for e in ecr if e[1]] or [e for e in ecr if (e[2], e[3]) == (0, 0)] or ecr
+    elif len(ecr) == 1:
+        choix = ecr
+    elif any(e[1] for e in ecr):
+        choix = [e for e in ecr if not e[1]]
+    else:
+        choix = [e for e in ecr if (e[2], e[3]) != (0, 0)] or ecr[1:]
+    return (choix[0][0],) + choix[0][2:]
+
+
+def toucher_sur_ecran(sortie):
+    """
+    Le DOIGT doit agir sur l'écran tactile, pas sur tout le bureau : xinput map-to-output <appareil tactile> <sortie>.
+    (Marche en X11 ; en Wayland, régler une fois dans Paramètres → Écrans.)
+    """
+    try:
+        txt = subprocess.run(["xinput", "list", "--name-only"], capture_output=True, text=True, timeout=3).stdout
+    except Exception:
+        return
+    for n in txt.splitlines():
+        if re.search(r"touch|ilitek|eGalax|goodix|golday|wacom|multi-?touch", n, re.I) and "pen" not in n.lower():
+            r = subprocess.run(["xinput", "map-to-output", n.strip(), sortie], capture_output=True, text=True)
+            print(f"   tactile « {n.strip()} » → {sortie}" + ("" if r.returncode == 0 else " (échec : " + r.stderr.strip() + ")"))
 
 
 def zones_boutons(W, H):
@@ -1041,21 +1141,51 @@ def barre_boutons(t, vue_tech):
 
 def ecran_operateur(img, res, cal, etat, W, H):
     """
-    ÉCRAN OPÉRATEUR : à gauche l'image (oblong orange = face entière, jaune = bois, G violet et P cyan avec leurs
-    valeurs) ; à droite la CATÉGORIE en gros (oblong orange) et les mesures. Texte sans accents (OpenCV).
+    ÉCRAN OPÉRATEUR : à gauche, EN HAUT « CE QUE VOIT LA CAMÉRA » (image entière, cadre blanc = zone zoomée) et la
+    jauge de placement ; EN BAS « ZOOM » sur la face (oblong orange = face entière, jaune = bois, G violet et P cyan
+    avec leurs valeurs) ; à droite la CATÉGORIE en gros (oblong orange) et les mesures. Texte sans accents (OpenCV).
     """
     t = np.full((H, W, 3), 20, np.uint8)
     hz = H - BARRE_H
-    wi = int(W * 0.60)                                                # 60 % de la largeur pour l'image
-    d, box = dessin(img, res)
-    z, vers = zoom_tuile(d, box, wi, hz)
-    traits(z, vers, res)                                              # dessins tracés APRÈS le zoom (traits fins)
+    wi = int(W * 0.60)                                                # 60 % de la largeur pour les images
     k = max(0.7, min(1.4, W / 1920 * 1.1))                            # taille du texte selon l'écran
-    etiquettes(z, vers, res, cal, taille=k)
-    t[:hz, :wi] = z
-    if "infos" in res:                                                # AIDE AU PLACEMENT (méthode 2)
+    hb = int(30 * k)                                                  # hauteur des bandeaux de titre
+    hj = max(52, int(56 * k)) if "infos" in res else 0                         # hauteur de la jauge de placement
+    h1 = int(hz * 0.40)                                               # image ENTIÈRE : 40 % de la hauteur
+    h2 = hz - h1 - hj - 2 * hb - 6                                    # ZOOM : le reste
+    d, box = dessin(img, res)
+    # --- 1. CE QUE VOIT LA CAMÉRA : l'image entière, réduite
+    y = 0
+    cv2.rectangle(t, (0, y), (wi, y + hb), (40, 40, 40), -1)
+    cv2.putText(t, "CE QUE VOIT LA CAMERA (image entiere)", (10, y + int(hb * 0.72)), cv2.FONT_HERSHEY_SIMPLEX,
+                0.62 * k, (255, 255, 255), 1, cv2.LINE_AA)
+    y += hb
+    e1, vers1 = zoom_tuile(d, None, wi, h1)
+    if res.get("ok"):
+        traits(e1, vers1, res, ep=1, vert=False)                      # oblongs en fin (l'image est petite)
+    if box:                                                           # cadre blanc = la partie montrée dans le ZOOM
+        a_, b_ = vers1(np.array([[box[0], box[1]], [box[2], box[3]]]))
+        cv2.rectangle(e1, tuple(int(round(q)) for q in a_), tuple(int(round(q)) for q in b_), (255, 255, 255), 1, cv2.LINE_AA)
+        texte_lisible(e1, "zoom", (int(a_[0]) + 4, max(int(a_[1]) - 6, 14)), 0.5 * k, (255, 255, 255), 1)
+    t[y:y + h1, :wi] = e1
+    y += h1
+    if hj:                                                            # AIDE AU PLACEMENT (taille de la face)
         pl_txt, pl_coul = res["placement"]
-        jauge(t, res["infos"], 20, hz - 70, wi - 40, 50, pl_txt, pl_coul, k)
+        jauge(t, res["infos"], 20, y + 3, wi - 40, hj - 6, pl_txt, pl_coul, k)
+        y += hj
+    # --- 2. ZOOM sur la face
+    y += 6
+    cv2.rectangle(t, (0, y), (wi, y + hb), (40, 40, 40), -1)
+    fz = None
+    if box:                                                           # grossissement affiché à l'opérateur
+        fz = min(wi / max(1, box[2] - box[0]), h2 / max(1, box[3] - box[1])) / min(wi / img.shape[1], h1 / img.shape[0])
+    cv2.putText(t, "ZOOM sur la face" + (f"  (x{fz:.1f} par rapport a l'image entiere)".replace(".", ",") if fz else ""),
+                (10, y + int(hb * 0.72)), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * k, (255, 255, 255), 1, cv2.LINE_AA)
+    y += hb
+    z, vers = zoom_tuile(d, box, wi, h2)
+    traits(z, vers, res, vert=False)                                  # oblongs tracés APRÈS le zoom (traits fins)
+    etiquettes(z, vers, res, cal, taille=0.85 * k)
+    t[y:y + h2, :wi] = z
     x = wi + 30
     ok = res.get("ok")
     cat = res.get("cat") if ok else None
@@ -1210,16 +1340,31 @@ def main():
     cal_px, ref_mm, moy, dern_moy = None, None, None, []
     fen = "Camera 2 - face coupee (contours deplies)  -  q quitter"
     cv2.namedWindow(fen, cv2.WINDOW_NORMAL)
-    geo = ecran_tactile(principal="--ecran-principal" in sys.argv)   # (x, y, largeur, hauteur) de l'écran tactile
-    W, H = (geo[2], geo[3]) if geo else (1920, 1080)
+    nom_ecr = sys.argv[sys.argv.index("--ecran") + 1] if "--ecran" in sys.argv[:-1] else None
+    geo = ecran_tactile(principal="--ecran-principal" in sys.argv, nom=nom_ecr)   # (nom, x, y, largeur, hauteur)
+    W, H = (geo[3], geo[4]) if geo else (1920, 1080)
+
+    def placer():
+        """Fenêtre sur l'écran choisi, en plein écran. Il faut la DÉPLACER AVANT le plein écran (sinon elle reste
+        en plein écran sur l'écran où elle est née = le bureau)."""
+        cv2.setWindowProperty(fen, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_NORMAL)
+        if geo:
+            cv2.moveWindow(fen, geo[1] + 40, geo[2] + 40)            # un peu à l'intérieur de l'écran tactile
+        cv2.waitKey(80)                                               # laisse le gestionnaire de fenêtres la déplacer
+        cv2.setWindowProperty(fen, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+        cv2.waitKey(30)
+
     if "--fenetre" in sys.argv:                                       # mode développement : fenêtre normale
         W, H = 1600, 900
         cv2.resizeWindow(fen, W, H)
     else:
+        cv2.imshow(fen, np.zeros((H, W, 3), np.uint8))               # la fenêtre doit EXISTER avant d'être déplacée
+        cv2.waitKey(50)
+        placer()
         if geo:
-            cv2.moveWindow(fen, geo[0], geo[1])                       # sur l'écran tactile…
-        cv2.setWindowProperty(fen, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)   # …en plein écran
-    print("Écran :", f"{W}×{H} à ({geo[0]}, {geo[1]})" if geo else "inconnu (xrandr absent) → 1920×1080")
+            toucher_sur_ecran(geo[0])
+    print("Affichage :", f"{geo[0]} {W}×{H} à ({geo[1]}, {geo[2]})" if geo else "écran inconnu (xrandr absent) → 1920×1080")
+    n_aff = 0                                                         # nombre d'images affichées
     vue_tech = False                                                  # False = ÉCRAN OPÉRATEUR, True = 4 fenêtres
     clic = []                                                         # touches « tapées » sur l'écran tactile
 
@@ -1274,6 +1419,9 @@ def main():
             mos, d = mosaique(img, res, cal, etat)
             vue = ecran_technique(mos, W, H) if vue_tech else ecran_operateur(img, res, cal, etat, W, H)
             cv2.imshow(fen, vue)
+            n_aff += 1
+            if n_aff in (5, 30) and "--fenetre" not in sys.argv:      # re-placer : certains bureaux ignorent le 1er
+                placer()
             k = cv2.waitKey(1) & 0xFF
             if k == 255 and clic:
                 k = clic.pop(0)                                       # bouton touché sur l'écran

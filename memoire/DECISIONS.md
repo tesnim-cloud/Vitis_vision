@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 10/12/2026 (soir) : installation, moteurs, essais
+- [D] RPi sans écran : accès par Raspberry Pi Connect, code par VS Code. Internet par Wi-Fi. Adresse Ethernet à régler : 192.168.10.2 (PC 192.168.10.1, code de Tesnim). [H] Sans passerelle sur l'Ethernet.
+- [D] Vérifier que le service de la V3 n'est pas installé (essai 0).
+- [D] 2 moteurs identiques, NEMA 24 ; courant à relever sur la plaque. Remplace l'hypothèse « comme la V3 (24IP65-30) » pour le courant.
+- [D] DM860H : réglage de base proposé pour les essais, affiné ensuite. [H] Courant sous celui de la plaque ; translation 1600 pas / tr, rotation 6400 pas / tr.
+- [D] Essais sur la RPi : affichage CLI propre, lancés depuis Geany (Ctrl+C ferme la fenêtre). [H] Menu au clavier, arrêt par `q`, rapport écrit, arrêt sûr sur SIGHUP.
+- [D] Temporisations des EV de la V3 comme base, à corriger au banc.
+
 ## 10/12/2026 (soir) : protocole v1
 - [D] `rpi/PROTOCOLE.md` v1 validé par Julien, transmis à Tesnim. Les points [H] restent ajustables après les essais ; après le 14/12, compatibilité gardée ou version changée.
 

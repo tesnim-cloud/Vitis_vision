@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 10/12/2026 (soir) : installation de la RPi, moteurs, affichage des essais
+Julien : RPi installée par Tesnim, normalement comme la V3 ; adresse Ethernet à régler (192.168.10.2, d'après le code de Tesnim) ; Internet par Wi-Fi ; code édité sur la RPi avec VS Code ; accès par Raspberry Pi Connect, jamais d'écran ni de clavier. Service de la V3 normalement absent, à vérifier. 2 moteurs identiques NEMA 24 (pas 34), courant à vérifier ; réglage de base des DM860H à proposer, puis affiner ; essai 1 à préparer proprement. Essais lancés depuis Geany : Ctrl+C ferme la fenêtre, donc affichage CLI propre. Temporisations des EV de la V3 comme base. Plan de nuit mis à jour (N9 : essai 0 de vérification du système, essai 1 repris ; tous les essais avec menu, `q`, rapport, SIGHUP ; N11 : installation sans écran, adresse sans passerelle).
+
 ## 10/12/2026 (soir) : vérification des tâches de nuit, nouvelles questions
 Julien demande si les tâches de la nuit sont à jour et s'il reste des questions. Les 12 tâches (N1 20:00 à N12 07:00) sont actives ; elles lisent le plan et la consigne au moment de partir, donc les ajustements du soir sont pris en compte. Une autre tâche planifiée (FOLIOFORGE, autre projet) tourne vers 02:00 en parallèle. Questions posées : installation de la RPi (système, utilisateur, IP, Internet, copie du code), service de la V3 encore installé, moteurs et réglage des DM860H, temporisations des EV.
 

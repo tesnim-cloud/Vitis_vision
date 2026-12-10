@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 10/12/2026 (soir) : CLAUDE.md racine lisible par la session de Tesnim
+Julien demande si Tesnim peut comprendre le protocole en faisant lire le dépôt à son Claude. Oui, tout est sur GitHub. Piège corrigé : le `CLAUDE.md` racine, écrit pour les sessions de Julien, disait « dossiers de la vision : ne pas modifier » et aurait bloqué le Claude de Tesnim sur son propre code. Ajout d'une section « Qui travaille ? » : pour Tesnim, lire `rpi/PROTOCOLE.md` (§ 12 d'abord), puis `rpi/GUIDE_TESNIM.md` et `rpi/client_pc/` ; ne pas modifier `rpi/` ni `schema_elec/`.
+
 ## 10/12/2026 (soir) : protocole v1 validé et transmis
 Julien valide le protocole v1 et demande de l'envoyer à Tesnim, de commiter et de mettre le dépôt à jour. `rpi/PROTOCOLE.md` passe en « v1 validée » ; poussé sur GitHub (`rpi/PROTOCOLE.md`). L'assistant n'a pas de canal vers Tesnim : message prêt à envoyer rédigé pour Julien.
 

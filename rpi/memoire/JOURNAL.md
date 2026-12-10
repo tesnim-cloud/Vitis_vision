@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 10/12/2026 (soir) : vérification des tâches de nuit, nouvelles questions
+Julien demande si les tâches de la nuit sont à jour et s'il reste des questions. Les 12 tâches (N1 20:00 à N12 07:00) sont actives ; elles lisent le plan et la consigne au moment de partir, donc les ajustements du soir sont pris en compte. Une autre tâche planifiée (FOLIOFORGE, autre projet) tourne vers 02:00 en parallèle. Questions posées : installation de la RPi (système, utilisateur, IP, Internet, copie du code), service de la V3 encore installé, moteurs et réglage des DM860H, temporisations des EV.
+
 ## 10/12/2026 (soir) : CLAUDE.md racine lisible par la session de Tesnim
 Julien demande si Tesnim peut comprendre le protocole en faisant lire le dépôt à son Claude. Oui, tout est sur GitHub. Piège corrigé : le `CLAUDE.md` racine, écrit pour les sessions de Julien, disait « dossiers de la vision : ne pas modifier » et aurait bloqué le Claude de Tesnim sur son propre code. Ajout d'une section « Qui travaille ? » : pour Tesnim, lire `rpi/PROTOCOLE.md` (§ 12 d'abord), puis `rpi/GUIDE_TESNIM.md` et `rpi/client_pc/` ; ne pas modifier `rpi/` ni `schema_elec/`.
 

@@ -1,4 +1,4 @@
-# machine — vision de la machine Vitis Optima (caméra 1 + caméra 2 + IHM tactile)
+# machine : vision de la machine Vitis Optima (caméra 1 + caméra 2 + IHM tactile)
 
 Tout ce qu'il faut pour faire tourner la vision de la machine, **sur un seul écran** :
 
@@ -111,3 +111,4 @@ appliqués tout de suite, **ENREGISTRER** les garde dans `vision/parametres.json
 - **Branche tenue** (pas posée sur la table), **fond uni**, face nette ; la jauge « PLACEMENT » sous l'image de la
   caméra 2 dit si la face est trop loin / trop près (idéal : 30 à 60 % de la hauteur de l'image).
 - Les seuils des catégories sont des valeurs de départ : à ajuster après un lot de test (`vision/classification.py`).
+  

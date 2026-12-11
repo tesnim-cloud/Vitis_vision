@@ -8,6 +8,9 @@ Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `me
 ## 10/12/2026 (nuit, tâche N1) : logique, config, squelette (sans Julien)
 Écrits : `rpi/LOGIQUE.md` (fils, états, position mémorisée, séquences des ordres 0 à 10, défauts, démarrage, brochage), `rpi/vitis_rpi/config.py` (brochage de la V3 cité ligne par ligne, tout « à vérifier », `verifier_config()`, `resume_a_verifier()`), squelettes des modules, `rpi/.gitignore`, `rpi/tests/` (31 tests verts). Choix important [H] : tant que la course n'est pas mesurée (essai 3), `COURSE_NOMINALE_MM = None` et les translations 2 et 3 sont refusées (`E11`) : pas de course inventée sans butée mécanique. Autres choix [H] : `SUIVI_NUIT_2026-12-10.md`.
 
+## 11/12/2026 (midi) : bilan de la nuit, tâches supprimées
+PC réveillé à 09:47 : N1 à N5 faites à l'heure, N6 à N8 faites en rattrapage le matin (une seule session, verrou respecté). N9 à N12 **non faites** : la session de rattrapage s'est arrêtée à 10:10 en voyant `memoire/02_MATERIEL.md`, `DECISIONS.md`, `JOURNAL_ECHANGES.md` modifiés par une autre session de Julien (choix du mini PC, non commité). Vérifié à 12:50 : 248 tests unitaires verts (110 s) ; `main.py` n'est qu'un squelette ; pas de service, pas d'essais 0 / 2 / 3, pas de relecture, pas de README d'installation, pas de guide de Tesnim, pas de rapport. Les 14 tâches planifiées Vitis (toutes passées) sont supprimées à la demande de Julien.
+
 ## 10/12/2026 (soir) : Raspberry Pi Connect en mode bureau
 Précision de Julien : Raspberry Pi Connect s'utilise en mode bureau (souris, explorateur, Geany sur un bureau graphique à distance). Les tests et essais restent en ligne de commande. Plan de nuit corrigé. Julien valide l'ordre du plan d'action (banc du 11/12, puis week-end, puis 14/12).
 

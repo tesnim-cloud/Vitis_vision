@@ -17,7 +17,7 @@ Inspiration (sans copie) : `Vitis-Optima/indus_V3/LOGIQUE.md`. Statuts : [D] dé
 | principal (`main`) | démarrage, mise en sécurité finale (`finally`) | lance et arrête les autres |
 | réseau (`serveur`) | lit les lignes, répond `HELLO` / `PONG`, chien de garde, écrit les réponses et `EVT` | file d'ordres → exécuteur ; file de sortie ← tous |
 | exécuteur | un ordre à la fois : vérifie, `ACK`, exécute, `DONE` / `ERR`, base | lit la file d'ordres ; `ETAT` et `ARRET` traités tout de suite (§ 6) |
-| entrées | lit le MCP 0x26 à 1 kHz (V3 l. 471), anti-rebond, détecte les changements, arrête le mouvement sur fin de course | drapeau d'arrêt du mouvement ; `EVT CAPTEUR` / `PUISSANCE` |
+| entrées | lit les MCP à 1 kHz (V3 l. 471), anti-rebond, détecte les changements, puissance (KM1), relecture des MCP ; pose le drapeau d'arrêt sur coupure de puissance et sur E30. [H, N6] L'arrêt sur fin de course pendant un mouvement est fait par `axes.py` (lectures brutes, § 5.3) | drapeau d'arrêt ; `EVT CAPTEUR` / `PUISSANCE` ; défauts E12, E22 (deux fins de course au repos), E30 |
 | impulsions | un fil par mouvement : pas sur PUL, rampe, budget de pas | drapeau d'arrêt ; compteur de pas lu sous verrou |
 
 Règles : aucune variable partagée sans verrou ; l'état de la machine (position, défauts, mode) n'est modifié que par l'exécuteur, sauf le **drapeau d'arrêt** (posé par n'importe quel fil, lu par le fil d'impulsions à chaque pas).

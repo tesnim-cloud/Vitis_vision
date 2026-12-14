@@ -106,6 +106,19 @@ def verifier(rapport: ce.Rapport) -> int:
     autres = [l for l in sortie.splitlines() if "essai_00" not in l and l.strip()] if code == 0 else []
     note(None if autres else True,
          "autres programmes Python : " + ("; ".join(autres)[:200] if autres else "aucun"))
+    # Les essais de Tesnim (connection/test_msg/pi_server.py, test_send_file/slave.py)
+    # écoutent aussi le port 5005 ; slave.py exécute le code reçu (memoire/05 C16).
+    tesnim = [l for l in autres if "slave.py" in l or "pi_server.py" in l]
+    if tesnim:
+        note(False, "programme d'essai de Tesnim sur le port " f"{cfg.PORT_ECOUTE} : " + "; ".join(tesnim)[:150]
+             + " : l'arrêter (le programme de la RPi ne pourra pas écouter)")
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("0.0.0.0", cfg.PORT_ECOUTE))
+        note(True, f"port {cfg.PORT_ECOUTE} libre")
+    except OSError:
+        note(False, f"port {cfg.PORT_ECOUTE} déjà pris (programme de la RPi lancé, ou essai de Tesnim) : "
+                    f"sudo ss -ltnp | grep {cfg.PORT_ECOUTE}")
 
     ce.etape("Réseau et heure")
     code, sortie = commande(["ip", "-4", "-o", "addr", "show"])

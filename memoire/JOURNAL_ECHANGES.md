@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 : chemin du dépôt sur la RPi (Julien)
+Copie d'écran (Raspberry Pi Connect) : dépôt cloné en entier dans `/home/bebl/Desktop/Vitis_vision` (pas `~/Vitis_vision` comme supposé). Corrigé dans `rpi/` : service (`WorkingDirectory`), README, procédure, guide de Tesnim, README des essais, `securite.py`. Vu aussi : `slave.py` de Tesnim ouvert dans VS Code sur la RPi ; il écoute le port 5005 et exécute le code reçu (05 C16). Essai 0 : contrôle ajouté (port 5005 libre, essai de Tesnim lancé). Fichier `.lgd-nfy0` à la racine : fichier de travail de `lgpio`, laissé (pas dans `rpi/`).
+
 ## 14/12/2026 : Geany, liaison, AU (Julien)
 Julien : RPi sur Internet par Wi-Fi ; câble Ethernet jusqu'au mini PC (comme le protocole). Tous les essais lancés depuis Geany, affichage CLI lisible ; copies d'écran par Raspberry Pi Connect. AU non câblé vers la RPi ; « l'AU coupe tout ». Fait : `rpi/lancer.py` (menu unique, F5 dans Geany, lance chaque essai et programme puis revient), pas de double « Entrée » sous le menu ; `PROCEDURE_BANC.md` (lancement, AU coupe tout). Incohérence consignée : 05 C20 (AU qui coupe la RPi, contraire au cadrage). Question posée : provisoire ou définitif.
 

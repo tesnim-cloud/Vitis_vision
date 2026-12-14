@@ -33,7 +33,7 @@ Ce que dit la doc `lgpio` (abyz.me.uk/lg, lue le 10/12) : `tx_pulse`, `tx_pwm` e
 **Non testé** : PWM matériel du RP1 (`/sys/class/pwm`). Les broches PUL 17 et 27 ne sont a priori pas des sorties PWM matérielles : à vérifier. Ce serait une autre piste si `tx_pulse` ne suffit pas (changement de broche, donc de PCB).
 
 ### Avant de commencer
-1. Copier le dossier `rpi/essais/` sur la RPi (clé USB ou `scp`), par exemple dans `/home/bebl/Desktop/essais/`.
+1. Rien à copier : les essais sont dans le dépôt, `/home/bebl/Desktop/Vitis_vision/rpi/essais/` (relevé le 14/12). Le plus simple : `rpi/lancer.py` dans Geany, F5.
 2. Vérifier que `lgpio` et `smbus2` sont installés (ils l'étaient pour la V3) : `python3 -c "import lgpio, smbus2"`.
 3. Arrêter le service s'il tourne (le script refuse de démarrer sinon) :
    `sudo systemctl stop vitis-optima.service`
@@ -45,7 +45,7 @@ Ce que dit la doc `lgpio` (abyz.me.uk/lg, lue le 10/12) : `tx_pulse`, `tx_pwm` e
 Conseillé : **48 V des drivers coupé** (la RPi et le PCB restent alimentés). Le script met ENA = 1 de toute façon.
 
 ```
-cd /home/bebl/Desktop/essais
+cd /home/bebl/Desktop/Vitis_vision/rpi/essais
 python3 essai_01_frequence_impulsions.py a
 ```
 Options utiles :

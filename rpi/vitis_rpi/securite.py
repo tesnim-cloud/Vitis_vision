@@ -5,7 +5,7 @@ securite.py : remet le PCB en état sûr, puis sort. Aucun mouvement.
 Lancé par systemd après tout arrêt du service (ExecStopPost de vitis-rpi.service),
 même après un crash ou un SIGKILL : les MCP23017 gardent sinon leur dernière
 sortie (un relais de coupe resterait à 1). Utilisable à la main :
-    cd ~/Vitis_vision/rpi && python3 -m vitis_rpi.securite
+    cd /home/bebl/Desktop/Vitis_vision/rpi && python3 -m vitis_rpi.securite
 Ouvrir le matériel configure les MCP : relais à 0, ENA = 1 (moteurs libres), PUL à 0
 (materiel.py, Materiel.ouvrir). Ajouté après la revue N10 (14/12/2026).
 """

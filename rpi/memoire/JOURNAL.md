@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (après-midi) : chemin réel du dépôt sur la RPi
+`/home/bebl/Desktop/Vitis_vision` (clone complet). Service, README, procédure, guides mis à jour. Essai 0 : vérifie que le port 5005 est libre et qu'aucun essai de Tesnim (`slave.py`, `pi_server.py`) ne tourne.
+
 ## 14/12/2026 (après-midi) : lancement par Geany, AU qui coupe tout
 Menu `rpi/lancer.py` (F5 dans Geany) : essais 0, 2, 1, 3, 4, vérification de config.py, programme réel, simulation, maintenance ; retour au menu après chaque programme. `commun_essais.attendre_fin_fenetre` ne demande plus Entrée sous le menu (`VITIS_LANCEUR`). AU : coupe tout au 14/12, RPi comprise (05 C20). Ethernet vers le mini PC, Internet par Wi-Fi.
 

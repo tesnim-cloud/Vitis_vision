@@ -40,7 +40,7 @@ Accès : Raspberry Pi Connect en mode bureau (souris, explorateur, terminal, Gea
    sudo nmcli con up "Wired connection 1"
    ```
    Côté PC : 192.168.10.1/24, sans passerelle non plus sur ce port.
-3. **Code** : clone partiel (seulement `rpi/` et `memoire/`, le dépôt complet pèse ~300 Mo à cause des images) :
+3. **Code** : sur la RPi de la machine, le dépôt est **déjà cloné en entier** dans `/home/bebl/Desktop/Vitis_vision` (relevé le 14/12/2026). Mise à jour : `cd /home/bebl/Desktop/Vitis_vision && git pull`. Pour une autre RPi, clone partiel (seulement `rpi/` et `memoire/`, le dépôt complet pèse ~300 Mo à cause des images) :
    ```
    cd ~
    git clone --filter=blob:none --sparse https://github.com/tesnim-cloud/Vitis_vision.git
@@ -50,13 +50,13 @@ Accès : Raspberry Pi Connect en mode bureau (souris, explorateur, terminal, Gea
    Le dépôt est privé : il faut un compte GitHub autorisé (identifiants de Julien ou de Tesnim). Mise à jour ensuite : `git pull`.
 4. **Vérification** : essai 0 (aucun mouvement) :
    ```
-   cd ~/Vitis_vision/rpi
+   cd /home/bebl/Desktop/Vitis_vision/rpi
    python3 essais/essai_00_verification_systeme.py
    ```
    Tout doit être OK, sauf ce qui dépend du câblage (PC éteint, Internet).
 
 ## Lancer
-Depuis `~/Vitis_vision/rpi` :
+Depuis `/home/bebl/Desktop/Vitis_vision/rpi` :
 | Quoi | Commande |
 |---|---|
 | Programme (machine réelle) | `python3 -m vitis_rpi.main` |
@@ -68,7 +68,7 @@ Arrêt : `q` + Entrée, ou fermer la fenêtre. Toute sortie remet relais à 0 et
 Codes de sortie : 0 normal, 1 erreur, 2 config.py incorrect, 3 un autre programme pilote le PCB, 4 adresse d'écoute indisponible.
 
 ## Service au démarrage
-Adapter `User`, `WorkingDirectory` et `ExecStart` dans `vitis-rpi.service` (hypothèse : utilisateur `bebl`, clone dans `/home/bebl/Vitis_vision`), puis :
+Adapter `User`, `WorkingDirectory` et `ExecStart` dans `vitis-rpi.service` (utilisateur `bebl`, clone dans `/home/bebl/Desktop/Vitis_vision`, relevés le 14/12), puis :
 ```
 sudo cp vitis-rpi.service /etc/systemd/system/
 sudo systemctl daemon-reload

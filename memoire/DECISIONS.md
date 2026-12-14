@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 : dépôt sur la RPi
+- [C] Utilisateur `bebl`, dépôt cloné en entier dans `/home/bebl/Desktop/Vitis_vision` (copie d'écran de Julien). Remplace l'hypothèse `/home/bebl/Vitis_vision`.
+
 ## 14/12/2026 : liaison, lancement des essais, AU
 - [C] RPi sur Internet par Wi-Fi ; Ethernet direct RPi ↔ mini PC (P § 2).
 - [D] Tous les essais lancés depuis Geany, affichage CLI lisible ; retours par copies d'écran (Raspberry Pi Connect). [H] Menu unique `rpi/lancer.py`.

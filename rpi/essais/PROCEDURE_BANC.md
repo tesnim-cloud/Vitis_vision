@@ -1,6 +1,6 @@
 # Procédure de banc : première mise en route de la machine
 
-Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai écrit un rapport dans `essais/resultats/` et affiche à la fin les lignes à reporter dans `vitis_rpi/config.py`. Lancement : ouvrir **`rpi/lancer.py` dans Geany et F5** : un menu lance chaque essai et programme dans la même fenêtre, puis y revient. Chaque fichier reste lançable seul (F5, ou terminal depuis `~/Vitis_vision/rpi`), sans argument. Arrêt : `q` + Entrée. Copies d'écran par Raspberry Pi Connect (navigateur) ; le rapport texte de `essais/resultats/` contient tout.
+Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai écrit un rapport dans `essais/resultats/` et affiche à la fin les lignes à reporter dans `vitis_rpi/config.py`. Lancement : ouvrir **`rpi/lancer.py` dans Geany et F5** : un menu lance chaque essai et programme dans la même fenêtre, puis y revient. Chaque fichier reste lançable seul (F5, ou terminal depuis `/home/bebl/Desktop/Vitis_vision/rpi`), sans argument. Arrêt : `q` + Entrée. Copies d'écran par Raspberry Pi Connect (navigateur) ; le rapport texte de `essais/resultats/` contient tout.
 
 ## Sécurité (à lire avant tout)
 - **Pas de butée mécanique** après les fins de course de la translation : un dépassement peut casser la machine. Main sur l'**AU** pendant tout mouvement de translation.

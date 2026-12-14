@@ -1,9 +1,8 @@
 # vitis-rpi.service : lance le programme de la RPi au démarrage (machine vision 1).
 # Modèle : indus_V3/vitis-optima.service (memoire/10). Installation : rpi/README.md.
 #
-# À ADAPTER avant installation : utilisateur (User) et chemin du dépôt cloné
-# (WorkingDirectory, ExecStart). Valeurs ci-dessous = hypothèse « comme la V3 »
-# (utilisateur bebl) et clone dans /home/bebl/Vitis_vision. À VÉRIFIER sur la RPi.
+# Utilisateur bebl et clone complet dans /home/bebl/Desktop/Vitis_vision
+# (relevés sur la RPi par Julien le 14/12/2026). À adapter si le dépôt bouge.
 #
 #   sudo cp vitis-rpi.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
@@ -24,7 +23,7 @@ After=network-online.target
 Type=simple
 User=bebl
 SupplementaryGroups=i2c gpio
-WorkingDirectory=/home/bebl/Vitis_vision/rpi
+WorkingDirectory=/home/bebl/Desktop/Vitis_vision/rpi
 ExecStart=/usr/bin/python3 -m vitis_rpi.main --sans-console
 Environment=PYTHONUNBUFFERED=1
 

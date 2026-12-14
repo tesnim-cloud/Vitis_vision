@@ -243,10 +243,7 @@ class Executeur:
         """Chien de garde (P § 4.5) : arrêt du mouvement, défaut E24. Les EV ne
         changent pas (une coupe en cours remonte sa lame : actionneurs.py)."""
         self.liaison_ok = False
-        with self._verrou:
-            if self._cause_arret is None:
-                self._cause_arret = "E24"
-        self.arret_commun.set()
+        self._lever_arret("E24")
         self.signaler_defaut("E24", f"liaison perdue : {raison}")
 
     # ═══════════════════════════════════════════════════════════════════════
@@ -262,6 +259,11 @@ class Executeur:
             code, texte = erreur
             self._repondre_err_sans_base(id_ordre, ordre, code, texte)
             return
+
+        # ARRET : le mouvement s'arrête AVANT toute écriture en base. Une base en
+        # panne ou un id déjà reçu (ARRET renvoyé) ne doit jamais le retarder (revue N10).
+        if ordre == ARRET:
+            self._lever_arret("E23")
 
         # Enregistrement AVANT tout (P § 1.7) ; id déjà reçu → jamais refait (P § 6.3).
         try:
@@ -295,6 +297,12 @@ class Executeur:
                          + " (ordre 9 ACQUITTER)")
             elif self._mode == DEMARRAGE:
                 refus = ("E04", "démarrage en cours")
+            elif not self.liaison_ok:
+                refus = ("E24", "liaison perdue : HELLO puis ordre 9 ACQUITTER")
+            elif ordre != ACQUITTER and self.arret_commun.is_set() and self._cause_arret != "E23":
+                # Drapeau levé par un défaut pas encore enregistré (E24, E30, E12…) :
+                # ne jamais l'effacer en acceptant un ordre (revue N10).
+                refus = ("E14", f"défaut en cours ({self._cause_arret or 'entrées'})")
             else:
                 refus = None
                 # Accepté dans la file : le drapeau d'arrêt d'un ordre précédent est oublié ici.
@@ -308,13 +316,18 @@ class Executeur:
             return
         self._file.put((session, id_ordre, ordre, params))
 
+    def _lever_arret(self, cause: str) -> None:
+        """Pose la cause (si aucune) et lève le drapeau d'arrêt commun, sous le verrou."""
+        with self._verrou:
+            if self._cause_arret is None:
+                self._cause_arret = cause
+            self.arret_commun.set()
+
     def _arret(self, session: str, id_ordre: int) -> None:
         """Ordre 8 : toujours accepté, traité tout de suite (LOGIQUE.md § 5.7)."""
+        self._lever_arret("E23")
         with self._verrou:
             en_cours = self._ordre_en_cours
-            if self._cause_arret is None:
-                self._cause_arret = "E23"
-        self.arret_commun.set()
         _log.warning("ARRET reçu (ordre en cours : %s)", None if en_cours is None else en_cours["id"])
         self.base.ajouter_evenement("ARRET", {"ordre_en_cours": None if en_cours is None else en_cours["id"]},
                                     session=session)
@@ -349,6 +362,12 @@ class Executeur:
                 _log.exception("exécuteur : erreur inattendue")
                 self._fin_ordre()
                 self.signaler_defaut("E31", f"exécuteur : {erreur!r}")
+                # Une réponse finale par ordre, toujours (P § 4.3, revue N10).
+                try:
+                    self._terminer(session, id_ordre, ordre,
+                                   self._err(id_ordre, ordre, "E31", f"erreur du programme : {erreur!r}"))
+                except Exception:                        # noqa: BLE001
+                    _log.exception("réponse E31 impossible")
 
     def _executer(self, session: str, id_ordre: int, ordre: int, params: dict) -> None:
         debut = time.time()
@@ -359,6 +378,11 @@ class Executeur:
             self._terminer(session, id_ordre, ordre, self._err(id_ordre, ordre, refus.code, refus.texte))
             return
         duree_max = round(duree_estimee * cfg.DUREE_MAX_FACTEUR + cfg.DUREE_MAX_MARGE_S, 3)
+        if not math.isfinite(duree_max):
+            self._fin_ordre()
+            self._terminer(session, id_ordre, ordre,
+                           self._err(id_ordre, ordre, "E03", "durée estimée infinie (vitesse trop faible)"))
+            return
         ack = {"type": "ACK", "id": id_ordre, "ordre": ordre, "params": utilises, "duree_max_s": duree_max}
         try:
             self.base.ordre_accepte(session, id_ordre, ack)

@@ -50,6 +50,7 @@ ADRESSE_ECOUTE = "192.168.10.2"        # P § 2 : Ethernet seulement [H] ; [C] c
 PORT_ECOUTE = 5005                     # P § 2 ; [C] connection/test_msg/
 TAILLE_MAX_LIGNE_OCTETS = 65536        # P § 2 : 64 Kio [H]
 CHIEN_DE_GARDE_S = 3.0                 # P § 4.5 : sans message du PC → arrêt, E24 [H]
+DELAI_HELLO_S = 5.0                    # [H] connexion sans HELLO fermée après ce délai (revue N10)
 PERIODE_PROGRESSION_S = 0.5            # P § 4.4 : EVT PROGRESSION [H]
 
 # duree_max_s de l'ACK = durée calculée × facteur + marge [H] (P § 4.3).
@@ -178,6 +179,12 @@ COURSE_MAX_RECHERCHE_MM = 400.0
 # Marge avant la position enregistrée à partir de laquelle la passe rapide ralentit
 # (seulement si l'état enregistré est fiable, LOGIQUE.md § 4). [H]
 MARGE_ORIGINE_RAPIDE_MM = 10.0
+# [H] Position supposée fiable (etat.json) : la recherche de l'origine ne va pas au-delà
+# de position supposée + cette marge (sinon E21, puis recherche complète au coup suivant).
+# Borne le dépassement si le galet d'origine ne répond plus (fil coupé, contact NO). À VÉRIFIER.
+MARGE_BUDGET_ORIGINE_MM = 10.0
+# [H] Vitesse demandée au moins égale à cette fraction du maximum (durée finie). À VÉRIFIER.
+VITESSE_MIN_FRACTION = 0.001
 
 # Jeu de la vis : arrivée toujours dans le même sens (P § 5). +1 = en montant.
 SENS_APPROCHE = +1                       # [H]

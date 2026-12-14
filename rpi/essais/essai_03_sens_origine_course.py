@@ -95,6 +95,7 @@ def partie_sens_translation(axes: Axes, rapport: ce.Rapport) -> bool:
     v = min(v, cfg.FREQUENCE_PAS_MAX_SPS)
     with axes._mouvement_exclusif():
         axes._exciter_moteurs()
+        axes._enregistrer_avant(destination_mm=None)
         axes._mouvement(T, +1, imp.profil_ferme_axe(T, n, v), n, MODE_TRAJET, None)
     r = ce.demander("Le chariot s'est-il ÉLOIGNÉ du galet d'origine ? o = oui, n = non (rapproché), "
                     "x = pas bougé").lower()

@@ -59,6 +59,14 @@ def installer_signaux() -> None:
         signal.signal(signal.SIGHUP, _signal_arret)
 
 
+def ignorer_signaux() -> None:
+    if threading.current_thread() is not threading.main_thread():
+        return
+    for nom in ("SIGINT", "SIGTERM", "SIGHUP"):
+        if hasattr(signal, nom):
+            signal.signal(getattr(signal, nom), signal.SIG_IGN)
+
+
 def heure_synchronisee() -> bool | None:
     """True si l'heure système est synchronisée par Internet (NTP), None si inconnu."""
     try:
@@ -183,6 +191,7 @@ def main(argv=None, fin: threading.Event | None = None) -> int:
         log.exception("erreur fatale")
         code = SORTIE_ERREUR
     finally:
+        ignorer_signaux()                     # un 2e Ctrl+C / SIGTERM ne doit pas sauter fermer()
         if serveur is not None:
             serveur.arreter()
         if executeur is not None and not executeur.arreter():

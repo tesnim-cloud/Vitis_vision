@@ -63,6 +63,7 @@ class _Connexion:
         self.adresse = adresse
         self.sortie: queue.Queue = queue.Queue()
         self.hello_fait = False
+        self.debut = time.monotonic()
         self.session: str | None = None
         self.fermee = threading.Event()
         self.fils: list[threading.Thread] = []
@@ -169,6 +170,7 @@ class Serveur:
                 return
             sock.settimeout(None)
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
             with self._verrou:
                 occupe = self._client is not None and not self._client.fermee.is_set()
                 if not occupe:
@@ -230,6 +232,13 @@ class Serveur:
 
     def _chien_de_garde(self) -> None:
         while not self._stop.wait(0.1):
+            with self._verrou:
+                client = self._client
+            if (client is not None and not client.hello_fait and not client.fermee.is_set()
+                    and time.monotonic() - client.debut > cfg.DELAI_HELLO_S):
+                # Une connexion muette ne doit pas garder la seule place (revue N10).
+                _log.warning("connexion de %s fermée : pas de HELLO en %.0f s", client.adresse, cfg.DELAI_HELLO_S)
+                client.fermer()
             if self._surveiller and time.monotonic() - self._dernier_message > cfg.CHIEN_DE_GARDE_S:
                 self._surveiller = False
                 _log.error("chien de garde : aucun message du PC depuis %.1f s", cfg.CHIEN_DE_GARDE_S)

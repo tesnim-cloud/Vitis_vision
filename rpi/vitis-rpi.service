@@ -37,6 +37,9 @@ RestartPreventExitStatus=2 3
 # Arrêt : SIGTERM, main.py remet relais et moteurs en sécurité.
 KillSignal=SIGTERM
 TimeoutStopSec=15
+# Filet : relancé par systemd après TOUT arrêt (crash, SIGKILL compris) : relais à 0,
+# moteurs libres. Les MCP23017 gardent sinon leur dernière sortie (revue N10).
+ExecStopPost=/usr/bin/python3 -m vitis_rpi.securite
 
 StandardOutput=journal
 StandardError=journal

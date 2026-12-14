@@ -6,6 +6,9 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - **Pas de butée mécanique** après les fins de course de la translation : un dépassement peut casser la machine. Main sur l'**AU** pendant tout mouvement de translation.
 - L'AU coupe le 48 V et le 24 V, pas la RPi. Après un AU : le **mandrin se desserre** (la branche peut tomber), la **position de translation est perdue** (prise d'origine à refaire).
 - **Lame** : jamais la main dans la zone de coupe quand l'air est branché.
+- **Galets de fin de course : câbler en NF si possible** (contact fermé au repos). En NO, un fil coupé passe pour « galet pas touché » : le chariot peut aller au choc (relecture du 14/12). Le code accepte les deux (`"contact": "NF"` dans config.py, relevé par l'essai 2).
+- `DEGAGEMENT_MAX_MM` (5 mm [H]) doit rester **plus petit** que la place libre mesurée après chaque galet.
+- L'essai 1 partie B fait plusieurs tours de moteur sans surveiller les galets : le faire **après** l'essai 2, sur le driver identifié comme ROTATION.
 - Le contact de l'AU n'est **pas câblé** (14/12) : la RPi ne voit pas l'AU. Après tout AU : acquitter (ordre 9) puis refaire l'origine (ordre 1).
 - À la mise sous tension, tant que le programme n'a pas démarré, les drivers sont **excités** (pull-down de la carte, memoire/10) : normal.
 

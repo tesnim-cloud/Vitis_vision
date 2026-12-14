@@ -1,6 +1,6 @@
 # Avancement de `rpi/`
 
-État au 14/12/2026, 11:10 (session de Julien).
+État au 14/12/2026, 11:50 (session de Julien).
 
 | Sujet | État | Détail |
 |---|---|---|
@@ -11,8 +11,8 @@
 | Client du PC, simulateur, exemple | fait | `client_pc/` (N8) ; exemple de cycle passé contre le simulateur le 14/12 |
 | Outil de maintenance | fait | `outils/maintenance.py` (14/12) |
 | Essais 0 à 3 | écrits, **pas passés sur la machine** | 0 système, 1 impulsions (menu), 2 qui est qui, 3 sens / origine / course ; 2 et 3 déroulés en simulation |
-| Tests unitaires | fait | 259 verts sur PC (~2 min), faux matériel |
-| Relecture critique | en cours | N10, relecteur séparé (14/12) |
+| Tests unitaires | fait | 268 verts sur PC (~2 min), faux matériel |
+| Relecture critique | fait | N10 (14/12) : 10 constats, 8 corrigés dans le code, 2 dans la procédure (`RAPPORT_2026-12-14.md`) |
 | Documentation | fait | `README.md` (installation), `GUIDE_TESNIM.md`, `essais/PROCEDURE_BANC.md` |
 | **Programme sur la vraie RPi** | **à faire** | jamais lancé ; installation, essais 0 → 2 → 1 → 3, réglages dans `config.py` |
 | Réglages « À VÉRIFIER » de config.py | à faire | 17 lignes (`python3 -m vitis_rpi.main --verifier`) ; course inconnue → translations refusées (E11) |

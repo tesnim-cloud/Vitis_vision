@@ -134,9 +134,15 @@ def lire_capteurs_bruts(materiel) -> dict[str, bool]:
 
 def _nombre(nom: str, valeur) -> float:
     """Nombre fini (pas un booléen), sinon Refus E03."""
-    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)) or not math.isfinite(valeur):
-        raise Refus("E03", f"{nom} = {valeur!r} : nombre attendu")
-    return float(valeur)
+    try:
+        ok = not isinstance(valeur, bool) and isinstance(valeur, (int, float)) and math.isfinite(valeur)
+        nombre = float(valeur) if ok else None
+    except (OverflowError, TypeError, ValueError):   # ex. entier de 400 chiffres (revue N10)
+        ok, nombre = False, None
+    if not ok:
+        texte = repr(valeur)
+        raise Refus("E03", f"{nom} = {texte[:40]}{'…' if len(texte) > 40 else ''} : nombre attendu")
+    return nombre
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -255,8 +261,9 @@ class Axes:
     @staticmethod
     def _vitesse(nom: str, valeur, defaut: float, maximum: float) -> float:
         v = defaut if valeur is None else _nombre(nom, valeur)
-        if not 0 < v <= maximum + 1e-9:
-            raise Refus("E03", f"{nom} = {v} : attendu dans ]0, {maximum:.3f}]")
+        minimum = maximum * cfg.VITESSE_MIN_FRACTION
+        if not minimum <= v <= maximum + 1e-9:
+            raise Refus("E03", f"{nom} = {v} : attendu dans [{minimum:.4g}, {maximum:.3f}]")
         return v
 
     def verifier_origine(self, vitesse_mm_s=None) -> float:
@@ -372,6 +379,11 @@ class Axes:
 
             # 4. Passe de recherche (rapide si la position supposée est fiable).
             budget = round(cfg.COURSE_MAX_RECHERCHE_MM * ppm)
+            if indication is not None:
+                # Position supposée fiable : ne pas chercher plus loin que là où l'origine
+                # doit être (+ marge). Un galet muet (fil coupé) ne fait alors pas toute
+                # la course de recherche vers le choc (revue N10).
+                budget = min(budget, round((indication + cfg.MARGE_BUDGET_ORIGINE_MM) * ppm))
             if indication is not None and indication > cfg.MARGE_ORIGINE_RAPIDE_MM:
                 avant_ralenti = round((indication - cfg.MARGE_ORIGINE_RAPIDE_MM) * ppm)
                 profil = imp.profil_avec_ralenti_axe(cfg.AXE_TRANSLATION, avant_ralenti,
@@ -386,8 +398,10 @@ class Axes:
                                              MODE_CHERCHER, echeance)
             total += res.pas
             if evenement != VU:
+                self._indication_mm = None          # prochaine fois : recherche lente complète
                 self._defaut_origine("E21", f"origine non vue après {res.pas / ppm:.1f} mm "
-                                            f"(COURSE_MAX_RECHERCHE_MM = {cfg.COURSE_MAX_RECHERCHE_MM})")
+                                            f"(COURSE_MAX_RECHERCHE_MM = {cfg.COURSE_MAX_RECHERCHE_MM}, "
+                                            "ou position supposée fausse : refaire l'origine)")
 
             # 5. Relâchement puis recul compté depuis le relâchement.
             total += self._degager_et_reculer(lente_sps, echeance)
@@ -567,6 +581,8 @@ class Axes:
         fin_a_quitter: bool | None = None           # MODE_CHERCHER : galet de fin actionné au départ
         compte_fin_relache = 0
         devant = cfg.CAPTEUR_FIN if sens > 0 else cfg.CAPTEUR_ORIGINE
+        derriere = cfg.CAPTEUR_ORIGINE if sens > 0 else cfg.CAPTEUR_FIN
+        derriere_au_depart: bool | None = None      # MODE_TRAJET : état du galet opposé au départ
         try:
             while True:
                 # Le drapeau commun arrête aussi le fil d'impulsions : le regarder
@@ -597,6 +613,16 @@ class Axes:
                         erreur = ErreurAxe("E20", f"fin de course {devant} atteint pendant la translation",
                                            origine_perdue=True, details={"capteurs": etats})
                         break
+                    if mode == MODE_TRAJET:
+                        # Le galet qu'on quitte ne peut pas s'actionner : sinon le moteur
+                        # tourne à l'envers et pousse vers le choc (revue N10).
+                        if derriere_au_depart is None:
+                            derriere_au_depart = etats[derriere]
+                        elif vu[derriere] and not derriere_au_depart:
+                            erreur = ErreurAxe("E22", f"galet {derriere} actionné en s'en éloignant "
+                                                      "(sens du moteur inversé ? DIR_SENS_POSITIF)",
+                                               origine_perdue=True, details={"capteurs": etats})
+                            break
                     if mode == MODE_CHERCHER and fin_a_quitter is None:
                         # Chariot sur le galet de fin au départ (après un E20 par
                         # exemple) : la recherche vers − doit le relâcher.

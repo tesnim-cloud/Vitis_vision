@@ -246,8 +246,9 @@ ANTI_REBOND_KM1_S = 0.05          # [H] À VÉRIFIER
 #  ÉLECTROVANNES  (1 bobine, 24 V CC, relais 0x24 port A)
 # ═══════════════════════════════════════════════════════════════════════════
 # Bit 0 = bobine coupée = mandrin desserré, lame haute : état sûr (V3 l. 147-149, D 09/12).
-# D 10/12 : mandrin GPA2, coupe GPA5. À VÉRIFIER (essai_02).
-EV_BIT = {EV_MANDRIN: 2, EV_COUPE: 5}
+# Relevé par essai_02 le 14/12 (Julien) : coupe GPA2, mandrin GPA3 ; relais activé =
+# mandrin serré, lame basse, comme la V3. (D 10/12 supposait mandrin GPA2, coupe GPA5.)
+EV_BIT = {EV_MANDRIN: 3, EV_COUPE: 2}
 
 # Temporisations de la V3, base à corriger au banc (D 10/12). À VÉRIFIER.
 TEMPS_AVANT_COUPE_S = 0.2         # V3 l. 443
@@ -290,7 +291,6 @@ A_VERIFIER = {
     "DEPASSEMENT_APPROCHE_MM": "essai_03 : jeu de la vis",
     "CAPTEURS_TRANSLATION": "essai_02 : bits et contacts NO / NF des galets",
     "KM1_CONTACT_PRESENT": "câblage du contact auxiliaire de l'AU",
-    "EV_BIT": "essai_02 : relais du mandrin et de la coupe",
     "TEMPS_MANOEUVRE_MANDRIN_S": "banc : chronométrer les mors",
     "TEMPS_COUPE_S": "banc : course de la lame",
     "vitesses et rampes [H]": "essai_03 : précision, distance d'arrêt",

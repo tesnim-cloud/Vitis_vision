@@ -85,6 +85,71 @@ class TestEssai02(_Base):
         self.assertNotIn("CONFIG PROPOSÉE : DRIVER_DE_L_AXE", t)
 
 
+class FauxPorts:
+    """Faux matériel pour les entrées : niveaux des ports réglés par le test."""
+
+    def __init__(self):
+        self.ports = {0x24: [0x00, 0xFF], 0x25: [0x00, 0x00], 0x26: [0xFF, 0xFF]}
+
+    def lire_ports(self, adresse):
+        return tuple(self.ports[adresse])
+
+    def poser(self, adresse, port, bit, niveau):
+        p = 0 if port == "A" else 1
+        if niveau:
+            self.ports[adresse][p] |= 1 << bit
+        else:
+            self.ports[adresse][p] &= ~(1 << bit)
+
+
+class TestEssai02Balayage(_Base):
+    def setUp(self):
+        super().setUp()
+        self.e2 = importlib.import_module("essai_02_entrees_sorties")
+        self.m = FauxPorts()
+
+    def test_24_entrees_surveillees(self):
+        self.assertEqual(len(self.e2.lire_entrees(self.m)), 24)
+        self.assertEqual(len(self.e2.lire_entrees(self.m, toutes=False)), 15)
+
+    def test_galet_hors_liste_v3_trouve_et_liste_elargie(self):
+        m, e2 = self.m, self.e2
+
+        def entree(question=""):
+            if "MAINTENANT" in question:
+                m.poser(0x26, "A", 1, 0)          # galet NO sur 0x26 GPA1 (hors liste V3)
+            elif "Relâcher" in question:
+                m.poser(0x26, "A", 1, 1)
+            return ""
+        with mock.patch.object(builtins, "input", entree):
+            res = e2.identifier_un_contact(m, self.rapport, "Galet de FIN", "actionner")
+        self.assertEqual(res, ((0x26, "A", 1), "NO"))
+        e2.proposer_entrees_cablees(self.rapport, [res[0]])
+        t = self.texte()
+        self.assertIn("hors liste V3", t)
+        self.assertIn('(0x26, "A"): range(1, 8)', t)
+
+    def test_tableau_repos_signale_zero_et_instable(self):
+        self.m.poser(0x26, "B", 5, 0)
+        compte = {"n": 0}
+        lire = self.m.lire_ports
+
+        def lire_bruit(adresse):
+            a, b = lire(adresse)
+            if adresse == 0x24:
+                compte["n"] += 1
+            if adresse == 0x24 and compte["n"] % 2:
+                b ^= 0x80                           # 0x24 GPB7 qui bagote
+            return a, b
+        self.m.lire_ports = lire_bruit
+        with mock.patch.object(self.e2.time, "sleep", lambda _s: None):
+            self.e2.tableau_repos(self.m, self.rapport, lectures=6)
+        t = self.texte()
+        self.assertIn("0x26 GPB5 (hors liste V3)", t)
+        self.assertIn("instables", t)
+        self.assertIn("0x24 GPB7", t)
+
+
 class TestEssai04(_Base):
     def setUp(self):
         super().setUp()

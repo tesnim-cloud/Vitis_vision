@@ -16,6 +16,10 @@ Parties, au menu :
      Si rien ne tourne : test de maintien (ENA) pour séparer « PUL » et « ENA ».
   5. Entrées en direct : affiche chaque changement d'entrée (nom du bit), pour
      retrouver un capteur inconnu en l'actionnant.
+  6. Balayage complet : les 24 entrées des MCP au repos (niveau, stabilité), puis,
+     à la demande, les GPIO libres de la RPi.
+Depuis le 14/12, les parties 1 et 5 surveillent les 24 entrées des MCP (0x24 port B,
+0x26 ports A et B), pas seulement celles câblées sur la V3.
 À la fin : les lignes à reporter dans vitis_rpi/config.py (jamais écrites
 automatiquement). Arrêt : q + Entrée. Toute sortie remet le PCB en état sûr.
 """
@@ -37,11 +41,37 @@ LARGEUR_IMPULSION_S = 50e-6              # V3 l. 284-285
 ATTENTE_DIR_S = 0.005                    # V3 l. 281
 
 
-def lire_entrees(m) -> dict[tuple[int, str, int], int]:
-    """Niveau de chaque entrée câblée du PCB (ENTREES_CABLEES de config.py)."""
+# GPIO de la RPi qui ne servent à rien d'autre (BCM). Exclues : I2C (2, 3), PUL (17, 27),
+# sorties tenues à 0 (16, 20, 26). Une broche prise par le système (console série,
+# 1-Wire, SPI) est sautée. Lues seulement à la demande (partie 6).
+GPIO_LIBRES = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 21, 22, 23, 24, 25)
+
+
+def toutes_entrees_mcp() -> dict[tuple[int, str], range]:
+    """TOUS les bits configurés en entrée sur les MCP (MCP_IODIR), câblés ou non selon
+    la V3 : 0x24 port B et 0x26 ports A et B, 24 bits. Demande de Julien (14/12) :
+    le câblage réel est inconnu, on ne se limite pas à ENTREES_CABLEES."""
+    res = {}
+    for adresse, (iodir_a, iodir_b) in cfg.MCP_IODIR.items():
+        for port, iodir in (("A", iodir_a), ("B", iodir_b)):
+            bits = [b for b in range(8) if bit_de(iodir, b)]
+            if bits:
+                res[(adresse, port)] = range(min(bits), max(bits) + 1)
+    return res
+
+
+def cablee_v3(cle) -> bool:
+    adresse, port, bit = cle
+    return bit in cfg.ENTREES_CABLEES.get((adresse, port), ())
+
+
+def lire_entrees(m, toutes: bool = True) -> dict[tuple[int, str, int], int]:
+    """Niveau de chaque entrée du PCB : toutes les entrées des MCP (défaut, 14/12),
+    ou seulement ENTREES_CABLEES de config.py."""
     niveaux = {}
     cache = {}
-    for (adresse, port), bits in cfg.ENTREES_CABLEES.items():
+    table = toutes_entrees_mcp() if toutes else cfg.ENTREES_CABLEES
+    for (adresse, port), bits in table.items():
         if adresse not in cache:
             cache[adresse] = m.lire_ports(adresse)
         octet = cache[adresse][PORTS[port]]
@@ -52,7 +82,22 @@ def lire_entrees(m) -> dict[tuple[int, str, int], int]:
 
 def nom_entree(cle) -> str:
     adresse, port, bit = cle
-    return f"0x{adresse:02X} GP{port}{bit}"
+    return f"0x{adresse:02X} GP{port}{bit}" + ("" if cablee_v3(cle) else " (hors liste V3)")
+
+
+def proposer_entrees_cablees(rapport: ce.Rapport, cles) -> None:
+    """Entrée trouvée hors ENTREES_CABLEES : config.py la refuserait. Ligne proposée,
+    à valider par Julien (la liste vient du câblage de la V3)."""
+    hors = [c for c in cles if not cablee_v3(c)]
+    if not hors:
+        return
+    table = {k: set(v) for k, v in cfg.ENTREES_CABLEES.items()}
+    for adresse, port, bit in hors:
+        table.setdefault((adresse, port), set()).add(bit)
+    texte = ", ".join(f'(0x{a:02X}, "{p}"): range({min(b)}, {max(b) + 1})'
+                      for (a, p), b in sorted(table.items()))
+    rapport.mesure(None, "entrée(s) hors de la liste de la V3 : " + ", ".join(nom_entree(c) for c in hors))
+    rapport.proposer_config(f"ENTREES_CABLEES = {{{texte}}}   # élargie par essai_02 (14/12), à valider")
 
 
 def identifier_un_contact(m, rapport: ce.Rapport, libelle: str, consigne: str):
@@ -98,15 +143,21 @@ def partie_entrees(m, rapport: ce.Rapport) -> None:
             if res:
                 trouves[nom] = res
                 break
-            ce.info("Pistes : fil débranché, galet pas assez enfoncé, deux galets touchés à la fois.")
+            ce.info("Les 24 entrées des MCP sont surveillées. Aucune n'a changé : le contact n'arrive")
+            ce.info("pas au PCB. Pistes : fil ou borne, commun 0 V du galet, contact usé. Au multimètre :")
+            ce.info("entre la borne d'entrée et le 0 V du PCB, 0 V galet fermé, ~3,3 V ouvert (pull-up).")
+            ce.info("Partie 6 : balayage au repos et GPIO libres de la RPi.")
             if not ce.oui_non(f"Refaire l'identification : {libelle} ?", "o"):
                 break
+    def _ligne(n, c, k):
+        return f'{n!r}: {{"mcp": 0x{c[0]:02X}, "port": "{c[1]}", "bit": {c[2]}, "contact": "{k}"}}'
     if len(trouves) == 3 and len({c for c, _ in trouves.values()}) == 3:
-        lignes = ", ".join(f'{n!r}: {{"mcp": 0x{c[0]:02X}, "port": "{c[1]}", "bit": {c[2]}, "contact": "{k}"}}'
-                           for n, (c, k) in trouves.items())
-        rapport.proposer_config(f"CAPTEURS_TRANSLATION = {{{lignes}}}")
+        rapport.proposer_config("CAPTEURS_TRANSLATION = {" + ", ".join(_ligne(n, c, k) for n, (c, k) in trouves.items()) + "}")
     elif trouves:
-        rapport.mesure(False, "identification incomplète ou deux capteurs sur la même entrée : refaire")
+        rapport.mesure(False, f"identification incomplète ({len(trouves)}/3) : refaire pour les autres")
+        for n, (c, k) in trouves.items():
+            rapport.ecrire(f"TROUVÉ : {_ligne(n, c, k)}")
+    proposer_entrees_cablees(rapport, [c for c, _ in trouves.values()])
     if ce.oui_non("Le contact auxiliaire de l'AU (KM1) est-il câblé ?"):
         ce.info("Puissance PRÉSENTE (AU déverrouillé) au départ. L'appui sur l'AU sert d'« actionné ».")
         res = identifier_un_contact(m, rapport, "Contact de l'AU", "Appuyer sur l'AU (puissance coupée).")
@@ -117,6 +168,7 @@ def partie_entrees(m, rapport: ce.Rapport) -> None:
             rapport.proposer_config("KM1_CONTACT_PRESENT = True")
             rapport.proposer_config(f'KM1_ENTREE = {{"mcp": 0x{adr:02X}, "port": "{port}", "bit": {bit}}}')
             rapport.proposer_config(f'KM1_CONTACT = "{km1}"   # vu par essai_02 : à relire')
+            proposer_entrees_cablees(rapport, [(adr, port, bit)])
     else:
         rapport.mesure(None, "contact de l'AU non câblé : la RPi ne verra pas l'AU")
 
@@ -208,6 +260,78 @@ def entrees_en_direct(m, duree_s: float) -> None:
     ce.info("Fin de l'affichage.")
 
 
+def tableau_repos(m, rapport: ce.Rapport, lectures: int = 50) -> None:
+    """Toutes les entrées des MCP au repos, lues plusieurs fois : niveau, stabilité."""
+    vus: dict = {}
+    for _ in range(lectures):
+        for cle, v in lire_entrees(m).items():
+            vus.setdefault(cle, set()).add(v)
+        time.sleep(0.02)
+    ce.info("Pull-up : 1 = rien ou contact ouvert ; 0 = contact fermé vers le 0 V ; ~ = instable.")
+    ce.info("* = hors de la liste des entrées câblées de la V3.")
+    for (adresse, port), bits in toutes_entrees_mcp().items():
+        cases = []
+        for bit in reversed(bits):
+            v = vus[(adresse, port, bit)]
+            niveau = "~" if len(v) > 1 else str(next(iter(v)))
+            cases.append(f"{bit}={niveau}{'' if cablee_v3((adresse, port, bit)) else '*'}")
+        ligne = f"0x{adresse:02X} GP{port} : " + " ".join(cases)
+        print(f"  {ligne}")
+        rapport.ecrire(f"REPOS {ligne}")
+    instables = [c for c, v in vus.items() if len(v) > 1]
+    zeros = [c for c, v in vus.items() if v == {0}]
+    if instables:
+        rapport.mesure(False, "entrées instables au repos (fil en l'air avec parasites ?) : "
+                              + ", ".join(nom_entree(c) for c in instables))
+    rapport.mesure(None, "entrées à 0 au repos (contact NF fermé, ou court-circuit) : "
+                         + (", ".join(nom_entree(c) for c in zeros) or "aucune"))
+
+
+def lire_gpio_libres(m, rapport: ce.Rapport) -> dict[int, int] | None:
+    """GPIO libres de la RPi, en entrée avec pull-up. Machine réelle seulement."""
+    lg, puce = getattr(m, "_lg", None), getattr(m, "puce", None)
+    if lg is None or puce is None:
+        rapport.mesure(None, "GPIO libres : non lus (simulation)")
+        return None
+    niveaux = {}
+    for broche in GPIO_LIBRES:
+        try:
+            lg.gpio_claim_input(puce, broche, lg.SET_PULL_UP)
+            niveaux[broche] = lg.gpio_read(puce, broche)
+        except Exception:                          # noqa: BLE001 : broche prise par le système
+            continue
+        finally:
+            try:
+                lg.gpio_free(puce, broche)
+            except Exception:                      # noqa: BLE001
+                pass
+    return niveaux
+
+
+def partie_balayage(m, rapport: ce.Rapport) -> None:
+    ce.etape("6. BALAYAGE COMPLET DES ENTRÉES")
+    ce.info("Aucun moteur, aucun relais. Ne toucher à aucun capteur.")
+    tableau_repos(m, rapport)
+    if ce.oui_non("Lire aussi les GPIO libres de la RPi (galet branché directement sur la RPi ?)", "n"):
+        ce.info("Chaque broche libre passe en entrée avec pull-up le temps d'une lecture.")
+        ce.info("Si une broche commandait un étage de sortie du PCB, un relais pourrait coller un instant.")
+        if not ce.taper_mot("Air coupé et zone dégagée ?", "GPIO"):
+            return
+        repos = lire_gpio_libres(m, rapport)
+        if repos is None:
+            return
+        rapport.mesure(None, "GPIO au repos : " + " ".join(f"{b}={v}" for b, v in repos.items()))
+        while ce.oui_non("Actionner un galet et relire les GPIO ?", "o"):
+            ce.demander("Entrée en MAINTENANT le galet actionné", "")
+            maintenant = lire_gpio_libres(m, rapport) or {}
+            changes = [b for b in repos if maintenant.get(b) != repos[b]]
+            rapport.mesure(None if changes else False,
+                           "GPIO changés : " + (", ".join(f"GPIO {b} ({repos[b]} -> {maintenant.get(b)})"
+                                                         for b in changes) or "aucun"))
+            if changes:
+                rapport.mesure(None, "galet sur une GPIO de la RPi : non géré par le code, à signaler à Julien")
+
+
 def partie_drivers(m, rapport: ce.Rapport) -> None:
     ce.etape("3. DRIVERS : quel driver porte quel moteur")
     ce.info("Chaque driver fait 1/8 de tour LENTEMENT puis revient. Sur la translation,")
@@ -273,13 +397,16 @@ def main(argv=None) -> int:
         while True:
             choix = ce.menu("Menu", [("1", "Entrées (galets, contact de l'AU)"), ("2", "Relais (électrovannes)"),
                                      ("3", "Drivers (moteurs)"), ("4", "Tout, dans l'ordre"),
-                                     ("5", "Entrées en direct (retrouver un capteur inconnu)")])
+                                     ("5", "Entrées en direct (retrouver un capteur inconnu)"),
+                                     ("6", "Balayage complet : entrées au repos, GPIO libres")])
             if choix in ("1", "4"):
                 partie_entrees(m, rapport)
             if choix in ("2", "4"):
                 partie_relais(m, rapport)
             if choix in ("3", "4"):
                 partie_drivers(m, rapport)
+            if choix == "6":
+                partie_balayage(m, rapport)
             if choix == "5":
                 entrees_en_direct(m, ce.nombre("Durée de l'affichage (s)", 30, 5, 600))
     except ce.Quitter:

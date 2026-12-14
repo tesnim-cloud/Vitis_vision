@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 (14:50) : essai 2, relais trouvés, galets non vus (Julien)
+Essai 2, partie relais, sur la machine : GPA2 = coupe, GPA3 = mandrin, GPA4 et GPA5 = rien, GPA6 et GPA7 non essayés ; relais activé = mandrin serré, lame basse (comme la V3). Reporté : `EV_BIT = {mandrin: 3, coupe: 2}` dans config.py (D 10/12 supposait mandrin 2, coupe 5). Partie entrées : galets intermédiaire et fin non détectés (origine vue, bit à relire dans le rapport). Demande de Julien : détection plus poussée sur toutes les entrées du PCB. Fait : parties 1 et 5 sur les 24 entrées des MCP (avant : 15 entrées de la V3) ; entrée hors liste V3 signalée, `ENTREES_CABLEES` élargie proposée ; partie 6 : tableau des entrées au repos (niveau, stabilité, contacts fermés) et lecture à la demande des GPIO libres de la RPi (pull-up, avertissement). 278 tests verts.
+
 ## 14/12/2026 (14:39) : essai 0 tout vert sur la RPi (Julien)
 [C] Essai 0 après redémarrage : 0 échec. `/dev/i2c-1` présent, bus à 400 kHz, MCP23017 0x24, 0x25, 0x26 répondent, port 5005 libre, 192.168.10.2, pas de passerelle sur eth0, Internet et heure OK. Seul « ?? » utile : PC vision 192.168.10.1 muet (mini PC pas encore réglé). Corrigé dans l'essai 0 : groupes gpio / i2c lus (OK ou manquants), `lancer.py` exclu des « autres programmes », réglages « à vérifier » plus en double (17 → 15 lignes). Suite : essai 2.
 

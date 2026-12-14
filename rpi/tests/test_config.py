@@ -22,7 +22,7 @@ class ConfigLivree(unittest.TestCase):
         self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_origine"]["bit"], 1)
         self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_fin"]["bit"], 4)
         self.assertEqual(cfg.CAPTEURS_TRANSLATION["intermediaire"]["bit"], 2)
-        self.assertEqual(cfg.EV_BIT, {"mandrin": 2, "coupe": 5})
+        self.assertEqual(cfg.EV_BIT, {"mandrin": 3, "coupe": 2})   # essai_02 du 14/12
         self.assertFalse(cfg.KM1_CONTACT_PRESENT)
 
     def test_calculs(self):

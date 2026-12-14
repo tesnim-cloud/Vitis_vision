@@ -23,7 +23,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
 
 ## 2. Essai 2 : qui est qui (capteurs, relais, drivers)
-`python3 essais/essai_02_entrees_sorties.py`, choix 4 (tout). Le câblage est inconnu : l'essai ne suppose rien, il balaie toutes les entrées, tous les relais et les deux drivers. Une identification ratée se refait sans quitter (« ? » = pas vu, refaire). Choix 5 : affiche chaque changement d'entrée, pour retrouver un capteur inconnu.
+`python3 essais/essai_02_entrees_sorties.py`, choix 4 (tout). Le câblage est inconnu : l'essai ne suppose rien, il balaie toutes les entrées, tous les relais et les deux drivers. Une identification ratée se refait sans quitter (« ? » = pas vu, refaire). Choix 5 : affiche chaque changement d'entrée, pour retrouver un capteur inconnu. Depuis le 14/12, les choix 1 et 5 surveillent les **24 entrées des MCP** (0x24 port B, 0x26 ports A et B), pas seulement celles de la V3. Choix 6 : balayage au repos (niveau et stabilité de chaque entrée), puis, à la demande, les GPIO libres de la RPi. Relais relevés le 14/12 : coupe GPA2, mandrin GPA3 (reportés dans config.py).
 1. Entrées : actionner chaque galet à la main quand l'essai le demande (origine, fin, intermédiaire).
 2. Relais : air branché, zone de coupe dégagée ; dire ce qui bouge à chaque relais.
 3. Drivers : chariot loin des galets ; 1/8 de tour par driver (800 pas à 6400 pas/tr, ~4 s) ; dire quel moteur a tourné. Rien ne tourne : test de maintien (ENA seul, l'arbre devient dur ?) pour séparer PUL / DIR d'ENA / 48 V / câble.

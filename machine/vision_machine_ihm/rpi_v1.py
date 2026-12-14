@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-client_rpi.py : le SEUL module du PC qui parle à la Raspberry Pi.
+rpi_v1.py : le SEUL module du PC qui parle à la Raspberry Pi (protocole RPi <-> PC vision v1).
 
 Il applique le protocole RPi <-> PC vision v1 (Julien, 10/12/2026) :
   - HELLO à chaque connexion, avec la même "session" tant que le programme tourne ;
@@ -20,7 +20,15 @@ import threading                 # fils de lecture et de PING
 import time                      # horloge pour PING et délais
 from datetime import datetime    # heures ISO 8601 pour HELLO
 
-import config                    # réglages (adresse, port, délais)
+# Réglages du protocole v1 (§ 2 et § 4.5) : pas de fichier config séparé
+RPI_IP = "192.168.10.2"          # adresse de la RPi sur le câble Ethernet direct (le PC = 192.168.10.1)
+RPI_PORT = 5005                  # port TCP du serveur de la RPi
+PROTOCOLE_VERSION = 1            # numéro de version envoyé dans HELLO
+PING_PERIODE_S = 1.0             # PING si rien envoyé depuis 1 s (la RPi s'arrête après 3 s sans message : E24)
+DELAI_ACK_S = 5.0                # temps max pour recevoir ACK ou ERR après un ordre
+MARGE_DONE_S = 5.0               # marge ajoutée à duree_max_s (donné par ACK) avant d'abandonner l'attente de DONE
+DELAI_CONNEXION_S = 3.0          # temps max pour ouvrir la liaison TCP
+TAILLE_MAX_LIGNE = 64 * 1024     # 64 Kio par message au plus (§ 2)
 
 
 # Numéros d'ordres du protocole v1 (§ 5) : on les nomme pour ne jamais écrire un chiffre nu
@@ -57,7 +65,7 @@ class ErreurLiaison(Exception):
 class ClientRPi:
     """Client unique du protocole v1. Une instance pour tout le programme."""
 
-    def __init__(self, ip=config.RPI_IP, port=config.RPI_PORT):
+    def __init__(self, ip=RPI_IP, port=RPI_PORT):
         self.ip = ip                                           # adresse de la RPi
         self.port = port                                       # port TCP
         self.session = maintenant_iso()                        # même texte tant que le programme tourne (§ 4.1)
@@ -80,7 +88,7 @@ class ClientRPi:
         """Ouvre le TCP, démarre les fils, fait HELLO. Lève ErreurLiaison ou ErreurRPi."""
         self.fermer()                                          # repart propre si une ancienne liaison traîne
         self._arret_fils.clear()                               # les fils peuvent tourner
-        s = socket.create_connection((self.ip, self.port), timeout=config.DELAI_CONNEXION_S)
+        s = socket.create_connection((self.ip, self.port), timeout=DELAI_CONNEXION_S)
         s.settimeout(None)                                     # ensuite : lecture bloquante dans son fil
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)  # messages courts envoyés tout de suite
         self._socket = s                                       # garde le socket
@@ -89,10 +97,10 @@ class ClientRPi:
             self._file_hello.get_nowait()
         threading.Thread(target=self._boucle_lecture, name="rpi-lecture", daemon=True).start()
         threading.Thread(target=self._boucle_ping, name="rpi-ping", daemon=True).start()
-        self._envoyer({"type": "HELLO", "version": config.PROTOCOLE_VERSION,
+        self._envoyer({"type": "HELLO", "version": PROTOCOLE_VERSION,
                        "session": self.session, "heure_pc": maintenant_iso()})
         try:
-            rep = self._file_hello.get(timeout=config.DELAI_ACK_S)   # attend HELLO ou ERR de la RPi
+            rep = self._file_hello.get(timeout=DELAI_ACK_S)   # attend HELLO ou ERR de la RPi
         except queue.Empty:
             self.fermer()
             raise ErreurLiaison("pas de réponse au HELLO")
@@ -136,7 +144,7 @@ class ClientRPi:
     def _boucle_ping(self):
         """Envoie PING si rien n'est parti depuis PING_PERIODE_S (sinon la RPi passe en E24 après 3 s)."""
         while not self._arret_fils.wait(0.1):                  # vérifie 10 fois par seconde
-            if time.monotonic() - self._dernier_envoi >= config.PING_PERIODE_S:
+            if time.monotonic() - self._dernier_envoi >= PING_PERIODE_S:
                 try:
                     self._envoyer({"type": "PING"})
                 except ErreurLiaison:
@@ -147,7 +155,7 @@ class ClientRPi:
         fichier = self._fichier                                # copie locale : fermer() peut remettre à None
         try:
             for ligne in fichier:                              # une ligne = un message
-                if len(ligne) > config.TAILLE_MAX_LIGNE:
+                if len(ligne) > TAILLE_MAX_LIGNE:
                     continue                                   # message trop long : ignoré
                 try:
                     msg = json.loads(ligne)
@@ -222,9 +230,9 @@ class ClientRPi:
             self._attentes[id_ordre] = file                    # le fil de lecture saura où ranger
         try:
             self._envoyer({"type": "ORDRE", "id": id_ordre, "ordre": numero, "params": params or {}})
-            rep = self._attendre(file, config.DELAI_ACK_S, id_ordre)       # ACK, ou ERR si refusé
+            rep = self._attendre(file, DELAI_ACK_S, id_ordre)       # ACK, ou ERR si refusé
             if rep["type"] == "ACK":
-                limite = float(rep.get("duree_max_s", 60.0)) + config.MARGE_DONE_S
+                limite = float(rep.get("duree_max_s", 60.0)) + MARGE_DONE_S
                 rep = self._attendre(file, limite, id_ordre)              # DONE ou ERR
             if rep["type"] == "ERR":
                 raise ErreurRPi(rep.get("code"), rep.get("texte", ""), numero, rep.get("etat"))
@@ -246,7 +254,7 @@ class ClientRPi:
 
     # ------------------------------------------------------------------ fonctions simples (§ 12)
     # Chaque fonction renvoie le dictionnaire "resultat" de DONE.
-    # Un paramètre à None n'est pas envoyé : la RPi prend sa valeur par défaut (config.py de la RPi).
+    # Un paramètre à None n'est pas envoyé : la RPi prend sa valeur par défaut (py de la RPi).
     def _o(self, numero, **params):
         params = {k: v for k, v in params.items() if v is not None}
         return self.ordre(numero, params).get("resultat", {})

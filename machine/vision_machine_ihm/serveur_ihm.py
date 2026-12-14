@@ -1,197 +1,329 @@
 # -*- coding: utf-8 -*-
 """
-serveur_ihm.py : la passerelle entre l'IHM C# (écran tactile) et le programme Python.
+serveur_ihm.py — PONT entre la vision Python et l'interface graphique C# (VitisIHM, Avalonia).
 
-L'IHM ne parle JAMAIS à la RPi : elle envoie des appuis de boutons ici, et reçoit ce qu'elle doit afficher.
-Liaison : TCP local 127.0.0.1:5010, un objet JSON par ligne (même format que le protocole RPi).
 
-IHM -> Python :
-  {"type": "BOUTON", "nom": "DEPART"}                 nom = DEPART, ARRET, ORIGINE, SERRER, DESSERRER,
-  {"type": "BOUTON", "nom": "JOG_TRANSLATION", "valeur": 1.0}        ZERO_ROTATION, ACQUITTER,
-  {"type": "BOUTON", "nom": "JOG_ROTATION", "valeur": -10.0}         JOG_TRANSLATION (mm), JOG_ROTATION (°)
-  {"type": "DEMANDE_ETAT"}                            renvoie tout l'état d'un coup
 
-Python -> IHM :
-  {"type": "ETAT_RPI", "etat": {...}, "connecte": true}   état § 7 du protocole, à chaque changement
-  {"type": "BOUTONS", "actifs": ["DEPART", ...]}            boutons à rendre cliquables (les autres grisés)
-  {"type": "CYCLE", "etape": "rotation", "texte": "..."}    écran Production
-  {"type": "RESULTAT", ...}                                 écran Résultats (caméra 1, caméra 2, catégories)
-  {"type": "ERREUR", "source": "RPi", "code": "E11", "texte": "..."}   écran Défauts
-  {"type": "EVT", ...}                                      événements RPi relayés tels quels
+
+Principe :
+    • Python reste le « cerveau » : caméra, segmentation, nœud, oblong, périgée, coupe, zone 0,01 mm…
+    • l'interface C# est le « visage » : elle affiche l'image, les mesures et les graphiques ;
+    • les deux programmes parlent par une connexion TCP LOCALE (127.0.0.1, port IHM_PORT = 5055) :
+          Python → C# : une TRAME par image analysée = mesures (texte JSON) + image dessinée (JPEG) ;
+          C# → Python : les TOUCHES appuyées dans la fenêtre C# (s, u, i, o, j, k, g, f, a, +, -, q).
+
+          
+
+
+
+Format d'une trame Python → C# (tous les entiers en « big-endian » = octet de poids fort en premier) :
+    4 octets   « VITS »                    marque de début (pour se resynchroniser si besoin)
+    4 octets   longueur du JSON (n1)
+    4 octets   longueur du JPEG (n2)
+    n1 octets  JSON (UTF-8)                mesures + profil 0,01 mm + face coupée + état
+    n2 octets  JPEG                        image caméra avec les dessins (0 si pas d'image)
+
+    
+
+Format C# → Python : une ligne de texte par touche :  « K 115\n »  (115 = code de la touche « s »).
+                     et, pour la MACHINE, une ligne par bouton :  « B DEPART\n », « B JOG_TRANSLATION 1.5\n ».
+
+MACHINE (nouveau, 14/12/2026) — seulement si le programme est lancé par main.py :
+    • main.py met ici MACHINE = l'objet qui pilote la RPi (protocole v1, rpi_v1.py) et le cycle ;
+    • les touches machine (d, x, h, m, n, z, e, w, b, t, y) et les lignes « B … » vont à la MACHINE,
+      PAS à la boucle de la vision : la vision ne voit que ses touches habituelles ;
+    • chaque trame envoyée au C# contient en plus « machine » (état RPi, étape du cycle, boutons actifs,
+      dernière erreur) et des lignes d'état « MACHINE : … » (affichées sans rien changer au C#) ;
+    • la MACHINE reçoit aussi chaque trame de la vision : c'est comme ça que le cycle sait que la mesure
+      caméra 1 est stable, où est la ligne de coupe, et quand la caméra 2 a fini.
+    Lancé directement par profil_coupe_0p01mm.py (sans main.py) : MACHINE = None, tout marche comme avant.
+
+
+
+Rien ne ralentit la vision :
+    • un fil (« thread ») attend que le C# se connecte ; s'il se déconnecte, on attend le suivant ;
+    • un 2e fil envoie les trames. Si le C# est plus lent que la caméra, on n'envoie que la DERNIÈRE image
+      (les anciennes sont jetées) : l'affichage est toujours à jour, sans retard qui s'accumule.
 """
+import json
+import math
+import socket
+import struct
+import threading
+import queue
 
-import json                       # messages JSON par ligne
-import queue                      # file des messages à envoyer à l'IHM
-import socket                     # serveur TCP local
-import threading                  # fils d'écoute, de lecture, d'envoi et des commandes manuelles
+import numpy as np
+import cv2
 
-import config                     # port IHM, positions, bornes des déplacements manuels
-from client_rpi import ErreurRPi, ErreurLiaison
+MARQUE = b"VITS"                    # 4 octets de début de trame
+QUALITE_JPEG = 85                   # qualité de l'image envoyée (85 = très bon, ≈ 200 ko pour 1920 × 1200)
+LARGEUR_MAX = 1920                  # image réduite si elle est plus large (moins d'octets à envoyer)
 
-TOUS_LES_BOUTONS = ["DEPART", "ARRET", "ORIGINE", "SERRER", "DESSERRER", "ZERO_ROTATION",
-                    "ACQUITTER", "JOG_TRANSLATION", "JOG_ROTATION"]
+MACHINE = None                      # objet Machine de main.py (None = vision seule, comme avant)
+
+# Touches MACHINE (clavier du C# en mode ADMIN, ou futurs boutons tactiles avec Tag="d", "x"…).
+# Lettres libres : la vision utilise déjà q u i o j k g f p c v r a s + = -.
+TOUCHES_MACHINE = {
+    ord("d"): ("DEPART", None),             # départ cycle (une branche)
+    ord("x"): ("ARRET", None),              # ARRÊT : ordre 8, toujours accepté
+    ord("h"): ("ORIGINE", None),            # prise d'origine (home) puis position de chargement
+    ord("m"): ("SERRER", None),             # mandrin serré
+    ord("n"): ("DESSERRER", None),          # mandrin desserré
+    ord("z"): ("ZERO_ROTATION", None),      # angle = 0
+    ord("e"): ("ACQUITTER", None),          # effacer le défaut (ordre 9)
+    ord("w"): ("JOG_TRANSLATION", +1.0),    # avancer de 1 mm
+    ord("b"): ("JOG_TRANSLATION", -1.0),    # reculer de 1 mm
+    ord("t"): ("JOG_ROTATION", +10.0),      # tourner de +10°
+    ord("y"): ("JOG_ROTATION", -10.0),      # tourner de −10°
+}
+
+
+def json_propre(v):
+    """Convertit les valeurs numpy / NaN en valeurs que JSON comprend (NaN → null)."""
+    if v is None:
+        return None
+    if isinstance(v, (bool, np.bool_)):
+        return bool(v)
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
+        return float(v) if math.isfinite(float(v)) else None
+    if isinstance(v, (list, tuple, np.ndarray)):
+        return [json_propre(x) for x in v]
+    if isinstance(v, dict):
+        return {str(k): json_propre(x) for k, x in v.items()}
+    return str(v)
+
+
+def tableau(v, dec=5):
+    """Tableau numpy → liste de nombres arrondis (NaN → null) : JSON plus petit."""
+    a = np.asarray(v, float)
+    return [None if not math.isfinite(x) else round(float(x), dec) for x in a]
 
 
 class ServeurIHM:
-    def __init__(self, rpi, journal=print):
-        self.rpi = rpi                                     # ClientRPi partagé (une seule connexion RPi)
-        self.cycle = None                                  # renseigné par main.py après création du cycle
-        self.journal = journal                             # fonction d'écriture du journal
-        self._sortie = queue.Queue()                       # messages vers l'IHM
-        self._client = None                                # socket de l'IHM connectée
-        self._verrou_client = threading.Lock()
-        self._manuel = threading.Lock()                    # une seule commande manuelle à la fois
-        self.rpi.abonner(self._sur_etat_rpi)               # chaque nouvel état RPi part vers l'IHM
+    """Serveur TCP : accepte UNE interface C# à la fois, lui envoie les trames, reçoit ses touches."""
 
-    # ------------------------------------------------------------------ démarrage
-    def demarrer(self):
-        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        srv.bind((config.IHM_IP, config.IHM_PORT))         # local uniquement : rien n'arrive du réseau
-        srv.listen(1)
-        threading.Thread(target=self._boucle_accepter, args=(srv,), name="ihm-accept", daemon=True).start()
-        threading.Thread(target=self._boucle_envoi, name="ihm-envoi", daemon=True).start()
-        self.journal(f"Serveur IHM : écoute sur {config.IHM_IP}:{config.IHM_PORT}")
+    def __init__(self, port=5055, hote="127.0.0.1"):
+        self.port, self.hote = port, hote
+        self.client = None                                            # connexion avec le C# (None = pas connecté)
+        self.verrou = threading.Lock()
+        self.derniere = None                                          # dernière trame prête à partir
+        self.nouvelle = threading.Event()                             # « une nouvelle trame attend »
+        self.touches = queue.Queue()                                  # touches reçues du C#
+        self.actif = True
+        self.n_envoyees = 0
+        self.ecoute = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.ecoute.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # port réutilisable tout de suite
+        self.ecoute.bind((hote, port))
+        self.ecoute.listen(1)
+        self.ecoute.settimeout(0.5)                                   # pour pouvoir s'arrêter proprement
+        threading.Thread(target=self._accepter, daemon=True).start()
+        threading.Thread(target=self._envoyer, daemon=True).start()
+        print(f"Interface C# : en attente sur {hote}:{port} (lance VitisIHM)")
 
-    def _boucle_accepter(self, srv):
-        while True:
-            client, adresse = srv.accept()                 # une IHM se connecte
-            with self._verrou_client:
-                if self._client is not None:               # IHM relancée : l'ancienne connexion est remplacée
+    @property
+    def connecte(self):
+        """True si quelqu'un a besoin des trames : l'IHM C#, ou la MACHINE (le cycle lit les mesures)."""
+        return self.client is not None or MACHINE is not None
+
+    # ------------------------------------------------------------------ fils d'arrière-plan
+    def _accepter(self):
+        """Attend qu'une interface C# se connecte (une seule à la fois)."""
+        while self.actif:
+            try:
+                c, adr = self.ecoute.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            c.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)   # pas d'attente pour regrouper les paquets
+            with self.verrou:
+                if self.client is not None:                           # une seule interface : l'ancienne est fermée
                     try:
-                        self._client.close()
+                        self.client.close()
                     except OSError:
                         pass
-                self._client = client
-            self.journal(f"IHM connectée depuis {adresse}")
-            threading.Thread(target=self._boucle_lecture, args=(client,), name="ihm-lecture",
-                             daemon=True).start()
-            self._tout_envoyer()                           # l'IHM affiche l'état réel dès sa connexion
+                self.client = c
+            print(f"Interface C# CONNECTÉE ({adr[0]}:{adr[1]})")
+            threading.Thread(target=self._lire, args=(c,), daemon=True).start()
 
-    # ------------------------------------------------------------------ envoi vers l'IHM
-    def publier(self, type_msg, donnees=None):
-        """Appelé par le cycle et par ce module : met un message dans la file d'envoi."""
-        msg = {"type": type_msg}
-        msg.update(donnees or {})
-        self._sortie.put(msg)
-        if type_msg == "CYCLE":                            # un changement d'étape change les boutons actifs
-            self._sortie.put({"type": "BOUTONS", "actifs": self.boutons_actifs()})
-
-    def _boucle_envoi(self):
-        while True:
-            msg = self._sortie.get()                       # attend le prochain message
-            ligne = (json.dumps(msg, ensure_ascii=False) + "\n").encode("utf-8")
-            with self._verrou_client:
-                client = self._client
-            if client is None:
-                continue                                   # pas d'IHM : le message est perdu (l'état sera renvoyé à la connexion)
-            try:
-                client.sendall(ligne)
-            except OSError:
-                with self._verrou_client:
-                    if self._client is client:
-                        self._client = None                # IHM partie : le programme continue (PING RPi inchangés)
-
-    def _tout_envoyer(self):
-        self._sortie.put({"type": "ETAT_RPI", "etat": self.rpi.etat, "connecte": self.rpi.connecte})
-        self._sortie.put({"type": "BOUTONS", "actifs": self.boutons_actifs()})
-        if self.cycle is not None:
-            self._sortie.put({"type": "CYCLE", "etape": self.cycle.etape, "texte": ""})
-
-    def _sur_etat_rpi(self, etat, msg):
-        """Appelé par le fil de lecture RPi : ne doit jamais bloquer."""
-        if msg.get("type") == "EVT":
-            self._sortie.put(msg)                          # relaie l'événement brut (PROGRESSION, CAPTEUR...)
-            if msg.get("code") in ("DEFAUT", "PUISSANCE"):
-                d = msg.get("detail", {})
-                self._sortie.put({"type": "ERREUR", "source": "RPi",
-                                  "code": d.get("code", msg["code"]), "texte": d.get("texte", str(d))})
-        self._sortie.put({"type": "ETAT_RPI", "etat": etat, "connecte": self.rpi.connecte})
-        self._sortie.put({"type": "BOUTONS", "actifs": self.boutons_actifs()})
-
-    # ------------------------------------------------------------------ boutons
-    def boutons_actifs(self):
-        """Règles de l'IHM : quels boutons sont cliquables maintenant."""
-        if not self.rpi.connecte:
-            return []                                      # RPi absente : tout est grisé
-        e = self.rpi.etat
-        mode = e.get("mode")
-        cycle = self.cycle is not None and self.cycle.en_cours()
-        actifs = ["ARRET"]                                 # ARRÊT est toujours actif
-        if mode == "DEFAUT":
-            return actifs + ["ACQUITTER"]
-        if cycle or mode != "PRET":
-            return actifs                                  # pendant un cycle : seulement ARRÊT
-        actifs += ["ORIGINE", "SERRER", "DESSERRER", "ZERO_ROTATION", "JOG_ROTATION"]
-        if e.get("origine_faite"):
-            actifs += ["DEPART", "JOG_TRANSLATION"]
-        return actifs
-
-    def _boucle_lecture(self, client):
-        fichier = client.makefile("r", encoding="utf-8", newline="\n")
+    def _lire(self, c):
+        """Lit les touches envoyées par le C# (« K 115 »)."""
+        tampon = b""
         try:
-            for ligne in fichier:
-                try:
-                    msg = json.loads(ligne)
-                except json.JSONDecodeError:
-                    continue
-                if msg.get("type") == "BOUTON":
-                    self._bouton(msg.get("nom"), msg.get("valeur"))
-                elif msg.get("type") == "DEMANDE_ETAT":
-                    self._tout_envoyer()
+            while self.actif:
+                bloc = c.recv(1024)
+                if not bloc:
+                    break                                             # le C# a fermé la connexion
+                tampon += bloc
+                while b"\n" in tampon:
+                    ligne, tampon = tampon.split(b"\n", 1)
+                    morceaux = ligne.decode("utf-8", "ignore").split()
+                    if len(morceaux) == 2 and morceaux[0] == "K" and morceaux[1].isdigit():
+                        code = int(morceaux[1])
+                        if MACHINE is not None and code in TOUCHES_MACHINE:     # touche machine → MACHINE
+                            nom, valeur = TOUCHES_MACHINE[code]
+                            MACHINE.bouton(nom, valeur)
+                        else:
+                            self.touches.put(code)                            # touche vision → boucle vision
+                    elif len(morceaux) >= 2 and morceaux[0] == "B" and MACHINE is not None:   # « B NOM [valeur] »
+                        try:
+                            valeur = float(morceaux[2].replace(",", ".")) if len(morceaux) > 2 else None
+                        except ValueError:
+                            valeur = None
+                        MACHINE.bouton(morceaux[1].upper(), valeur)
         except OSError:
             pass
-        self.journal("IHM déconnectée")
+        self._perdu(c)
 
-    def _bouton(self, nom, valeur):
-        self.journal(f"IHM : bouton {nom} {'' if valeur is None else valeur}")
-        if nom == "ARRET":                                 # priorité absolue, même pendant un ordre (§ 6.1)
-            if self.cycle is not None:
-                self.cycle.arreter()
-            threading.Thread(target=self._executer, args=(self.rpi.arret, "ARRET"), daemon=True).start()
-            return
-        if nom not in self.boutons_actifs():
-            self.publier("ERREUR", {"source": "IHM", "code": "BOUTON",
-                                    "texte": f"{nom} n'est pas possible maintenant"})
-            return
-        if nom == "DEPART":
-            self.cycle.demarrer()
-            return
-        actions = {                                        # bouton -> fonction du client RPi
-            "ORIGINE": self._origine,
-            "SERRER": self.rpi.mandrin_serrer,
-            "DESSERRER": self.rpi.mandrin_desserrer,
-            "ZERO_ROTATION": self.rpi.zero_rotation,
-            "ACQUITTER": self.rpi.acquitter,
-            "JOG_TRANSLATION": lambda: self.rpi.translation_rel(self._borner(valeur, config.JOG_MAX_MM)),
-            "JOG_ROTATION": lambda: self.rpi.rotation_rel(self._borner(valeur, config.JOG_MAX_DEG)),
-        }
-        if nom in actions:
-            threading.Thread(target=self._manuel_unique, args=(actions[nom], nom), daemon=True).start()
-
-    def _origine(self):
-        self.rpi.origine()                                 # ordre 1
-        self.rpi.translation_abs(config.POS_CHARGEMENT_MM) # puis position de chargement, prête pour une branche
-
-    @staticmethod
-    def _borner(valeur, maxi):
-        v = float(valeur or 0.0)
-        return max(-maxi, min(maxi, v))                    # jamais plus que le pas manuel autorisé
-
-    def _manuel_unique(self, action, nom):
-        if not self._manuel.acquire(blocking=False):       # une commande manuelle déjà en cours
-            self.publier("ERREUR", {"source": "IHM", "code": "OCCUPE", "texte": "Commande en cours, patientez"})
-            return
+    def _perdu(self, c):
+        with self.verrou:
+            if self.client is c:
+                self.client = None
+                print("Interface C# déconnectée (en attente d'une nouvelle connexion)")
         try:
-            self._executer(action, nom)
-        finally:
-            self._manuel.release()
+            c.close()
+        except OSError:
+            pass
 
-    def _executer(self, action, nom):
+    def _envoyer(self):
+        """Envoie la DERNIÈRE trame dès qu'elle est prête (les plus anciennes sont sautées)."""
+        while self.actif:
+            if not self.nouvelle.wait(0.5):
+                continue
+            self.nouvelle.clear()
+            with self.verrou:
+                trame, c = self.derniere, self.client
+            if trame is None or c is None:
+                continue
+            try:
+                c.sendall(trame)
+                self.n_envoyees += 1
+            except OSError:
+                self._perdu(c)
+
+    # ------------------------------------------------------------------ appelé par la boucle principale
+    def touche(self):
+        """Prochaine touche reçue du C#, ou 255 s'il n'y en a pas (comme cv2.waitKey)."""
         try:
-            action()
-        except ErreurRPi as e:
-            self.publier("ERREUR", {"source": "RPi", "code": e.code, "texte": e.texte})
-        except ErreurLiaison as e:
-            self.publier("ERREUR", {"source": "liaison", "code": "LIAISON", "texte": str(e)})
-        self._sortie.put({"type": "BOUTONS", "actifs": self.boutons_actifs()})
+            return self.touches.get_nowait()
+        except queue.Empty:
+            return 255
+
+    def publier(self, donnees, image_bgr=None):
+        """Prépare une trame (JSON + JPEG). La MACHINE la lit d'abord ; sans IHM connectée, pas d'envoi."""
+        if MACHINE is not None:
+            try:
+                MACHINE.vue_vision(donnees, image_bgr)                    # le cycle lit les mesures de la vision
+                donnees["machine"] = MACHINE.etat_ihm()                   # bloc « machine » pour le C#
+                donnees["etat"] = list(donnees.get("etat") or []) + MACHINE.lignes_etat()   # lignes affichées
+            except Exception as e:                                        # un souci machine ne coupe pas la vision
+                print("[machine] trame :", type(e).__name__, e)
+        if self.client is None:
+            return
+        js = json.dumps(json_propre(donnees), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        jp = b""
+        if image_bgr is not None:
+            im = image_bgr
+            if im.shape[1] > LARGEUR_MAX:
+                f = LARGEUR_MAX / im.shape[1]
+                im = cv2.resize(im, (LARGEUR_MAX, int(im.shape[0] * f)), interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, QUALITE_JPEG])
+            jp = buf.tobytes() if ok else b""
+        trame = MARQUE + struct.pack(">II", len(js), len(jp)) + js + jp
+        with self.verrou:
+            self.derniere = trame
+        self.nouvelle.set()
+
+    def fermer(self):
+        self.actif = False
+        with self.verrou:
+            c, self.client = self.client, None
+        for s in (c, self.ecoute):
+            try:
+                if s is not None:
+                    s.close()
+            except OSError:
+                pass
+
+
+def jpeg_base64(image_bgr, qualite=QUALITE_JPEG):
+    """Image → JPEG → texte base64 (pour la glisser dans le JSON : page OPÉRATEUR de l'IHM)."""
+    import base64
+    ok, buf = cv2.imencode(".jpg", image_bgr, [cv2.IMWRITE_JPEG_QUALITY, qualite])
+    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
+
+
+def lancer_ihm(dossier_csharp, port=5055, plein_ecran=True, ecran=None):
+    """
+    Lance l'interface C# (VitisIHM) TOUTE SEULE, en même temps que la caméra : plus besoin d'un 2e terminal.
+        dossier_csharp : dossier du projet C# (celui qui contient VitisIHM.csproj)
+        plein_ecran    : True = l'IHM s'ouvre en plein écran (écran tactile de la machine)
+        ecran          : numéro de l'écran (0, 1…) ; None = choix automatique (l'écran secondaire s'il y en a 2)
+    Renvoie le processus (pour le fermer à la fin), ou None si le lancement est impossible.
+    """
+    import os, shutil, subprocess                                     # import local : rien à installer en plus
+    dossier = os.path.abspath(dossier_csharp)
+    options = ["--port", str(port)]                                   # même port que le serveur Python
+    if plein_ecran:
+        options.append("--plein-ecran")                               # IHM en plein écran
+    if ecran is not None:
+        options += ["--ecran", str(ecran)]                            # écran imposé
+    exe = os.path.join(dossier, "bin", "Release", "net10.0", "VitisIHM")   # programme déjà compilé (rapide : ≈ 1 s)
+    if os.name == "nt":
+        exe += ".exe"                                                 # Windows : VitisIHM.exe
+    dotnet = shutil.which("dotnet") or os.path.expanduser("~/.dotnet/dotnet")   # dotnet installé par apt ou dans ~/.dotnet
+    if os.path.isfile(exe) and (os.name == "nt" or os.access(exe, os.X_OK)):
+        cmd = [exe] + options                                         # cas normal : on lance le programme compilé
+    elif os.path.isfile(dotnet):
+        print("IHM pas encore compilée → « dotnet run » (lent la 1re fois). Conseil : dotnet build -c Release")
+        cmd = [dotnet, "run", "-c", "Release", "--project", dossier, "--"] + options
+    else:
+        print("!! dotnet introuvable : l'IHM C# n'est pas lancée (voir LISEZMOI.txt)")
+        return None
+    try:
+        p = subprocess.Popen(cmd, cwd=dossier)                        # lancé à côté de Python, sans le bloquer
+        print("Interface C# lancée :", " ".join(cmd))
+        return p
+    except OSError as e:
+        print("!! Lancement de l'IHM impossible :", e)
+        return None
+
+
+def arreter_ihm(p):
+    """Ferme l'interface C# lancée par lancer_ihm() (à la fin du programme Python)."""
+    if p is None or p.poll() is not None:                             # pas lancée, ou déjà fermée par l'opérateur
+        return
+    p.terminate()                                                     # demande polie de fermeture
+    try:
+        p.wait(timeout=3)
+    except Exception:
+        p.kill()                                                      # si elle ne répond pas : fermeture forcée
+
+
+def trame_vision(res, calib, mesures, etat, session, reglage, t_image):
+    """
+    Construit le dictionnaire envoyé au C# pour UNE image :
+        mesures  : toutes les mesures (mêmes noms de colonnes que le fichier Excel) ;
+        profil   : diamètre tous les 0,01 mm dans la zone de coupe (positions, diamètres, état) ;
+        face     : largeur de la face coupée réelle et de l'ellipse le long de la ligne de coupe ;
+        etat     : lignes d'état (anti-vibration, moyenne, calibration…), session, réglages.
+    """
+    res = res or {}
+    u = "mm" if calib.ok else "px"
+    d = {"type": "vision", "t": t_image, "unite": u, "ok": bool(res.get("ok")), "message": res.get("msg") or "",
+         "mesures": {k: v for k, v in mesures}, "etat": list(etat),
+         "session": {"nom": session.debut, "n": session.n}, "reglage": dict(reglage)}
+    Z, Fr = res.get("Z"), res.get("Fr")
+    if Z is not None:
+        m = Z["dans"]
+        l_pg0 = Z["l_pg"][m][0] - Z["l"][m][0]                     # position de la périgée dans la zone = −l_pg au début
+        pos_pg = calib.vl(-l_pg0)
+        d["profil"] = {"pos": tableau(calib.vl(Z["l"][m]), 4), "D": tableau(calib.vd(Z["D"][m]), 5),
+                       "etat": [int(e) for e in Z["etat"][m]], "pos_perigee": pos_pg,
+                       "pas": Z["pas_mm"]}
+    if Fr is not None:
+        d["face"] = {"lam": tableau(Fr["lam_mm"][::2], 4), "larg": tableau(Fr["larg_mm"][::2], 5),   # 1 point sur 2 :
+                     "ellipse": tableau(Fr["larg_ell_mm"][::2], 5)}                                 # largement assez pour tracer
+    return d

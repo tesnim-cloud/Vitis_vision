@@ -59,10 +59,38 @@ class Contrat(unittest.TestCase):
             anciens = rt.appliquer(tesnim, Path(d) / "e.json", Path(d) / "o.csv")
         self.assertEqual(anciens["PAS_PAR_MM"], 1066.67)        # valeur de Tesnim (1600 pas/tr)
         self.assertAlmostEqual(tesnim.PAS_PAR_MM, cfg.pas_par_mm())
-        self.assertAlmostEqual(tesnim.VITESSE_MAX_MM_S, cfg.vitesse_max_mm_s())
+        self.assertAlmostEqual(tesnim.VITESSE_MAX_MM_S, max(cfg.vitesse_max_mm_s(), 1.0))
         self.assertEqual(tesnim.DEFAUTS[7]["duree_coupe_s"], cfg.TEMPS_COUPE_S)
         self.assertEqual(tesnim.DEFAUTS[1]["vitesse_mm_s"], cfg.VITESSE_ORIGINE_RAPIDE_MM_S)
         self.assertEqual(tesnim.COURSE_MAX_MM, rt.course_mm())
+
+    def test_sans_course_translations_refusees_origine_permise(self):
+        tesnim = rt.charger()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(cfg, "COURSE_NOMINALE_MM", None):
+            rt.appliquer(tesnim, Path(d) / "e.json", Path(d) / "o.csv")
+            service = tesnim.Service(MaterielVitis(MaterielSimule()), lambda code, detail: None)
+            service.etat.update(mode="PRET", origine_faite=True, position_mm=10.0, puissance=None)
+            for n, p in ((2, {"position_mm": 20.0}), (3, {"distance_mm": 1.0})):
+                with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+                    service.verifier(n, p)
+                self.assertEqual(ctx.exception.code, "E11")
+            service.verifier(1, {})                       # origine permise
+            service.verifier(4, {"angle_deg": 10.0})      # rotation permise
+        with mock.patch.object(cfg, "COURSE_NOMINALE_MM", 300.0):
+            service.verifier(2, {"position_mm": 20.0})    # course connue : permise
+            with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+                service.verifier(2, {"position_mm": 20.0, "vitesse_mm_s": cfg.vitesse_max_mm_s() * 1.5})
+            self.assertEqual(ctx.exception.code, "E03")   # au-delà du plafond des impulsions
+
+    def test_ordres_sans_vitesse_acceptes_avec_les_vrais_reglages(self):
+        # Sa borne VITESSE_MAX_MM_S sous 1 refusait 4, 5, 6, 7, 10 (défaut 1 mm/s, relevé le 14/12).
+        tesnim = rt.charger()
+        with tempfile.TemporaryDirectory() as d:
+            rt.appliquer(tesnim, Path(d) / "e.json", Path(d) / "o.csv")
+        service = tesnim.Service(MaterielVitis(MaterielSimule()), lambda code, detail: None)
+        service.etat.update(mode="PRET", mandrin="serre")
+        for n, p in ((4, {"angle_deg": 10.0}), (5, {}), (6, {}), (7, {}), (10, {})):
+            service.verifier(n, p)
 
     def test_nom_disparu_refuse(self):
         tesnim = rt.charger()

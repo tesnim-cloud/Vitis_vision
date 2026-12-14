@@ -48,9 +48,10 @@ def empreinte(chemin: Path | None = None) -> str:
 
 
 def course_mm() -> float:
-    """Course donnée à Tesnim (son COURSE_MAX_MM : bornes des ordres 2 / 3, recherche
-    d'origine sur 1,1 fois cette valeur). Course non mesurée : course de recherche
-    (config.py, « doit dépasser la course réelle ») ; seuls les galets protègent."""
+    """Son COURSE_MAX_MM : bornes des ordres 2 / 3 et recherche d'origine sur 1,1 fois
+    cette valeur. Course non mesurée : course de recherche (config.py, « doit dépasser
+    la course réelle »), pour l'origine seulement : ServiceVitis refuse alors les
+    translations (E11) et ne donne aucune course dans l'état."""
     return float(cfg.COURSE_NOMINALE_MM if cfg.COURSE_NOMINALE_MM is not None
                  else cfg.COURSE_MAX_RECHERCHE_MM)
 
@@ -68,8 +69,11 @@ def reglages(chemin_etat: Path, chemin_journal_ordres: Path) -> dict:
         "SENS_POSITIF_ROTATION": cfg.DIR_SENS_POSITIF[r],
         "COURSE_MAX_MM": course_mm(),
         "JEU_MM": cfg.DEPASSEMENT_APPROCHE_MM,
-        "VITESSE_MAX_MM_S": cfg.vitesse_max_mm_s(),
-        "VITESSE_MAX_DEG_S": cfg.vitesse_max_deg_s(),
+        # Son verifier() compare q.get("vitesse_mm_s", 1) à VITESSE_MAX_MM_S pour TOUS les
+        # ordres : sous 1, les ordres sans vitesse (4, 5, 6, 7, 10) seraient refusés E03.
+        # Borne mise à au moins 1 ici ; la vraie borne est vérifiée par ServiceVitis.
+        "VITESSE_MAX_MM_S": max(cfg.vitesse_max_mm_s(), 1.0),
+        "VITESSE_MAX_DEG_S": max(cfg.vitesse_max_deg_s(), 1.0),
         "ROTATION_MAX_DEG": cfg.ANGLE_MAX_PAR_ORDRE_DEG,
         "DELAI_LIAISON_S": cfg.CHIEN_DE_GARDE_S,
         "PERIODE_PROGRESSION_S": cfg.PERIODE_PROGRESSION_S,
@@ -88,14 +92,49 @@ def reglages(chemin_etat: Path, chemin_journal_ordres: Path) -> dict:
     }
 
 
+def service_vitis(module):
+    """Sous-classe de son Service, installée à la place du sien (son Serveur crée
+    `Service(...)` au lancement). Une seule règle ajoutée, sans toucher son fichier :
+    course non mesurée (COURSE_NOMINALE_MM = None) → translations 2 / 3 refusées E11,
+    jamais bornées par une course inventée ; l'origine reste permise. Et la vraie
+    vitesse maximale (plafond des impulsions), que sa borne ne peut pas porter sous 1."""
+    base = module.Service
+
+    class ServiceVitis(base):
+        def verifier(self, n, p):
+            q = super().verifier(n, p)               # ses refus d'abord (E10 avant E11)
+            for cle, maxi in (("vitesse_mm_s", cfg.vitesse_max_mm_s()), ("vitesse_deg_s", cfg.vitesse_max_deg_s())):
+                if cle in q and q[cle] > maxi:
+                    raise module.ErreurOrdre("E03", f"{cle} hors bornes (0 à {maxi:.3f}, plafond des impulsions)")
+            if n in (2, 3) and cfg.COURSE_NOMINALE_MM is None:
+                raise module.ErreurOrdre("E11", "course non mesurée : COURSE_NOMINALE_MM "
+                                                "de config.py à relever (essai 3)")
+            return q
+
+        def _origine(self, q):
+            resultat = super()._origine(q)
+            if cfg.COURSE_NOMINALE_MM is None:
+                with self.verrou:
+                    self.etat["course_mm"] = None
+                resultat = {**resultat, "course_mm": None}
+            return resultat
+
+    ServiceVitis.__name__ = ServiceVitis.__qualname__ = "ServiceVitis"
+    return ServiceVitis
+
+
 def verifier_contrat(module) -> None:
     """Lève ErreurContrat si le fichier ne correspond plus (noms, fonctions, version)."""
-    manquants = [nom for nom in ("Serveur", "Service", "Materiel", "VERSION") if not hasattr(module, nom)]
+    manquants = [nom for nom in ("Serveur", "Service", "Materiel", "VERSION", "ErreurOrdre")
+                 if not hasattr(module, nom)]
     if manquants:
         raise ErreurContrat("fichier de Tesnim : absent(s) : " + ", ".join(manquants))
     if module.VERSION != cfg.VERSION_PROTOCOLE:
         raise ErreurContrat(f"fichier de Tesnim en protocole v{module.VERSION}, "
                             f"config.py en v{cfg.VERSION_PROTOCOLE}")
+    for nom in ("verifier", "_origine"):
+        if not callable(getattr(module.Service, nom, None)):
+            raise ErreurContrat(f"fichier de Tesnim : Service.{nom} absente")
     for nom in FONCTIONS_DU_CONTRAT:
         if not callable(getattr(module.Materiel, nom, None)):
             raise ErreurContrat(f"fichier de Tesnim : Materiel.{nom} absente")
@@ -128,4 +167,5 @@ def appliquer(module, chemin_etat: Path, chemin_journal_ordres: Path) -> dict:
     anciens = {nom: getattr(module, nom) for nom in valeurs}
     for nom, valeur in valeurs.items():
         setattr(module, nom, valeur)
+    module.Service = service_vitis(module)
     return anciens

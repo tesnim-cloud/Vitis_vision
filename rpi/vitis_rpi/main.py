@@ -175,8 +175,8 @@ def main(argv=None, fin: threading.Event | None = None) -> int:
         if ancien != nouveau:
             log.info("réglage de config.py imposé : %s = %r (valeur de Tesnim : %r)", nom, nouveau, ancien)
     if cfg.COURSE_NOMINALE_MM is None:
-        log.warning("course non mesurée : bornes des translations = %.1f mm (course de recherche) ; "
-                    "seuls les galets protègent la machine", reglages_tesnim.course_mm())
+        log.warning("course non mesurée : translations refusées (E11) ; origine cherchée sur %.0f mm",
+                    reglages_tesnim.course_mm() * 1.1)
     for ligne in cfg.resume_a_verifier():
         log.warning("à vérifier : %s", ligne)
     if chemins["mouvement"].exists():

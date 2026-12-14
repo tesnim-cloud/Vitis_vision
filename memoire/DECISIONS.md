@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 (16:30) : drivers
+- [C] Driver 1 (PUL GPIO 17) = rotation, driver 2 (PUL GPIO 27) = translation. Remplace D 10/12.
+
 ## 14/12/2026 (15:35) : galets dans config.py
 - [C] Origine GPB3, intermédiaire GPB4, fin GPB2 (0x26), contacts NF. Reporté dans `CAPTEURS_TRANSLATION`.
 - [H] `KM1_ENTREE` déplacé sur 0x26 GPB1 (contact non câblé).

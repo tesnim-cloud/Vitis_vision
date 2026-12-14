@@ -16,7 +16,7 @@ class ConfigLivree(unittest.TestCase):
 
     def test_brochage_v3_par_defaut(self):
         # D 10/12 : driver 1 = translation, driver 2 = rotation ; brochage de la V3.
-        self.assertEqual(cfg.DRIVER_DE_L_AXE, {"translation": 1, "rotation": 2})
+        self.assertEqual(cfg.DRIVER_DE_L_AXE, {"translation": 2, "rotation": 1})   # essai_02 du 14/12
         self.assertEqual(cfg.DRIVERS_PCB[1], {"pul_gpio": 17, "bit_dir": 7, "bit_ena": 0})
         self.assertEqual(cfg.DRIVERS_PCB[2], {"pul_gpio": 27, "bit_dir": 6, "bit_ena": 1})
         # Relevés par essai_02 le 14/12 : origine GPB3, fin GPB2, intermédiaire GPB4, NF.

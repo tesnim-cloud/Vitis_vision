@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (16:30) : essai 2 complet, drivers reportés
+Essai 2 complet (16:26) : relais confirmés (coupe GPA2, mandrin GPA3, relais activé = serré / lame basse) ; galets confirmés (origine GPB3, fin GPB2, intermédiaire GPB4, NF) ; [C] drivers : driver 1 (GPIO 17) = rotation, driver 2 (GPIO 27) = translation. Reporté : `DRIVER_DE_L_AXE = {translation: 2, rotation: 1}` (D 10/12 supposait l'inverse), retiré des « à vérifier ». Le moteur de rotation « claque » (décroche) : problème mécanique selon Julien, il le règle. Question : la translation a fait horaire puis antihoraire, normal ? Oui : l'essai fait 1/8 de tour puis revient. 278 tests verts. Suite : essai 1 (fréquence), une fois la mécanique de la rotation réglée.
+
 ## 14/12/2026 (15:35) : trois galets reportés dans config.py
 Test au fil (choix 5, 15:31), dans l'ordre origine, intermédiaire, fin : [C] origine 0x26 GPB3, intermédiaire 0x26 GPB4, fin 0x26 GPB2 ; les trois 0 au repos, 1 actionnés = NF. Reporté dans config.py (`CAPTEURS_TRANSLATION`, retiré des « à vérifier »). `KM1_ENTREE` déplacé de GPB3 (pris) à GPB1 [H] (non câblé). Tests du simulateur, du matériel, de config et de l'origine rendus indépendants du contact (NO / NF) : 278 tests verts. Suite : essai 1 (fréquence), puis 3, puis 4 (distances).
 

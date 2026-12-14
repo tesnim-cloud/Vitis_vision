@@ -103,9 +103,9 @@ DRIVERS_PCB = {
     2: {"pul_gpio": 27, "bit_dir": 6, "bit_ena": 1},   # V3 l. 135, 247, 248
 }
 
-# Quel driver porte quel axe. D 10/12 : driver 1 = translation, driver 2 = rotation.
-# À VÉRIFIER par essai (essai_02).
-DRIVER_DE_L_AXE = {AXE_TRANSLATION: 1, AXE_ROTATION: 2}
+# Quel driver porte quel axe. Relevé par essai_02 le 14/12 (Julien) : driver 1 (PUL
+# GPIO 17) = rotation, driver 2 (PUL GPIO 27) = translation. (D 10/12 supposait l'inverse.)
+DRIVER_DE_L_AXE = {AXE_TRANSLATION: 2, AXE_ROTATION: 1}
 
 # ENA du DM860H : actif = moteur désactivé. Étage du PCB non inverseur. V3 l. 250-254.
 ENA_MOTEUR_EXCITE = 0
@@ -283,7 +283,6 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 # ═══════════════════════════════════════════════════════════════════════════
 
 A_VERIFIER = {
-    "DRIVER_DE_L_AXE": "essai_02 : quel driver porte M1, lequel M2",
     "DIR_SENS_POSITIF": "essai_03 : sens des moteurs",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : fréquence maximale des impulsions",
     "METHODE_IMPULSIONS": "essai_01 : fil Python (V3) ou trains lgpio",

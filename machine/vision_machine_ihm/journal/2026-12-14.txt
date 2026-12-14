@@ -1,0 +1,4 @@
+10:29:15 Serveur IHM : écoute sur 127.0.0.1:5010
+10:29:15 Programme PC vision démarré (Ctrl+C pour quitter)
+10:29:15 RPi connectée (127.0.0.1:5005), mode PRET
+10:29:54 Arrêt du programme

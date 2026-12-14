@@ -12,18 +12,30 @@ rpi/
 ├── vitis-rpi.service      lancement au démarrage (systemd)
 ├── vitis_rpi/             le programme
 │   ├── config.py          SEUL fichier de réglage (brochage, vitesses, durées)
-│   ├── main.py            programme principal
+│   ├── main.py            programme principal : lance le fichier de Tesnim, arrêt sûr
+│   ├── reglages_tesnim.py charge le fichier de Tesnim, lui impose config.py, vérifie le contrat
+│   ├── materiel_tesnim.py ses 7 fonctions « A FAIRE (Julien) » (moteurs, galets, EV)
 │   ├── materiel.py        accès réel (I2C, MCP23017, GPIO)    simulation.py  faux matériel
-│   ├── impulsions.py  axes.py  actionneurs.py                  pilotage technique
-│   ├── executeur.py       ordres 0 à 10                         serveur.py     TCP
-│   └── journal.py  base.py                                      journaux, base SQLite, état
-├── client_pc/             pour le PC : vitis_client.py, simulateur_rpi.py, exemple_cycle.py
+│   ├── impulsions.py  axes.py                                  pas des moteurs, galets (essais)
+│   └── journal.py  base.py                                      journaux, état
+├── tesnim/                COPIE EXACTE du fichier de Tesnim (jamais modifiée) : voir tesnim/README.md
+├── client_pc/             vitis_client.py (maintenance, tests), simulateur_rpi.py
+├── old/                   code remplacé le 14/12 (exécuteur, serveur, actionneurs, ancien main)
 ├── essais/                essais guidés sur la machine (essai_00 à 04) + PROCEDURE_BANC.md
 ├── outils/maintenance.py  ordres à la main, sans le PC vision
 ├── tests/                 tests unitaires (sur PC, faux matériel)
 └── memoire/               mémoire de la partie RPi
 ```
-Hors git (créés sur la RPi) : `donnees/` (base SQLite, `etat.json`), `logs/` (journal tournant), `essais/resultats/`.
+Hors git (créés sur la RPi) : `donnees/`, `logs/`, `essais/resultats/`.
+
+## Comment le programme est bâti (D 14/12/2026)
+Le programme de la RPi est le fichier de Tesnim (`tesnim/rpi_serveur_julien.py`), écrit d'après le protocole et les demandes de Julien, pris **tel quel**. Il contient le réseau et les règles des ordres ; sa classe `Materiel` est vide. Julien fournit :
+| Fichier | Rôle |
+|---|---|
+| `vitis_rpi/materiel_tesnim.py` | les 7 fonctions de son `Materiel`, sur `materiel.py` et `impulsions.py` |
+| `vitis_rpi/reglages_tesnim.py` | ses réglages remplacés au lancement par ceux de `config.py` (ses valeurs par défaut sont à vérifier) ; refus de démarrer si son fichier change de contrat |
+| `vitis_rpi/main.py` | ce que son fichier ne fait pas : vérifications, ouverture du PCB, son serveur dans un fil, arrêt sûr (relais à 0, moteurs libres) |
+Nouvelle version de Tesnim : `tesnim/README.md`.
 
 ## Installation sur la RPi (une fois)
 Accès : Raspberry Pi Connect en mode bureau (souris, explorateur, terminal, Geany) et VS Code. Commandes à taper dans un terminal de la RPi. **À vérifier** sur la RPi installée par Tesnim (utilisateur, nom de la connexion réseau).
@@ -61,11 +73,11 @@ Depuis `/home/bebl/Desktop/Vitis_vision/rpi` :
 |---|---|
 | Programme (machine réelle) | `python3 -m vitis_rpi.main` |
 | Programme sur faux matériel | `python3 -m vitis_rpi.main --simulation` (écoute sur 127.0.0.1) |
-| Vérifier config.py seulement | `python3 -m vitis_rpi.main --verifier` |
+| Vérifier config.py et le fichier de Tesnim | `python3 -m vitis_rpi.main --verifier` |
 | Écoute sur toutes les interfaces (essai) | `python3 -m vitis_rpi.main --adresse 0.0.0.0` |
 | Ordres à la main | `python3 outils/maintenance.py` (le programme doit tourner, PC déconnecté) |
 Arrêt : `q` + Entrée, ou fermer la fenêtre. Toute sortie remet relais à 0 et moteurs libres.
-Codes de sortie : 0 normal, 1 erreur, 2 config.py incorrect, 3 un autre programme pilote le PCB, 4 adresse d'écoute indisponible.
+Codes de sortie : 0 normal, 1 erreur, 2 config.py incorrect ou fichier de Tesnim incompatible, 3 un autre programme pilote le PCB, 4 adresse d'écoute indisponible.
 
 ## Service au démarrage
 Adapter `User`, `WorkingDirectory` et `ExecStart` dans `vitis-rpi.service` (utilisateur `bebl`, clone dans `/home/bebl/Desktop/Vitis_vision`, relevés le 14/12), puis :
@@ -79,8 +91,10 @@ Service et essais ne tournent jamais ensemble : `sudo systemctl stop vitis-rpi.s
 
 ## Données
 - `logs/vitis_rpi.log` : journal tournant (au démarrage : liste des réglages « à vérifier »).
-- `donnees/vitis_rpi.db` : SQLite. Tables : sessions, ordres (paramètres, heures de début et de fin, réponse, positions, capteurs), événements, mesures. Lecture : `sqlite3 donnees/vitis_rpi.db "select * from ordres order by rowid desc limit 10;"` (paquet `sqlite3`).
-- `donnees/etat.json` : dernière position et destination, écrit avant et après chaque mouvement.
+- `logs/ordres_tesnim.csv` : tous les ordres reçus et les réponses (journal du fichier de Tesnim).
+- `donnees/etat_tesnim.json` : dernière position et angle, écrits après chaque ordre (fichier de Tesnim).
+- `donnees/mouvement_en_cours.json` : écrit avant chaque mouvement, effacé à la fin ; présent au démarrage = coupure pendant un mouvement (écrit au journal).
+- `donnees/etat.json` : utilisé par les essais 3 et 4.
 
 ## Tests unitaires (sur PC)
 Depuis la racine du dépôt : `python -m unittest discover -s rpi/tests` (environ 2 min). Ils tournent sur le faux matériel : ils vérifient la logique, pas le câblage (pour le câblage : essais 0 à 4).

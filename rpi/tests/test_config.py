@@ -153,7 +153,7 @@ class Squelette(unittest.TestCase):
     def test_modules_importables_sans_materiel(self):
         # Aucun module ne doit importer lgpio / smbus2 au chargement (PC sans matériel).
         for nom in ("materiel", "simulation", "journal", "base", "impulsions", "axes",
-                    "actionneurs", "executeur", "serveur", "main"):
+                    "materiel_tesnim", "reglages_tesnim", "main"):
             importlib.import_module(f"vitis_rpi.{nom}")
 
     def test_main_config_correcte(self):

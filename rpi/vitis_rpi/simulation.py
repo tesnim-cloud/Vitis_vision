@@ -410,3 +410,33 @@ class MaterielSimule(InterfaceMateriel):
         with self._verrou:
             self._bus(adresse)
             self._configurer(adresse, tuple(self._image_olat(adresse)))
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  RÉGLAGES FICTIFS DE LA SIMULATION  (main.py --simulation, essais 3 et 4 sur PC)
+# ═══════════════════════════════════════════════════════════════════════════
+# Repris de client_pc/simulateur_rpi.py (N8, 11/12) le 14/12. FICTIF : machine simulée
+# de 300 mm, 100 pas/mm, vitesses rapides, pour que la simulation soit utilisable.
+# Ce ne sont PAS les valeurs de la machine (essais 1 et 3).
+REGLAGES_SIMULATEUR = {
+    "PAS_PAR_TOUR": {cfg.AXE_TRANSLATION: 150, cfg.AXE_ROTATION: 3600},   # 100 pas/mm, 10 pas/°
+    "FREQUENCE_PAS_MAX_SPS": 4000,
+    "COURSE_NOMINALE_MM": 300.0,
+    "POSITION_INTERMEDIAIRE_MM": 150.0,
+    "COURSE_MAX_RECHERCHE_MM": 400.0,
+    "VITESSE_TRANSLATION_DEFAUT_MM_S": 30.0,
+    "VITESSE_TRANSLATION_DEMARRAGE_MM_S": 2.0,
+    "DUREE_RAMPE_TRANSLATION_S": 0.1,
+    "VITESSE_ORIGINE_RAPIDE_MM_S": 30.0,
+    "VITESSE_ORIGINE_LENTE_MM_S": 10.0,
+    "VITESSE_ROTATION_DEFAUT_DEG_S": 180.0,
+    "VITESSE_ROTATION_DEMARRAGE_DEG_S": 10.0,
+    "DUREE_RAMPE_ROTATION_S": 0.2,
+}
+
+
+def appliquer_reglages_simulateur() -> None:
+    """Remplace en mémoire les valeurs de config.py par les réglages FICTIFS."""
+    for nom, valeur in REGLAGES_SIMULATEUR.items():
+        setattr(cfg, nom, valeur)
+    cfg.verifier_config()

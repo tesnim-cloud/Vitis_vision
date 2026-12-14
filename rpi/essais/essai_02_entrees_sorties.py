@@ -4,12 +4,18 @@ essai_02_entrees_sorties.py : identification guidée « qui est qui » (capteurs
 
 Faisable par une personne seule (Tesnim, 14/12/2026). Lancement sans argument
 (Geany : F5). Option --simulation pour vérifier le déroulé sur un PC.
-Trois parties, au menu :
+Le câblage est inconnu (Julien, 14/12) : l'essai ne suppose rien, il balaie toutes
+les entrées câblées du PCB, tous les relais et les deux drivers.
+Parties, au menu :
   1. Entrées : on actionne chaque galet à la main ; l'essai trouve le bit et le
      type de contact (NO / NF). Idem pour le contact de l'AU s'il est câblé.
+     Une identification ratée se refait sans quitter.
   2. Relais : chaque relais est activé 1 s, un par un ; on dit ce qui a bougé.
   3. Drivers : chaque driver fait 1/8 de tour lentement puis revient ; on dit
      quel moteur a tourné. AUCUNE translation longue (pas de butée mécanique).
+     Si rien ne tourne : test de maintien (ENA) pour séparer « PUL » et « ENA ».
+  5. Entrées en direct : affiche chaque changement d'entrée (nom du bit), pour
+     retrouver un capteur inconnu en l'actionnant.
 À la fin : les lignes à reporter dans vitis_rpi/config.py (jamais écrites
 automatiquement). Arrêt : q + Entrée. Toute sortie remet le PCB en état sûr.
 """
@@ -83,9 +89,18 @@ def partie_entrees(m, rapport: ce.Rapport) -> None:
             (cfg.CAPTEUR_ORIGINE, "Galet d'ORIGINE", "Actionner à la main le galet côté ORIGINE (le 0 de la course)."),
             (cfg.CAPTEUR_FIN, "Galet de FIN", "Actionner à la main le galet à l'AUTRE bout de la course."),
             (cfg.CAPTEUR_INTERMEDIAIRE, "Capteur INTERMÉDIAIRE", "Actionner à la main le capteur du milieu.")):
-        res = identifier_un_contact(m, rapport, libelle, consigne)
-        if res:
-            trouves[nom] = res
+        while True:
+            res = identifier_un_contact(m, rapport, libelle, consigne)
+            if res and any(res[0] == c for c, _ in trouves.values()):
+                deja = next(n for n, (c, _) in trouves.items() if c == res[0])
+                rapport.mesure(False, f"{libelle} : même entrée que {deja} ({nom_entree(res[0])})")
+                res = None
+            if res:
+                trouves[nom] = res
+                break
+            ce.info("Pistes : fil débranché, galet pas assez enfoncé, deux galets touchés à la fois.")
+            if not ce.oui_non(f"Refaire l'identification : {libelle} ?", "o"):
+                break
     if len(trouves) == 3 and len({c for c, _ in trouves.values()}) == 3:
         lignes = ", ".join(f'{n!r}: {{"mcp": 0x{c[0]:02X}, "port": "{c[1]}", "bit": {c[2]}, "contact": "{k}"}}'
                            for n, (c, k) in trouves.items())
@@ -114,20 +129,30 @@ def partie_relais(m, rapport: ce.Rapport) -> None:
         rapport.mesure(None, "partie relais non faite")
         return
     trouves = {}
+    doublon = False
     for bit in RELAIS_CABLES:
         if not ce.oui_non(f"Activer le relais 0x24 GPA{bit} pendant 1 s ?", "o"):
             continue
-        m.ecrire_relais(bit, 1)
-        time.sleep(1.0)
-        m.ecrire_relais(bit, 0)
-        r = ce.demander("Qu'est-ce qui a bougé ? m = mandrin, c = coupe (lame), r = rien, a = autre").lower()
+        while True:
+            m.ecrire_relais(bit, 1)
+            time.sleep(1.0)
+            m.ecrire_relais(bit, 0)
+            r = ce.demander("Qu'est-ce qui a bougé ? m = mandrin, c = coupe (lame), r = rien, a = autre, "
+                            "? = pas vu, refaire").lower()
+            if r != "?":
+                break
         texte = {"m": "MANDRIN", "c": "COUPE", "r": "rien", "a": "autre"}.get(r, r)
         rapport.mesure(None, f"relais GPA{bit} : {texte}")
-        if r == "m":
-            trouves[cfg.EV_MANDRIN] = bit
-        elif r == "c":
-            trouves[cfg.EV_COUPE] = bit
-    if len(trouves) == 2:
+        ev = {"m": cfg.EV_MANDRIN, "c": cfg.EV_COUPE}.get(r)
+        if ev and ev in trouves:
+            rapport.mesure(False, f"{ev} déjà vu sur GPA{trouves[ev]} : deux relais pour la même EV ?")
+            doublon = True
+        elif ev:
+            trouves[ev] = bit
+    if not trouves:
+        ce.info("Rien n'a bougé : air comprimé ? 24 V (AU déverrouillé, KM1 collé) ? "
+                "LED du relais allumée ? EV sur les relais GPIO 16 / 20 (non gérés) ?")
+    if len(trouves) == 2 and not doublon:
         rapport.proposer_config(f"EV_BIT = {{{cfg.EV_MANDRIN!r}: {trouves[cfg.EV_MANDRIN]}, "
                                 f"{cfg.EV_COUPE!r}: {trouves[cfg.EV_COUPE]}}}")
         if ce.oui_non("Relais activé = mandrin SERRÉ et lame BASSE (comme la V3) ?", "o"):
@@ -148,6 +173,41 @@ def tourner(m, driver: int, pas: int, niveau_dir: int, arret_s: float) -> None:
         time.sleep(arret_s)
 
 
+def test_maintien(m, driver: int, rapport: ce.Rapport) -> None:
+    """Moteur qui ne tourne pas : ENA seul (maintien) pour séparer une panne de PUL / DIR
+    d'une panne d'ENA, du 48 V ou du câble moteur."""
+    if not ce.oui_non(f"Test de maintien du driver {driver} (ENA seul, aucun pas) ?", "o"):
+        return
+    m.liberer_tous()
+    ce.info("Moteurs LIBRES : essayer de tourner les arbres à la main (doux).")
+    ce.demander("Entrée pour EXCITER le driver", "")
+    m.ecrire_ena(driver, excite=True)
+    r = ce.demander("Un moteur est-il devenu DUR à tourner ? t = translation, r = rotation, n = aucun").lower()
+    m.liberer_tous()
+    if r in ("t", "r"):
+        rapport.mesure(None, f"driver {driver} : ENA agit sur la {'TRANSLATION' if r == 't' else 'ROTATION'} "
+                             "mais pas de pas : câble PUL / DIR, ou micropas très fin ?")
+    else:
+        rapport.mesure(False, f"driver {driver} : aucun maintien : 48 V (AU, KM1, QF), câble moteur, "
+                              "ENA, LED du driver (rouge = défaut) ?")
+
+
+def entrees_en_direct(m, duree_s: float) -> None:
+    """Affiche chaque changement d'entrée, avec le nom du bit (capteur inconnu à retrouver)."""
+    ce.info(f"Pendant {duree_s:g} s : actionner les capteurs un par un. Chaque changement s'affiche.")
+    precedent = lire_entrees(m)
+    ce.info("Repos : " + " ".join(f"{nom_entree(c)}={v}" for c, v in precedent.items()))
+    fin = time.monotonic() + duree_s
+    while time.monotonic() < fin:
+        niveaux = lire_entrees(m)
+        for c, v in niveaux.items():
+            if v != precedent[c]:
+                ce.info(f"{time.strftime('%H:%M:%S')}  {nom_entree(c)} : {precedent[c]} -> {v}")
+        precedent = niveaux
+        time.sleep(0.05)
+    ce.info("Fin de l'affichage.")
+
+
 def partie_drivers(m, rapport: ce.Rapport) -> None:
     ce.etape("3. DRIVERS : quel driver porte quel moteur")
     ce.info("Chaque driver fait 1/8 de tour LENTEMENT puis revient. Sur la translation,")
@@ -156,6 +216,7 @@ def partie_drivers(m, rapport: ce.Rapport) -> None:
     if not ce.taper_mot("Chariot loin des galets et zone dégagée ?", "MOTEUR"):
         rapport.mesure(None, "partie drivers non faite")
         return
+    ce.info(f"Réglage attendu des deux DM860H (14/12) : {cfg.PAS_PAR_TOUR[cfg.AXE_TRANSLATION]} pas/tr, 4,86 A.")
     trouves = {}
     for driver in sorted(cfg.DRIVERS_PCB):
         pas_tour = int(ce.nombre(f"Driver {driver} : pas par tour réglés par les DIP SW5-SW8",
@@ -163,18 +224,26 @@ def partie_drivers(m, rapport: ce.Rapport) -> None:
         pas = max(1, pas_tour // 8)
         if not ce.oui_non(f"Faire tourner le driver {driver} de 1/8 de tour ({pas} pas) ?", "o"):
             continue
-        m.ecrire_ena(driver, excite=True)
-        time.sleep(0.05)
-        tourner(m, driver, pas, 0, 1.0 / VITESSE_DRIVER_PAS_S)
-        time.sleep(0.3)
-        tourner(m, driver, pas, 1, 1.0 / VITESSE_DRIVER_PAS_S)   # retour
-        r = ce.demander("Quel moteur a tourné ? t = translation, r = rotation, n = aucun").lower()
+        while True:
+            m.ecrire_ena(driver, excite=True)
+            time.sleep(0.05)
+            tourner(m, driver, pas, 0, 1.0 / VITESSE_DRIVER_PAS_S)
+            time.sleep(0.3)
+            tourner(m, driver, pas, 1, 1.0 / VITESSE_DRIVER_PAS_S)   # retour
+            r = ce.demander("Quel moteur a tourné ? t = translation, r = rotation, n = aucun, "
+                            "? = pas vu, refaire").lower()
+            if r != "?":
+                break
         texte = {"t": "TRANSLATION", "r": "ROTATION", "n": "aucun"}.get(r, r)
         rapport.mesure(None if r in ("t", "r") else False, f"driver {driver} : {texte}")
-        if r == "t":
-            trouves[cfg.AXE_TRANSLATION] = driver
-        elif r == "r":
-            trouves[cfg.AXE_ROTATION] = driver
+        if r == "n":
+            test_maintien(m, driver, rapport)
+        axe = {"t": cfg.AXE_TRANSLATION, "r": cfg.AXE_ROTATION}.get(r)
+        if axe and axe in trouves:
+            rapport.mesure(False, f"{axe} déjà porté par le driver {trouves[axe]} : réponse à revoir")
+        elif axe:
+            trouves[axe] = driver
+        m.liberer_tous()
     m.liberer_tous()
     if len(trouves) == 2 and trouves[cfg.AXE_TRANSLATION] != trouves[cfg.AXE_ROTATION]:
         rapport.proposer_config(f"DRIVER_DE_L_AXE = {{AXE_TRANSLATION: {trouves[cfg.AXE_TRANSLATION]}, "
@@ -204,7 +273,7 @@ def main(argv=None) -> int:
         while True:
             choix = ce.menu("Menu", [("1", "Entrées (galets, contact de l'AU)"), ("2", "Relais (électrovannes)"),
                                      ("3", "Drivers (moteurs)"), ("4", "Tout, dans l'ordre"),
-                                     ("5", "Afficher les entrées en direct (10 s)")])
+                                     ("5", "Entrées en direct (retrouver un capteur inconnu)")])
             if choix in ("1", "4"):
                 partie_entrees(m, rapport)
             if choix in ("2", "4"):
@@ -212,12 +281,7 @@ def main(argv=None) -> int:
             if choix in ("3", "4"):
                 partie_drivers(m, rapport)
             if choix == "5":
-                fin = time.monotonic() + 10
-                while time.monotonic() < fin:
-                    niveaux = lire_entrees(m)
-                    print("  " + " ".join(f"{nom_entree(c)[-4:]}={v}" for c, v in niveaux.items()), end="\r")
-                    time.sleep(0.2)
-                print()
+                entrees_en_direct(m, ce.nombre("Durée de l'affichage (s)", 30, 5, 600))
     except ce.Quitter:
         ce.info("Fin demandée.")
     except KeyboardInterrupt as e:

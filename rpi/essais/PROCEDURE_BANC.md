@@ -15,17 +15,18 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 ## 0. Avant de commencer
 - [ ] RPi installée (README § Installation) : bibliothèques, I2C à 400 kHz, adresse Ethernet, code cloné.
 - [ ] Service arrêté : `sudo systemctl stop vitis-rpi.service` (s'il est installé).
-- [ ] Relever la **plaque des moteurs** (modèle, courant par phase) : ________ A.
-- [ ] **Réglage de base des DM860H** (les deux) : courant juste **en dessous** du courant de la plaque, lu dans le tableau imprimé sur le driver (SW1-SW3) ; micropas (SW5-SW8) : driver de la **translation 1600 pas/tr**, driver de la **rotation 6400 pas/tr** (comme `PAS_PAR_TOUR` de config.py). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement). Noter le réglage : ________.
+- [x] **Plaque des moteurs** (14/12, Julien) : 2 × StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, **5,0 A** par phase.
+- [x] **Réglage des DM860H** (14/12, Julien, les deux pareils) : **4,86 A** sur le tableau SW1-SW3 (colonne crête ou RMS : à vérifier sur l'étiquette) ; **6400 pas/tr** sur les deux (`PAS_PAR_TOUR` de config.py mis à jour). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement).
+- **Conséquence** : à 6400 pas/tr et 1 324 pas/s (plafond provisoire), la translation va à **0,31 mm/s** au plus. Les vitesses de translation de config.py sont abaissées (0,3 mm/s, origine lente 0,05 mm/s) jusqu'à l'essai 1. Une prise d'origine sur 300 mm peut durer plus de 15 min : c'est normal à ce stade.
 
 ## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
 
 ## 2. Essai 2 : qui est qui (capteurs, relais, drivers)
-`python3 essais/essai_02_entrees_sorties.py`, choix 4 (tout).
+`python3 essais/essai_02_entrees_sorties.py`, choix 4 (tout). Le câblage est inconnu : l'essai ne suppose rien, il balaie toutes les entrées, tous les relais et les deux drivers. Une identification ratée se refait sans quitter (« ? » = pas vu, refaire). Choix 5 : affiche chaque changement d'entrée, pour retrouver un capteur inconnu.
 1. Entrées : actionner chaque galet à la main quand l'essai le demande (origine, fin, intermédiaire).
 2. Relais : air branché, zone de coupe dégagée ; dire ce qui bouge à chaque relais.
-3. Drivers : chariot loin des galets ; 1/8 de tour par driver ; dire quel moteur a tourné.
+3. Drivers : chariot loin des galets ; 1/8 de tour par driver (800 pas à 6400 pas/tr, ~4 s) ; dire quel moteur a tourné. Rien ne tourne : test de maintien (ENA seul, l'arbre devient dur ?) pour séparer PUL / DIR d'ENA / 48 V / câble.
 **Reporter** les lignes proposées dans `vitis_rpi/config.py` (CAPTEURS_TRANSLATION, EV_BIT, DRIVER_DE_L_AXE), relancer `python3 -m vitis_rpi.main --verifier`.
 
 ## 3. Essai 1 : vitesse maximale des impulsions (rotation seulement)
@@ -41,6 +42,13 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 3. Prise d'origine (vitesses lentes de config.py).
 4. Course : mesurer **avant** la place libre après le galet de fin ; commencer lent. L'essai mesure la course, la position du capteur intermédiaire et la distance d'arrêt.
 **Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Tant que `COURSE_NOMINALE_MM` est `None`, les translations 2 et 3 sont refusées (E11) : c'est voulu.
+
+## 4 bis. Essai 4 : distances entre les capteurs
+`python3 essais/essai_04_distances_capteurs.py` (après l'essai 3, parties 1 à 3).
+1. Mesurer à la main la place libre après chaque galet (fin et origine).
+2. Prise d'origine, puis N allers-retours lents entre les galets (3 par défaut). Le chariot s'arrête sur chaque galet, comme en production.
+3. Bilan : origine ↔ intermédiaire ↔ fin dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
+**Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `TOLERANCE_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Durée : 2 × N × course / vitesse (à 0,3 mm/s, environ 33 min par aller-retour sur 300 mm).
 
 ## 5. Électrovannes : temps réels
 Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --adresse 0.0.0.0` ou sur 192.168.10.2) : ordres 5, 6, 7. Chronométrer la fermeture des mors et la course de la lame ; reporter `TEMPS_MANOEUVRE_MANDRIN_S`, `TEMPS_COUPE_S` si les valeurs de la V3 ne suffisent pas.

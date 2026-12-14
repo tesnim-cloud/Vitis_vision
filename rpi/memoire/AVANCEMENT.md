@@ -10,8 +10,9 @@
 | Programme principal, service | fait | `main.py`, `vitis-rpi.service` (14/12, N9) |
 | Client du PC, simulateur, exemple | fait | `client_pc/` (N8) ; exemple de cycle passé contre le simulateur le 14/12 |
 | Outil de maintenance | fait | `outils/maintenance.py` (14/12) |
-| Essais 0 à 3 | écrits, **pas passés sur la machine** | 0 système, 1 impulsions (menu), 2 qui est qui, 3 sens / origine / course ; 2 et 3 déroulés en simulation |
-| Tests unitaires | fait | 268 verts sur PC (~2 min), faux matériel |
+| Essais 0 à 4 | écrits, **pas passés sur la machine** | 0 système, 1 impulsions (menu), 2 qui est qui (refaisable, test de maintien ENA, 14/12), 3 sens / origine / course, 4 distances entre capteurs (14/12) ; 2, 3 et 4 déroulés en simulation |
+| Réglage des drivers | fait (14/12, Julien) | 6400 pas/tr sur les deux, 4,86 A ; moteurs 24IP65-30 5,0 A ; `config.py` à jour |
+| Tests unitaires | fait | 275 verts sur PC (~5 min), faux matériel |
 | Relecture critique | fait | N10 (14/12) : 10 constats, 8 corrigés dans le code, 2 dans la procédure (`RAPPORT_2026-12-14.md`) |
 | Documentation | fait | `README.md` (installation), `GUIDE_TESNIM.md`, `essais/PROCEDURE_BANC.md` |
 | **Programme sur la vraie RPi** | **à faire** | jamais lancé ; installation, essais 0 → 2 → 1 → 3, réglages dans `config.py` |

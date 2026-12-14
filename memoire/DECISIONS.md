@@ -2,6 +2,12 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 : réglage des drivers et moteurs
+- [D] Moteurs M1 et M2 : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A par phase (plaque relevée par Julien).
+- [D] Les deux DM860H réglés pareil : 4,86 A sur le tableau SW1-SW3 (crête ou RMS : à vérifier sur l'étiquette), 6400 pas/tr. Remplace « translation 1600 pas/tr » (10/12).
+- [H] Vitesses de translation abaissées sous le plafond provisoire (0,3 mm/s ; origine lente 0,05 mm/s), à remonter après l'essai 1.
+- [D] Essai des distances entre capteurs demandé : `rpi/essais/essai_04_distances_capteurs.py`.
+
 ## 10/12/2026 (soir) : installation, moteurs, essais
 - [D] RPi sans écran branché : accès par Raspberry Pi Connect **en mode bureau** (bureau graphique à distance), code par VS Code ; tests et essais en ligne de commande. Ordre du plan d'action validé. Internet par Wi-Fi. Adresse Ethernet à régler : 192.168.10.2 (PC 192.168.10.1, code de Tesnim). [H] Sans passerelle sur l'Ethernet.
 - [D] Vérifier que le service de la V3 n'est pas installé (essai 0).

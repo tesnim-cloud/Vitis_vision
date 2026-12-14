@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (après-midi) : drivers réglés, essais à jour, essai 4
+Julien : DM860H à 4,86 A et 6400 pas/tr (les deux), moteurs 24IP65-30 5,0 A 3 N·m ; air coupé, chariot au milieu. `config.py` : `PAS_PAR_TOUR` 6400 / 6400 ; vitesses de translation sous 0,31 mm/s (plafond provisoire de 1 324 pas/s). Essai 1 : driver de rotation lu dans config.py. Essai 2 : identification refaisable (« ? »), doublons signalés, test de maintien ENA si rien ne tourne, entrées en direct avec nom du bit. Essai 4 (nouveau) : distances entre capteurs par allers-retours, écart aller / retour, distance d'arrêt, lignes de config proposées. Déroulés en simulation ; 275 tests verts. Rien encore passé sur la machine.
+
 ## 14/12/2026 (12:39) : réponses de Julien, client de Tesnim vérifié
 Julien vérifie les connexions électriques et l'armoire. Réponses : 1. les galets de translation sont câblés (NO ou NF : l'essai 2 le relèvera) ; 2. `config.py` sur la RPi : sûrement Julien ; 3. utilisateur `bebl` et dossier `/home/bebl/Vitis_vision` : normalement oui (fichier du service gardé tel quel). Dépôt à jour (`git fetch`) : aucun commit de Tesnim depuis 10:30. Ce matin, elle a écrit `machine/vision_machine_ihm/` (cycle, serveur pour l'IHM C#, son propre `client_rpi.py` et son simulateur). Vérifié : son `client_rpi.py` contre notre serveur et notre exécuteur (matériel simulé, réglages fictifs), 13 ordres OK : HELLO, état, origine, serrage, zéro, translations absolue et relative, rotation, coupe, E11 hors course, arrêt, acquittement, desserrage, PING pendant 2,5 s sans E24. Rien modifié chez elle.
 

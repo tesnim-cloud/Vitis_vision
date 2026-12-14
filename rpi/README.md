@@ -2,7 +2,7 @@
 
 La RPi pilote la machine (translation, rotation, mandrin, coupe, capteurs) et obéit au PC vision (programme de Tesnim) par Ethernet. Interface : [PROTOCOLE.md](PROTOCOLE.md). Logique interne : [LOGIQUE.md](LOGIQUE.md). Pour Tesnim : [GUIDE_TESNIM.md](GUIDE_TESNIM.md). Essais sur la machine : [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md).
 
-État au 14/12/2026 : code complet, 259 tests unitaires verts **sur PC en simulation**. **Rien n'a encore tourné sur la vraie RPi.** Les réglages de `vitis_rpi/config.py` marqués « À VÉRIFIER » se règlent avec les essais 0 à 3.
+État au 14/12/2026 : code complet, 275 tests unitaires verts **sur PC en simulation**. **Rien n'a encore tourné sur la vraie RPi.** Les réglages de `vitis_rpi/config.py` marqués « À VÉRIFIER » se règlent avec les essais 0 à 4. Drivers réglés le 14/12 : 6400 pas/tr sur les deux axes, 4,86 A.
 
 ## Arborescence
 ```
@@ -17,7 +17,7 @@ rpi/
 │   ├── executeur.py       ordres 0 à 10                         serveur.py     TCP
 │   └── journal.py  base.py                                      journaux, base SQLite, état
 ├── client_pc/             pour le PC : vitis_client.py, simulateur_rpi.py, exemple_cycle.py
-├── essais/                essais guidés sur la machine (essai_00 à 03) + PROCEDURE_BANC.md
+├── essais/                essais guidés sur la machine (essai_00 à 04) + PROCEDURE_BANC.md
 ├── outils/maintenance.py  ordres à la main, sans le PC vision
 ├── tests/                 tests unitaires (sur PC, faux matériel)
 └── memoire/               mémoire de la partie RPi
@@ -82,4 +82,4 @@ Service et essais ne tournent jamais ensemble : `sudo systemctl stop vitis-rpi.s
 - `donnees/etat.json` : dernière position et destination, écrit avant et après chaque mouvement.
 
 ## Tests unitaires (sur PC)
-Depuis la racine du dépôt : `python -m unittest discover -s rpi/tests` (environ 2 min). Ils tournent sur le faux matériel : ils vérifient la logique, pas le câblage (pour le câblage : essais 0 à 3).
+Depuis la racine du dépôt : `python -m unittest discover -s rpi/tests` (environ 2 min). Ils tournent sur le faux matériel : ils vérifient la logique, pas le câblage (pour le câblage : essais 0 à 4).

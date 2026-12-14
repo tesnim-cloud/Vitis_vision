@@ -124,12 +124,17 @@ MOTEUR_ENA_AVANT_DIR_S = 0.010     # V3 l. 281 : rotor calé après excitation
 # V3 : libs/machine.py l. 209 ; memoire/10). Libres à l'arrêt du programme.
 MOTEURS_EXCITES_EN_DEFAUT = True
 
-# Micropas réglés par les DIP SW5..SW8 (D 10/12 : translation 1600, rotation 6400
-# comme la V3, V3 l. 296). DOIT correspondre aux drivers. À VÉRIFIER sur l'étiquette.
-PAS_PAR_TOUR = {AXE_TRANSLATION: 1600, AXE_ROTATION: 6400}
+# Moteurs (D 14/12, plaque relevée par Julien) : 2 × StepperOnline 24IP65-30, NEMA 24,
+# 3,0 N·m, 5,0 A par phase (identiques au moteur de la V3, V3 l. 526).
+# DM860H (D 14/12, réglés par Julien, les deux pareils) : courant 4,86 A sur le tableau
+# SW1-SW3 (crête ou RMS selon la colonne lue : à vérifier sur l'étiquette) ; 6400 pas/tr.
+# Micropas réglés par les DIP SW5..SW8. DOIT correspondre aux drivers.
+PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 
 # Fréquence de pas la plus haute ESSAYÉE en V3 : 1 324 pas/s (CHANGEMENTS_V3.md l. 72).
 # Plafond provisoire de toutes les vitesses, à remplacer par le résultat de l'essai 1.
+# À 6400 pas/tr et vis de 1,5 mm : 1 324 pas/s = 0,31 mm/s seulement (translation lente
+# tant que l'essai 1 n'a pas relevé ce plafond).
 FREQUENCE_PAS_MAX_SPS = 1324
 
 # Méthode d'émission des pas (impulsions.py) [H], à choisir après l'essai 1 :
@@ -162,14 +167,15 @@ MARGE_LIMITE_LOGICIELLE_MM = 1.0
 POSITION_INTERMEDIAIRE_MM = None
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
 
-# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS ≈ 1,24 mm/s à 1600 pas/tr).
-VITESSE_TRANSLATION_DEFAUT_MM_S = 1.0    # [H] ordre 2 / 3 sans vitesse. À VÉRIFIER
-VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.1 # [H] départ de la rampe. À VÉRIFIER
+# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS ≈ 0,31 mm/s à 6400 pas/tr).
+# Abaissées le 14/12 (6400 pas/tr sur la translation) ; à remonter après l'essai 1.
+VITESSE_TRANSLATION_DEFAUT_MM_S = 0.3    # [H] ordre 2 / 3 sans vitesse. À VÉRIFIER
+VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.03  # [H] départ de la rampe. À VÉRIFIER
 DUREE_RAMPE_TRANSLATION_S = 0.5          # [H] rampe en S montée et descente. À VÉRIFIER
 
 # Prise d'origine (LOGIQUE.md § 5.2) : passe rapide, recul, passe lente.
-VITESSE_ORIGINE_RAPIDE_MM_S = 1.0        # [H] À VÉRIFIER
-VITESSE_ORIGINE_LENTE_MM_S = 0.1         # [H] arrêt précis sur le galet. À VÉRIFIER
+VITESSE_ORIGINE_RAPIDE_MM_S = 0.3        # [H] À VÉRIFIER (≤ plafond, 14/12)
+VITESSE_ORIGINE_LENTE_MM_S = 0.05        # [H] arrêt précis sur le galet. À VÉRIFIER
 RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
 TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
 DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER
@@ -275,11 +281,11 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 A_VERIFIER = {
     "DRIVER_DE_L_AXE": "essai_02 : quel driver porte M1, lequel M2",
     "DIR_SENS_POSITIF": "essai_03 : sens des moteurs",
-    "PAS_PAR_TOUR": "étiquette des DM860H, DIP SW5..SW8",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : fréquence maximale des impulsions",
     "METHODE_IMPULSIONS": "essai_01 : fil Python (V3) ou trains lgpio",
-    "COURSE_NOMINALE_MM": "essai_03 : course entre les deux fins de course",
-    "POSITION_INTERMEDIAIRE_MM": "essai_03 : position du capteur intermédiaire",
+    "COURSE_NOMINALE_MM": "essai_03 ou essai_04 : course entre les deux fins de course",
+    "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
+    "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
     "DEPASSEMENT_APPROCHE_MM": "essai_03 : jeu de la vis",
     "CAPTEURS_TRANSLATION": "essai_02 : bits et contacts NO / NF des galets",

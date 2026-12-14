@@ -26,10 +26,10 @@ class ConfigLivree(unittest.TestCase):
         self.assertFalse(cfg.KM1_CONTACT_PRESENT)
 
     def test_calculs(self):
-        self.assertAlmostEqual(cfg.pas_par_mm(), 1600 / 1.5)
+        self.assertAlmostEqual(cfg.pas_par_mm(), 6400 / 1.5)      # D 14/12 : 6400 pas/tr
         self.assertAlmostEqual(cfg.pas_par_degre(), 6400 / 360)
-        # 1 324 pas/s : 1,24 mm/s à 1600 pas/tr, 74,5 °/s à 6400 pas/tr (rpi/essais/README.md).
-        self.assertAlmostEqual(cfg.vitesse_max_mm_s(), 1.241, places=3)
+        # 1 324 pas/s : 0,31 mm/s et 74,5 °/s à 6400 pas/tr (rpi/essais/README.md).
+        self.assertAlmostEqual(cfg.vitesse_max_mm_s(), 0.310, places=3)
         self.assertAlmostEqual(cfg.vitesse_max_deg_s(), 74.475, places=3)
         self.assertEqual(cfg.niveau_actionne("NO"), 0)
         self.assertEqual(cfg.niveau_actionne("NF"), 1)

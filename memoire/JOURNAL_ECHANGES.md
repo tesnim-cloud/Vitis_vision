@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 : réglage des drivers, essais mis à jour, essai 4 (Julien)
+Julien : les deux DM860H réglés pareil, 4,86 A (tableau SW1-SW3) et 6400 pas/tr ; moteurs 5,0 A, StepperOnline 24IP65-30, 3 N·m ; air coupé, chariot au milieu. Il demande les essais à jour, l'identification driver / moteur, EV et capteurs (câblage inconnu), et un essai des distances entre capteurs. Fait : `config.py` (6400 pas/tr sur les deux axes ; vitesses de translation abaissées sous le plafond provisoire de 0,31 mm/s) ; essai 1 (driver de rotation lu dans config.py) ; essai 2 (identification refaisable, doublons détectés, test de maintien ENA, entrées en direct) ; nouvel essai 4 `essai_04_distances_capteurs.py` (allers-retours, distances, écart aller / retour, distance d'arrêt) ; `PROCEDURE_BANC.md`, README ; tests `test_essais_banc.py`. 275 tests verts sur PC. Remarque : 6400 pas/tr sur la translation rend l'axe lent tant que l'essai 1 n'a pas relevé le plafond.
+
 ## 14/12/2026 : câblage fini, par quoi commencer les essais de la RPi ? (question de Julien)
 Julien a fini le câblage ; PC et RPi s'allument, mises à jour en cours. Il veut se concentrer sur les essais de la RPi. Réponse : suivre `rpi/essais/PROCEDURE_BANC.md` dans l'ordre : préparation pendant les mises à jour (plaque des moteurs, DIP des DM860H, air coupé, chariot au milieu), installation (README), essai 0, essai 2, essai 1, essai 3, temps des EV, programme + `outils/maintenance.py`, puis liaison avec le PC. Rappel : un seul programme sur la RPi (`rpi/vitis_rpi/`, pas `rpi_serveur_julien.py` de Tesnim). Aucune décision.
 

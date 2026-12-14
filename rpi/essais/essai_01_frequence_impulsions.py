@@ -69,8 +69,19 @@ DRIVERS = {
     1: {"pul": 17, "bit_dir": 7, "bit_ena": 0},   # config.py l. 134, 245-246
     2: {"pul": 27, "bit_dir": 6, "bit_ena": 1},   # config.py l. 135, 247-248
 }
-# Quel driver porte M2 (rotation) sur la machine vision : À VÉRIFIER au câblage.
-# Il n'y a pas de valeur par défaut : la partie B exige --driver.
+# Quel driver porte M2 (rotation) sur la machine vision : relevé par l'essai 2 et
+# reporté dans config.py (DRIVER_DE_L_AXE). Le menu le propose par défaut.
+
+
+def driver_rotation_config() -> str:
+    """Driver de la rotation lu dans vitis_rpi/config.py (après l'essai 2), sinon « 2 »."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from vitis_rpi import config as cfg   # noqa: PLC0415
+        return str(cfg.DRIVER_DE_L_AXE[cfg.AXE_ROTATION])
+    except Exception:                          # noqa: BLE001 : essai autonome
+        return "2"
+
 
 ENA_MOTEUR_EXCITE = 0                     # config.py l. 253 (étage non inverseur)
 ENA_MOTEUR_LIBRE = 1                      # config.py l. 254
@@ -81,7 +92,8 @@ LARGEUR_MIN_US = 2.5                      # config.py l. 284 (fiche, à vérifie
 ENA_AVANT_DIR_S = 0.010                   # config.py l. 281
 DIR_AVANT_PAS_S = 0.005                   # config.py l. 282 (fiche : mini 5 µs)
 
-PAS_PAR_TOUR_DEFAUT = 6400                # config.py l. 296 (DIP SW5-SW8 de la V3, l. 534)
+PAS_PAR_TOUR_DEFAUT = 6400                # D 14/12 : les deux DM860H réglés à 6400 pas/tr (SW5-SW8)
+# Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860H à 4,86 A.
 VITESSE_DEMARRAGE_DEG_S = 1.0             # config.py l. 354 (« à ajuster » en V3)
 DUREE_RAMPE_S = 2.0                       # config.py l. 355
 PAS_VIS_MM = 1.5                          # vis de M1 (memoire/11 § 6, décision du 09/12)
@@ -768,7 +780,7 @@ def lire_arguments(argv=None):
     b.add_argument("--driver", type=int, choices=sorted(DRIVERS), required=True,
                    help="driver du moteur de ROTATION M2 (à vérifier au câblage)")
     b.add_argument("--pas-par-tour", type=int, default=PAS_PAR_TOUR_DEFAUT,
-                   help="réglage des DIP SW5-SW8 (défaut 6400 comme la V3)")
+                   help="réglage des DIP SW5-SW8 (défaut 6400, réglage du 14/12)")
     b.add_argument("--methode", choices=METHODES, default="thread_v3")
     b.add_argument("--tours", type=int, default=5, help="nombre de tours entiers minimum par palier")
     b.add_argument("--rampe-s", type=float, default=DUREE_RAMPE_S, help="durée de chaque rampe, s")
@@ -787,6 +799,7 @@ def arguments_au_menu() -> list[str]:
         return r or defaut
     print("=" * 64)
     print("  ESSAI 1 : FRÉQUENCE DES IMPULSIONS PUL")
+    print("  Partie B : faire d'abord l'essai 2 (quel driver porte la ROTATION).")
     print("=" * 64)
     print("   a. Partie A : sans moteur (moteurs libres), mesure de ce que la RPi sait émettre")
     print("   b. Partie B : avec le moteur de ROTATION seulement, paliers croissants")
@@ -794,7 +807,7 @@ def arguments_au_menu() -> list[str]:
     while partie not in ("a", "b"):
         partie = question("Partie", "a").lower()
     argv = [partie]
-    argv += ["--driver", question("Numéro du driver (1 ou 2)", "2" if partie == "b" else "1")]
+    argv += ["--driver", question("Numéro du driver (1 ou 2)", driver_rotation_config() if partie == "b" else "1")]
     if partie == "b":
         argv += ["--pas-par-tour", question("Pas par tour réglés sur les DIP du driver", str(PAS_PAR_TOUR_DEFAUT))]
     if question("Simulation (PC, sans matériel) ? o/n", "n").lower() == "o":

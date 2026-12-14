@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (15:20) : galet de fin, test d'une entrée du MCP
+Copie d'écran après recâblage : identique à la précédente (mêmes heures 15:12:09 et 15:12:12) ; à refaire. Question de Julien : comment savoir si le MCP ou un port est cassé ? Réponse : 0x26 port B répond et deux de ses entrées (GPB3, GPB4) changent : la puce et le port vivent. Test d'une entrée : choix 5 de l'essai 2 en marche, un fil entre la borne de l'entrée et le 0 V du PCB : 1 → 0 attendu (pull-up). Change : entrée bonne, défaut côté galet ou câble. Ne change pas : piste, borne ou broche du MCP. Mesures au multimètre (tension d'entrée ouverte : environ la tension d'alimentation du MCP, à vérifier). Aucun code ajouté.
+
 ## 14/12/2026 (15:12) : galets d'origine et intermédiaire trouvés
 Essai 0 (nouvelle version, 15:10) : 0 échec ; groupes gpio / i2c lus OK, aucun autre programme Python, port 5005 libre ; seul « ?? » : PC vision muet. Essai 2, entrées en direct (15:12) : [C] galet d'origine sur 0x26 GPB3, capteur intermédiaire sur 0x26 GPB4 ; les deux à 0 au repos et 1 actionnés = contacts **NF** (fil coupé = vu actionné). Galet de fin pas encore vu : Julien règle le problème. Écarts : config par défaut origine GPB1, fin GPB4, intermédiaire GPB2 (D 10/12) ; GPB3 était prévu pour le contact de KM1 [H] : à déplacer si ce contact est câblé un jour. config.py pas encore modifié : il faut les trois galets (le choix 1 de l'essai 2 donne la ligne complète).
 

@@ -265,6 +265,9 @@ def lancer_ihm(dossier_csharp, port=5055, plein_ecran=True, ecran=None):
     """
     import os, shutil, subprocess                                     # import local : rien à installer en plus
     dossier = os.path.abspath(dossier_csharp)
+    copie_boutons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VitisIHM")   # IHM + boutons machine
+    if MACHINE is not None and os.path.isfile(os.path.join(copie_boutons, "Machine.cs")):
+        dossier = copie_boutons                                       # créée par installer_ihm_boutons.py
     options = ["--port", str(port)]                                   # même port que le serveur Python
     if plein_ecran:
         options.append("--plein-ecran")                               # IHM en plein écran

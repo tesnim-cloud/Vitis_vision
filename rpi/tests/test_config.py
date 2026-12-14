@@ -157,10 +157,10 @@ class Squelette(unittest.TestCase):
     def test_main_config_correcte(self):
         from vitis_rpi import main
         with mock.patch("builtins.print"):
-            self.assertEqual(main.main(), 0)
+            self.assertEqual(main.main(["--verifier"]), 0)
         with mock.patch.object(cfg, "EV_BIT", {"mandrin": 0, "coupe": 5}), \
              mock.patch("builtins.print"):
-            self.assertEqual(main.main(), 2)
+            self.assertEqual(main.main(["--verifier"]), 2)
 
 
 if __name__ == "__main__":

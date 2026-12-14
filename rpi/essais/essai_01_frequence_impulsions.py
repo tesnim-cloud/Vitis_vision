@@ -778,7 +778,33 @@ def lire_arguments(argv=None):
     return p.parse_args(argv)
 
 
+def arguments_au_menu() -> list[str]:
+    """Lancement sans argument (Geany) : mêmes choix posés au clavier (q = quitter)."""
+    def question(texte: str, defaut: str) -> str:
+        r = input(f"\n  {texte} [{defaut}] (q = quitter) : ").strip()
+        if r.lower() == "q":
+            raise SystemExit(0)
+        return r or defaut
+    print("=" * 64)
+    print("  ESSAI 1 : FRÉQUENCE DES IMPULSIONS PUL")
+    print("=" * 64)
+    print("   a. Partie A : sans moteur (moteurs libres), mesure de ce que la RPi sait émettre")
+    print("   b. Partie B : avec le moteur de ROTATION seulement, paliers croissants")
+    partie = ""
+    while partie not in ("a", "b"):
+        partie = question("Partie", "a").lower()
+    argv = [partie]
+    argv += ["--driver", question("Numéro du driver (1 ou 2)", "2" if partie == "b" else "1")]
+    if partie == "b":
+        argv += ["--pas-par-tour", question("Pas par tour réglés sur les DIP du driver", str(PAS_PAR_TOUR_DEFAUT))]
+    if question("Simulation (PC, sans matériel) ? o/n", "n").lower() == "o":
+        argv.append("--simulation")
+    return argv
+
+
 def main(argv=None) -> int:
+    if argv is None and len(sys.argv) == 1:
+        argv = arguments_au_menu()
     args = lire_arguments(argv)
     simulation = getattr(args, "simulation", False)
     args.simulation = simulation

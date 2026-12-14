@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 : récapitulatif du projet (question de Julien)
+Julien demande de lire `CLAUDE.md` et le dépôt, puis un récapitulatif des grandes lignes. Lu : `memoire/` (README, 01-11, 05, questions, décisions, journal), `rpi/` (README, avancement, protocole, questions, suivi de Tesnim), `schema_elec/README.md`, dossiers de vision en lecture seule. Constats nouveaux : commit de Tesnim `98458d9` (14/12, 12:57) : `client_rpi.py` renommé `rpi_v1.py` ; ajout de `machine/vision_machine_ihm/rpi_serveur_julien.py` (629 lignes, serveur RPi du protocole v1 écrit par Tesnim, fonctions matériel « A FAIRE (Julien) ») : doublon de `rpi/vitis_rpi/`, à clarifier avec Tesnim. `schema_elec/README.md` en retard (état au 30/11, v0 ; le brouillon v1 du 01/12 existe). Aucune décision.
+
 ## 14/12/2026 (12:39) : réponses de Julien, client RPi de Tesnim vérifié
 Julien vérifie les connexions électriques et l'armoire. Galets de translation câblés (NO ou NF : relevé par l'essai 2) ; `config.py` de la RPi modifié sûrement par Julien ; service : `bebl`, `/home/bebl/Vitis_vision` (normalement). Le client RPi de Tesnim (`machine/vision_machine_ihm/client_rpi.py`, écrit ce matin) marche contre le code de la RPi en simulation : 13 ordres OK. Détail : `rpi/memoire/JOURNAL.md`. Fichiers du mini PC (11/12) commités à la demande de Julien.
 

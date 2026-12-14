@@ -67,7 +67,8 @@ class MaterielVitis:
 
     # ── 2. impulsions ───────────────────────────────────────────────────────
     def impulsions(self, axe, n_pas, sens_positif, frequence_hz, stop, progression) -> int:
-        """n_pas pas sur l'axe, bloquant. S'arrête au pas suivant si `stop` est posé,
+        """n_pas pas sur l'axe, bloquant. S'arrête (au pas suivant en méthode « fil », à la
+        fin du palier en cours, ≤ DUREE_SEGMENT_TRAIN_S, en méthode « train ») si `stop` est posé,
         ou, en translation, sur le galet d'origine (vers le négatif) ou de fin (vers
         le positif). Renvoie les pas réellement faits."""
         if axe not in cfg.AXES:
@@ -111,6 +112,10 @@ class MaterielVitis:
         resultat = gen.resultat
         if resultat is not None and resultat.erreur is not None:
             raise RuntimeError(f"impulsions {axe} : {resultat.erreur}")
+        if resultat is not None and not resultat.pas_exacts:
+            # Train tx_pulse coupé de force : position douteuse, jamais rendue comme sûre.
+            raise RuntimeError(f"impulsions {axe} : compte de pas incertain "
+                               f"(train coupé, environ {resultat.pas} pas) : refaire l'origine")
         return gen.pas
 
     # ── 3. lire_capteurs ────────────────────────────────────────────────────

@@ -156,6 +156,41 @@ class Materiel(unittest.TestCase):
         self.assertLess(faits, 100000)
         self.assertTrue(vus)
 
+    def test_methode_train_par_defaut(self):
+        m, pcb = self.materiel()
+        self.assertTrue(all(g.methode == "train" for g in m._generateurs.values()))
+        faits = m.impulsions("rotation", 300, True, 1000.0, threading.Event(), lambda p: None)
+        self.assertEqual(faits, 300)
+        self.assertEqual(pcb.pas_rotation, 300)
+        self.assertFalse(pcb.train_en_cours(cfg.DRIVER_DE_L_AXE["rotation"]))
+
+    def test_stop_compte_exact_en_train(self):
+        m, pcb = self.materiel()
+        stop = threading.Event()
+        threading.Timer(0.2, stop.set).start()
+        t0 = time.monotonic()
+        faits = m.impulsions("rotation", 100000, True, 1000.0, stop, lambda p: None)
+        self.assertLess(time.monotonic() - t0, 0.2 + 0.15)            # arrêt en moins d'un palier (+ marge PC)
+        self.assertEqual(faits, pcb.pas_rotation)                     # pas rendus = pas faits
+        self.assertLess(faits, 100000)
+
+    def test_train_coupe_position_douteuse(self):
+        m, pcb = self.materiel()
+        gen = m._generateurs["rotation"]
+
+        def couper_au_milieu_d_un_palier():
+            while gen.pas < 2000:                                     # rampe finie : paliers de 50 ms
+                time.sleep(0.001)
+            vu = gen.pas
+            while gen.pas == vu:                                      # un palier vient de finir
+                time.sleep(0.0005)
+            time.sleep(0.01)                                          # le suivant est en vol
+            gen.arreter(0.001)                                        # coupe de force
+        threading.Thread(target=couper_au_milieu_d_un_palier, daemon=True).start()
+        with self.assertRaises(RuntimeError) as ctx:
+            m.impulsions("rotation", 100000, True, 1000.0, threading.Event(), lambda p: None)
+        self.assertIn("incertain", str(ctx.exception))
+
     def test_position_comptee(self):
         m, pcb = self.materiel(position_initiale_mm=50.0)
         faits = m.impulsions("translation", 1000, True, 2000.0, threading.Event(), lambda p: None)

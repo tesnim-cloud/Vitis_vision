@@ -29,6 +29,7 @@ bloqué. Les tests vérifient que cela n'arrive jamais.
 from __future__ import annotations
 
 import threading
+import time
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -84,7 +85,8 @@ class MaterielSimule(InterfaceMateriel):
         self._olat = {a: [0x00, 0x00] for a in self.adresses()}
         self._pul = {n: 0 for n in cfg.DRIVERS_PCB}
         self._gpio_a_zero = {b: 0 for b in cfg.GPIO_SORTIES_A_ZERO}
-        self._trains: dict[int, int] = {}
+        self._trains: dict[int, float] = {}     # driver → instant de fin du train en cours
+        self.horloge = None                     # tests : fausse horloge (maintenant())
         # État physique.
         self.pas_translation = round(self.cablage.position_initiale_mm * self._pas_par_mm())
         self.pas_rotation = 0
@@ -216,7 +218,7 @@ class MaterielSimule(InterfaceMateriel):
                     and self._olat[cfg.MCP_DRIVERS_ADDR][PORT_B] == ena_tous_libres()
                     and self._iodir[cfg.MCP_DRIVERS_ADDR][PORT_B] == 0x00
                     and not any(self._pul.values()) and not any(self._gpio_a_zero.values())
-                    and not self._trains)
+                    and not self._trains_en_cours())
 
     # ── Pannes et actions extérieures
     def mettre_puissance(self, presente: bool) -> None:
@@ -375,18 +377,31 @@ class MaterielSimule(InterfaceMateriel):
             if avant == 1 and niveau == 0:
                 self._un_pas(driver)
 
+    def _maintenant(self) -> float:
+        return self.horloge.maintenant() if self.horloge is not None else time.perf_counter()
+
+    def _trains_en_cours(self) -> list[int]:
+        """Drivers dont le train n'est pas fini (les trains finis sont oubliés)."""
+        t = self._maintenant()
+        for driver in [d for d, fin in self._trains.items() if fin <= t]:
+            del self._trains[driver]
+        return list(self._trains)
+
     def emettre_train(self, driver: int, haut_us: int, bas_us: int, nombre: int) -> None:
-        """Simulation : les `nombre` pas sont faits tout de suite (pas de temps simulé)."""
+        """Simulation : les `nombre` pas sont faits tout de suite ; le train reste
+        « en cours » pendant sa durée (nombre × période), comme lgpio.tx_pulse."""
         self.driver(driver)
         if nombre <= 0 or haut_us <= 0 or bas_us <= 0:
             raise ValueError("train : durées et nombre strictement positifs")
         with self._verrou:
             for _ in range(int(nombre)):
                 self._un_pas(driver)
+            self._trains[driver] = self._maintenant() + int(nombre) * (haut_us + bas_us) * 1e-6
 
     def train_en_cours(self, driver: int) -> bool:
         self.driver(driver)
-        return False
+        with self._verrou:
+            return driver in self._trains_en_cours()
 
     def arreter_train(self, driver: int) -> None:
         self.driver(driver)

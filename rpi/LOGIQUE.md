@@ -101,7 +101,7 @@ Axes à l'arrêt. 5 demande la puissance (6 non : desserrer est le sens sûr). R
 Conditions : puissance, mandrin `serre` (sinon `E13`), axes à l'arrêt. Séquence de la V3 (l. 442-445) : attente `attente_avant_s`, relais de coupe à 1 (`lame: basse`) pendant `duree_coupe_s`, relais à 0, attente `attente_apres_s`, `lame: haute`. Un `ARRET` ou une perte de liaison pendant la coupe remet le relais de coupe à 0 tout de suite.
 
 ### 5.7 Ordre 8 `ARRET`
-Toujours accepté. Pose le drapeau d'arrêt : les impulsions s'arrêtent au pas suivant, la coupe remet sa lame en haut. L'ordre en cours finit en `ERR E23`, l'`ARRET` lui-même en `DONE`. **Électrovannes inchangées** (le mandrin reste serré, `PROTOCOLE.md` § 5). Pas de défaut ; une translation arrêtée garde sa position (pas comptés), pas douteuse.
+Toujours accepté. Pose le drapeau d'arrêt : les impulsions s'arrêtent au pas suivant (méthode « fil ») ou à la fin du palier en cours, au plus 0,05 s (méthode « train », celle du programme depuis le 14/12 : `DUREE_SEGMENT_TRAIN_S`), la coupe remet sa lame en haut. L'ordre en cours finit en `ERR E23`, l'`ARRET` lui-même en `DONE`. **Électrovannes inchangées** (le mandrin reste serré, `PROTOCOLE.md` § 5). Pas de défaut ; une translation arrêtée garde sa position (pas comptés), pas douteuse.
 Arrêt d'un mouvement : immédiat, sans rampe de descente [H] (V3 l. 349-350 : à ces vitesses le pas-à-pas s'arrête sans perdre de pas). À vérifier au banc (essai_03, distance d'arrêt).
 
 ### 5.8 Ordre 9 `ACQUITTER`

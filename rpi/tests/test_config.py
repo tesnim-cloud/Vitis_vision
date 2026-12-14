@@ -48,6 +48,19 @@ class ConfigLivree(unittest.TestCase):
         self.assertTrue(any("KM1_CONTACT_PRESENT" in l for l in lignes))
         self.assertTrue(any("COURSE_NOMINALE_MM" in l for l in lignes))
 
+    def test_methode_train_a_verifier(self):
+        # Nuit du 14/12 : le programme émet par tx_pulse ; à confirmer (essai 1 partie B).
+        self.assertEqual(cfg.METHODE_IMPULSIONS, "train")
+        self.assertIn("METHODE_IMPULSIONS", cfg.A_VERIFIER)
+        self.assertIn("DUREE_SEGMENT_TRAIN_S", cfg.A_VERIFIER)
+        self.assertEqual(cfg.METHODE_IMPULSIONS_AXES, "fil")
+        self.assertLess(cfg.DUREE_SEGMENT_TRAIN_S, cfg.ARRET_THREAD_MAX_S / 2)
+        with mock.patch.object(cfg, "DUREE_SEGMENT_TRAIN_S", cfg.ARRET_THREAD_MAX_S):
+            with self.assertRaises(ValueError):
+                cfg.verifier_config()
+        with mock.patch.object(cfg, "METHODE_IMPULSIONS", "fil"):     # le fil reste possible
+            cfg.verifier_config()
+
     def test_valeurs_a_verifier_existent(self):
         for nom in cfg.A_VERIFIER:
             if " " not in nom:

@@ -3,6 +3,7 @@
 du chariot, capteurs, EV, KM1, pannes. Tâche N2 (10/12/2026)."""
 
 import threading
+import time
 import unittest
 
 import _commun  # noqa: F401  (chemin vers vitis_rpi)
@@ -170,6 +171,12 @@ class Mouvements(Base):
         self.m.ecrire_ena(D_R, True)
         self.m.emettre_train(D_R, 50, 700, 6400)
         self.assertAlmostEqual(self.m.angle_deg(), 360.0)
+        self.assertTrue(self.m.train_en_cours(D_R))    # 6400 × 750 µs = 4,8 s
+        self.assertFalse(self.m.tout_est_sur())
+        self.m.arreter_train(D_R)
+        self.assertFalse(self.m.train_en_cours(D_R))
+        self.m.emettre_train(D_R, 50, 700, 4)          # 3 ms : fini tout seul
+        time.sleep(0.02)
         self.assertFalse(self.m.train_en_cours(D_R))
         with self.assertRaises(ValueError):
             self.m.emettre_train(D_R, 50, 700, 0)

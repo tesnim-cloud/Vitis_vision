@@ -248,7 +248,7 @@ class GenerateurFil(Base):
         self.assertEqual(self.m.niveau_pul(D_T), 0)
 
     def test_drapeau_commun_arrete_tous_les_generateurs(self):
-        g2 = imp.GenerateurImpulsions(self.m, D_R, self.arret, horloge=self.h)
+        g2 = imp.GenerateurImpulsions(self.m, D_R, self.arret, methode="fil", horloge=self.h)
         self.m.actions[(D_T, 20)] = self.arret.set
         r1 = self.g.executer(0, imp.profil_ouvert(500.0, 100.0, 0.1), budget=10_000)
         self.assertEqual((r1.pas, r1.raison), (20, imp.FIN_ARRET))
@@ -277,7 +277,7 @@ class GenerateurFil(Base):
             def dormir(self, duree_s):                 # le système rend la main en retard
                 super().dormir(duree_s + 0.002)
         h = HorlogeLente()
-        g = imp.GenerateurImpulsions(self.m, D_T, self.arret, horloge=h)
+        g = imp.GenerateurImpulsions(self.m, D_T, self.arret, methode="fil", horloge=h)
         r = g.executer(0, imp.profil_ferme(10, 200.0, 100.0, 0.1))
         self.assertGreaterEqual(r.retard_max_s, 0.002 - 1e-9)
         self.assertTrue(r.complet)
@@ -292,11 +292,13 @@ class GenerateurFil(Base):
 class GenerateurTempsReel(unittest.TestCase):
     """Vraie horloge : un mouvement lent s'arrête dans ARRET_THREAD_MAX_S."""
 
+    methode = "fil"
+
     def setUp(self):
         self.m = MaterielSimule()
         self.m.ouvrir()
         self.m.ecrire_ena(D_R, True)
-        self.g = imp.GenerateurImpulsions(self.m, D_R)
+        self.g = imp.GenerateurImpulsions(self.m, D_R, methode=self.methode)
 
     def tearDown(self):
         self.g.arreter()
@@ -325,8 +327,70 @@ class GenerateurTempsReel(unittest.TestCase):
         self.assertGreaterEqual(r.duree_s, 59 / 300.0)
 
 
+class GenerateurTempsReelTrain(GenerateurTempsReel):
+    """Les mêmes essais en méthode « train » (pas lent : attente surveillée)."""
+
+    methode = "train"
+
+    def test_train_coupe_de_force(self):
+        # Palier de 50 ms ; arrêt forcé après 5 ms : le train est coupé, compte douteux.
+        self.g.lancer(0, imp.Profil((), 1 / 500.0), budget=5000)
+        time.sleep(0.02)
+        self.assertFalse(self.g.arreter(0.005))        # le fil n'a pas rendu la main à temps
+        self.assertTrue(self.g.attendre_fin(cfg.ARRET_THREAD_MAX_S))
+        r = self.g.resultat
+        self.assertEqual(r.raison, imp.FIN_ARRET)
+        self.assertFalse(r.pas_exacts)
+        self.assertFalse(self.m.train_en_cours(D_R))   # file vidée
+        self.assertEqual(self.m.niveau_pul(D_R), 0)
+
+    def test_arret_en_moins_d_un_palier(self):
+        self.g.lancer(0, imp.Profil((), 1 / 1000.0), budget=100_000)
+        time.sleep(0.12)
+        t0 = time.perf_counter()
+        self.assertTrue(self.g.arreter())
+        self.assertLess(time.perf_counter() - t0, cfg.DUREE_SEGMENT_TRAIN_S + 0.03)
+        r = self.g.resultat
+        self.assertTrue(r.pas_exacts)
+        self.assertEqual(self.m.pas_rotation, r.pas)   # compte = pas faits
+        self.assertEqual(r.pas % 50, 0)                # paliers entiers de 50 pas (50 ms à 1000 pas/s)
+
+
+class MaterielTrains(MaterielEspion):
+    """Note chaque train (instant, haut, bas, nombre) ; action possible au train n.
+    Vérifie qu'un train ne part jamais pendant qu'un autre est en cours."""
+
+    def __init__(self, horloge=None, **options):
+        super().__init__(horloge=horloge, **options)
+        self.trains = []
+        self.actions_train = {}        # n° du train (1, 2, …) → fonction
+        self.arrets_train = 0
+        self.chevauchements = 0
+
+    def emettre_train(self, driver, haut_us, bas_us, nombre):
+        if self.train_en_cours(driver):
+            self.chevauchements += 1
+        super().emettre_train(driver, haut_us, bas_us, nombre)
+        self.trains.append((self.horloge.maintenant(), haut_us, bas_us, nombre))
+        action = self.actions_train.get(len(self.trains))
+        if action:
+            action()
+
+    def arreter_train(self, driver):
+        self.arrets_train += 1
+        super().arreter_train(driver)
+
+
 class GenerateurTrain(Base):
     methode = "train"
+
+    def setUp(self):
+        self.h = FausseHorloge()
+        self.m = MaterielTrains(horloge=self.h)
+        self.m.ouvrir()
+        self.arret = threading.Event()
+        self.m.ecrire_ena(D_T, True)
+        self.g = imp.GenerateurImpulsions(self.m, D_T, self.arret, methode="train", horloge=self.h)
 
     def test_train_complet(self):
         depart = self.m.pas_translation
@@ -336,6 +400,10 @@ class GenerateurTrain(Base):
         self.assertTrue(r.pas_exacts)
         self.assertEqual(r.methode, "train")
         self.assertEqual(abs(self.m.pas_translation - depart), 500)
+        self.assertEqual(sum(t[3] for t in self.m.trains), 500)
+        self.assertEqual(self.m.chevauchements, 0)     # un seul train à la fois, rien en file
+        self.assertEqual(self.g.pas, 500)
+        self.assertEqual(self.m.niveau_pul(D_T), 0)
 
     def test_segments(self):
         p = imp.profil_ferme(800, 1000.0, 100.0, 0.2)
@@ -347,22 +415,107 @@ class GenerateurTrain(Base):
         ouvert = list(self.g._segments(imp.profil_ouvert(500.0, 100.0, 0.1), 300))
         self.assertEqual(sum(n for _, n in ouvert), 300)
 
-    def test_arret_au_milieu_d_un_train(self):
-        class TrainSansFin(MaterielEspion):
+    def test_paliers_jamais_plus_vite_que_le_profil(self):
+        p = imp.profil_ferme(800, 1000.0, 100.0, 0.2)
+        k = 0
+        for periode_us, nombre in self.g._segments(p, 800):
+            intervalles = [self.g._intervalle_pas(p, k + j) for j in range(nombre)]
+            self.assertGreaterEqual(periode_us, round(max(intervalles) * 1e6))     # le plus lent du palier
+            self.assertLessEqual(max(intervalles) - min(intervalles),
+                                 2 * cfg.ECART_PALIER_TRAIN * intervalles[0] + 1e-9)
+            k += nombre
+        # Une rampe est un escalier de paliers, pas un train par pas.
+        rampe = list(self.g._segments(imp.profil_ouvert(1000.0, 100.0, 0.2), 150))
+        self.assertLess(len(rampe), 100)
+        self.assertGreater(len(rampe), 5)
+
+    def test_duree_d_un_mouvement(self):
+        # 1000 pas/s constants : 200 pas en 4 paliers de 50 pas, 0,2 s (plus le délai DIR).
+        debut = self.h.maintenant()
+        r = self.g.executer(0, imp.profil_ferme(200, 1000.0, 1000.0, 0.0))
+        self.assertTrue(r.complet)
+        self.assertEqual([t[3] for t in self.m.trains], [50, 50, 50, 50])
+        self.assertEqual({(t[1], t[2]) for t in self.m.trains},
+                         {(cfg.MOTEUR_LARGEUR_IMPULSION_US, 1000 - cfg.MOTEUR_LARGEUR_IMPULSION_US)})
+        self.assertAlmostEqual(self.h.maintenant() - debut, cfg.MOTEUR_DIR_AVANT_PAS_S + 0.2, delta=0.002)
+        self.assertAlmostEqual(self.m.trains[0][0] - debut, cfg.MOTEUR_DIR_AVANT_PAS_S, places=6)
+        for avant, apres in zip(self.m.trains, self.m.trains[1:]):
+            self.assertAlmostEqual(apres[0] - avant[0], 0.05, delta=0.0005)   # raccord sans trou
+
+    def test_arret_a_la_fin_du_palier(self):
+        self.m.actions_train[3] = self.g.demander_arret        # arrêt demandé au départ du 3e train
+        depart = self.m.pas_translation
+        r = self.g.executer(0, imp.profil_ouvert(1000.0, 1000.0, 0.0), budget=10_000)
+        self.assertEqual(r.raison, imp.FIN_ARRET)
+        self.assertEqual(len(self.m.trains), 3)                # le 3e finit, le 4e ne part pas
+        self.assertEqual(r.pas, 150)
+        self.assertTrue(r.pas_exacts)
+        self.assertEqual(abs(self.m.pas_translation - depart), 150)   # compte = pas faits
+        self.assertLessEqual(self.h.maintenant() - self.m.trains[2][0], cfg.DUREE_SEGMENT_TRAIN_S + 0.001)
+        self.assertGreaterEqual(self.m.arrets_train, 1)        # file tx vidée à l'arrêt
+        self.assertFalse(self.m.train_en_cours(D_T))
+        self.assertEqual(self.m.niveau_pul(D_T), 0)
+
+    def test_drapeau_commun(self):
+        self.m.actions_train[2] = self.arret.set
+        r = self.g.executer(0, imp.profil_ouvert(1000.0, 1000.0, 0.0), budget=10_000)
+        self.assertEqual((r.pas, r.raison, r.pas_exacts), (100, imp.FIN_ARRET, True))
+
+    def test_budget_borne_dure(self):
+        r = self.g.executer(0, imp.profil_ferme(100, 500.0, 100.0, 0.1), budget=40)
+        self.assertEqual((r.pas, r.raison), (40, imp.FIN_BUDGET))
+        r = self.g.executer(0, imp.profil_ouvert(500.0, 100.0, 0.1), budget=75)
+        self.assertEqual((r.pas, r.raison), (75, imp.FIN_BUDGET))
+        self.assertEqual(self.m.pas_emis[D_T], 115)
+        self.assertEqual(sum(t[3] for t in self.m.trains), 115)
+
+    def test_pas_lent_arret_rapide(self):
+        # 5 pas/s : 200 ms entre deux pas. Train d'une impulsion, puis attente surveillée.
+        vus = []
+
+        def arret_au_2e():
+            vus.append(self.h.maintenant())
+            self.g.demander_arret()
+        self.m.actions_train[2] = arret_au_2e
+        r = self.g.executer(0, imp.Profil((), 0.2), budget=100)
+        self.assertEqual((r.pas, r.raison, r.pas_exacts), (2, imp.FIN_ARRET, True))
+        self.assertEqual([t[3] for t in self.m.trains], [1, 1])
+        self.assertAlmostEqual(self.m.trains[1][0] - self.m.trains[0][0], 0.2, delta=0.001)
+        self.assertLess(self.h.maintenant() - vus[0], 2 * cfg.ATTENTE_MAX_SANS_CONTROLE_S)
+
+    def test_train_bloque_coupe_et_compte_douteux(self):
+        class TrainSansFin(MaterielTrains):
             def train_en_cours(self, driver):
-                return True                            # le train ne finit jamais seul
+                return bool(self.trains)               # lgpio ne rend jamais la main
         m = TrainSansFin(horloge=self.h)
         m.ouvrir()
         m.ecrire_ena(D_T, True)
         g = imp.GenerateurImpulsions(m, D_T, self.arret, methode="train", horloge=self.h)
-        g.lancer(0, imp.profil_ouvert(500.0, 500.0, 0.0), budget=1000)
-        time.sleep(0.05)
-        self.assertTrue(g.arreter(1.0))
-        r = g.resultat
-        self.assertEqual(r.raison, imp.FIN_ARRET)
-        self.assertFalse(r.pas_exacts)                 # position douteuse pour axes.py
-        self.assertLessEqual(r.pas, 1000)
+        r = g.executer(0, imp.profil_ouvert(500.0, 500.0, 0.0), budget=1000)
+        self.assertEqual(r.raison, imp.FIN_ERREUR)
+        self.assertIsInstance(r.erreur, RuntimeError)
+        self.assertFalse(r.pas_exacts)                 # position douteuse
+        self.assertEqual(len(m.trains), 1)             # aucun autre train après l'erreur
+        self.assertGreaterEqual(m.arrets_train, 1)     # train coupé, file vidée
+        self.assertEqual(m.niveau_pul(D_T), 0)
         m.fermer()
+
+    def test_erreur_lgpio_a_l_emission(self):
+        def panne():
+            raise OSError("lgpio : panne simulée")
+        self.m.actions_train[2] = panne
+        r = self.g.executer(0, imp.profil_ouvert(1000.0, 1000.0, 0.0), budget=1000)
+        self.assertEqual(r.raison, imp.FIN_ERREUR)
+        self.assertIsInstance(r.erreur, OSError)
+        self.assertFalse(r.pas_exacts)
+        self.assertEqual(len(self.m.trains), 2)
+
+    def test_relance_apres_arret(self):
+        self.m.actions_train[1] = self.g.demander_arret
+        self.g.executer(0, imp.profil_ouvert(1000.0, 1000.0, 0.0), budget=1000)
+        r = self.g.executer(0, imp.profil_ferme(120, 1000.0, 1000.0, 0.0))
+        self.assertTrue(r.complet)
+        self.assertEqual(r.pas, 120)                   # compteur remis à zéro
 
 
 if __name__ == "__main__":

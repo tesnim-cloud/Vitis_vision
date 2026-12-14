@@ -179,7 +179,8 @@ class Axes:
         self._progression = progression
         self.generateurs = {
             axe: imp.GenerateurImpulsions(materiel, cfg.DRIVER_DE_L_AXE[axe], self.arret_commun,
-                                          methode=methode, horloge=horloge)
+                                          methode=methode or cfg.METHODE_IMPULSIONS_AXES,
+                                          horloge=horloge)
             for axe in cfg.AXES
         }
         self._verrou_mouvement = threading.Lock()   # un seul mouvement à la fois

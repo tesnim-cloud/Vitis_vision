@@ -24,6 +24,8 @@ Essai du 14/12 (ancien essai 1, partie A, sur la RPi, PUL GPIO 27) :
 | `lgpio.tx_pulse` (cadencé en C par lgpio) | fréquence juste à 0,3 % près jusqu'à 50 000 pas/s |
 
 `tx_pulse` reste « cadencé par logiciel » d'après la doc lgpio : sa régularité n'est pas mesurée (fil de bouclage ou oscilloscope). Les essais 1 et 2 l'utilisent (`banc_moteurs.py`). Pistes si ce n'est pas assez propre : PWM matériel du RP1 (GPIO 12, 13, 18, 19 : changement de broche), PIO du RP1, ou moins de micropas (1600 pas/tr), **à vérifier**.
+
+**Programme (nuit du 14/12)** : `METHODE_IMPULSIONS = "train"` dans `config.py`. `impulsions.py` émet un palier court à la fois (un train `tx_pulse` d'au plus `DUREE_SEGMENT_TRAIN_S` = 0,05 s [H], rampe en escalier à 5 % près). Arrêt : le palier en cours finit, le suivant ne part pas ; le compte de pas reste exact. Rien n'est mis en file : entre deux paliers, le train suivant part avec un retard de l'ordre de 0,2 ms (scrutation de `tx_busy`). **À vérifier à l'essai 1 partie B** : ce raccord s'entend-il au moteur ? Si oui : mettre un palier en file d'avance (arrêt en 2 paliers au lieu de 1), ou revenir à `"fil"`.
 L'ancien essai 1 (comparaison des méthodes) et l'ancien essai 2 (qui est qui) sont supprimés ; historique git, commit `6819c12`.
 
 ## Comptage des pas (essai 2)

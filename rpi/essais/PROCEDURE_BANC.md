@@ -41,7 +41,7 @@ Drivers 3 à 8, relais GPA4 à GPA7 et autres entrées : inutilisés. Contact de
 1. `t` (translation, driver 2) ou `r` (rotation, driver 1). Translation : taper la place libre jusqu'au galet le plus proche.
 2. **Sens** : 2 mm (ou 90°) avec DIR = 0, puis retour. Répondre `e` (éloigné de l'origine) / `r` (rapproché), ou `h` / `a` (horaire / antihoraire vu de l'arrière du moteur).
 3. **Vitesses** : Entrée = vitesse proposée suivante (1, 2, 3, 4, 5, 6, 8… mm/s ; 10, 30, 60… tr/min). Aller-retour court (20 mm, ou 2 tours). Répondre `o` propre, `s` saccade / bruit, `d` décroché. `f` = fin.
-**Reporter** : `DIR_SENS_POSITIF`, `FREQUENCE_PAS_MAX_SPS` (80 % de la plus haute vitesse propre [H]), `METHODE_IMPULSIONS = "train"`. Ensuite seulement, les essais 3 et 4 vont à une vitesse raisonnable.
+**Reporter** : `DIR_SENS_POSITIF`, `FREQUENCE_PAS_MAX_SPS` (80 % de la plus haute vitesse propre [H]), `METHODE_IMPULSIONS = "train"` (déjà mis le 14/12 au soir, à confirmer ici). Ensuite seulement, les essais 3 et 4 vont à une vitesse raisonnable. Attention : les essais 3 et 4 (`axes.py`) restent en méthode « fil » (`METHODE_IMPULSIONS_AXES`, arrêt au pas près sur un galet) : le fil saccade dès ~1100 pas/s (question pour Julien, suivi de la nuit du 14/12).
 Pourquoi `tx_pulse` (saccades du fil Python) : [README.md](README.md).
 
 ## 4. Essai 2 : précision en mm (lanceur, choix 2)

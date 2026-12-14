@@ -144,13 +144,24 @@ PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 # tant que l'essai 1 n'a pas relevé ce plafond).
 FREQUENCE_PAS_MAX_SPS = 1324
 
-# Méthode d'émission des pas (impulsions.py) [H], à choisir après l'essai 1 :
+# Méthode d'émission des pas (impulsions.py) :
 #   "fil"   : un fil Python écrit PUL pas à pas (comme la V3, libs/moteur.py) ;
-#             compte de pas exact, arrêt au pas suivant ;
-#   "train" : trains lgpio.tx_pulse par segments de vitesse constante ; arrêt au
-#             milieu d'un segment = pas estimés (position douteuse). À VÉRIFIER (essai_01).
-METHODE_IMPULSIONS = "fil"
-DUREE_SEGMENT_TRAIN_S = 0.05      # [H] durée maxi d'un train (latence d'arrêt de la méthode "train")
+#             compte de pas exact, arrêt au pas suivant. Saccade dès ~1100 pas/s
+#             (essai 1 partie A, 14/12) ;
+#   "train" : trains lgpio.tx_pulse (cadencés en C), un palier court à la fois ;
+#             arrêt à la fin du palier en cours, compte de pas exact.
+# "train" depuis la nuit du 14/12 (essai 1 partie A : fréquence tenue à 0,3 %).
+# À VÉRIFIER : essai 1 partie B (moteur). Revenir à "fil" reste possible.
+METHODE_IMPULSIONS = "train"
+# [H] axes.py (ancienne chaîne : essais 3 et 4, recherche et mesure des galets) reste sur
+# "fil" : l'arrêt au pas suivant donne la position du galet au pas près. En "train",
+# l'arrêt arrive jusqu'à DUREE_SEGMENT_TRAIN_S plus tard (vitesse × 0,05 s de plus).
+METHODE_IMPULSIONS_AXES = "fil"
+# [H] Durée maxi d'un palier (un train) = retard maxi d'un arrêt en méthode "train".
+# 0,05 s : à 1 324 pas/s, au plus 66 pas (0,016 mm à 6400 pas/tr, vis de 1,5 mm).
+DUREE_SEGMENT_TRAIN_S = 0.05
+# [H] Écart de vitesse maxi dans un palier d'une rampe (5 %, comme essais/banc_moteurs.py).
+ECART_PALIER_TRAIN = 0.05
 # Attente la plus longue sans regarder le drapeau d'arrêt, dans le fil d'impulsions [H].
 ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 
@@ -292,7 +303,8 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 A_VERIFIER = {
     "DIR_SENS_POSITIF": "essai_01 : sens des moteurs",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
-    "METHODE_IMPULSIONS": "essai_01 : \"train\" (tx_pulse) si propre ; le fil Python saccade (14/12)",
+    "METHODE_IMPULSIONS": "essai_01 partie B : \"train\" (tx_pulse) propre avec le moteur ? sinon \"fil\"",
+    "DUREE_SEGMENT_TRAIN_S": "essai_01 partie B : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
     "COURSE_NOMINALE_MM": "essai_03 ou essai_04 : course entre les deux fins de course",
     "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
@@ -457,7 +469,7 @@ def verifier_config() -> None:
                 "CAPTEUR_LECTURES_ARRET", "FREQUENCE_LECTURE_ENTREES_HZ", "PYTHON_SWITCH_INTERVAL_S",
                 "ARRET_THREAD_MAX_S", "ANTI_REBOND_KM1_S", "TEMPS_COUPE_S",
                 "TEMPS_MANOEUVRE_MANDRIN_S", "DUREE_EV_MAX_S", "JOURNAL_TAILLE_MAX_OCTETS",
-                "DUREE_SEGMENT_TRAIN_S", "ATTENTE_MAX_SANS_CONTROLE_S",
+                "DUREE_SEGMENT_TRAIN_S", "ECART_PALIER_TRAIN", "ATTENTE_MAX_SANS_CONTROLE_S",
                 "JOURNAL_NB_ARCHIVES"):
         _positif(nom, globals()[nom])
     for nom in ("DUREE_MAX_MARGE_S", "I2C_RETRIES", "TEMPS_AVANT_COUPE_S", "TEMPS_APRES_COUPE_S",
@@ -475,8 +487,13 @@ def verifier_config() -> None:
         erreurs.append("ATTENTE_MAX_SANS_CONTROLE_S doit être < ARRET_THREAD_MAX_S")
     if not 50 <= FREQUENCE_LECTURE_ENTREES_HZ <= 1000:
         erreurs.append("FREQUENCE_LECTURE_ENTREES_HZ : entre 50 et 1000 (V3 l. 677)")
-    if METHODE_IMPULSIONS not in ("fil", "train"):
-        erreurs.append(f"METHODE_IMPULSIONS = {METHODE_IMPULSIONS!r} : \"fil\" ou \"train\"")
+    if DUREE_SEGMENT_TRAIN_S >= ARRET_THREAD_MAX_S / 2:
+        erreurs.append("DUREE_SEGMENT_TRAIN_S doit être < ARRET_THREAD_MAX_S / 2 (arrêt d'un palier à temps)")
+    if ECART_PALIER_TRAIN > 0.2:
+        erreurs.append("ECART_PALIER_TRAIN : au plus 0,2 (saut de vitesse entre deux paliers)")
+    for nom in ("METHODE_IMPULSIONS", "METHODE_IMPULSIONS_AXES"):
+        if globals()[nom] not in ("fil", "train"):
+            erreurs.append(f"{nom} = {globals()[nom]!r} : \"fil\" ou \"train\"")
     if CHIEN_DE_GARDE_S <= PERIODE_PROGRESSION_S:
         erreurs.append("CHIEN_DE_GARDE_S doit dépasser PERIODE_PROGRESSION_S")
 

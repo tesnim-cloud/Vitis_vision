@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (14:30) : alimentation de la RPi
+Mesure avant redémarrage : `throttled=0x0` (aucune sous-tension depuis le démarrage), EXT5V_V = 4,957 V. L'alimentation tient. L'éclair jaune vient plus probablement de l'avertissement de la RPi 5 sur une alimentation qui n'annonce pas 5 A (courant USB limité à 600 mA) [H] : sans effet pour les essais (aucun périphérique USB lourd sur la RPi). À revérifier sous charge (moteurs, relais).
+
 ## 14/12/2026 (14:23) : rapport de l'essai 0, éclair jaune
 Rapport identique au premier passage. Icône d'éclair jaune dans la barre de la RPi : sous-tension probable, à vérifier (`vcgencmd get_throttled`, `vcgencmd pmic_read_adc EXT5V_V`) avant les essais moteurs (memoire/05 D3).
 

@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 : câblage fini, par quoi commencer les essais de la RPi ? (question de Julien)
+Julien a fini le câblage ; PC et RPi s'allument, mises à jour en cours. Il veut se concentrer sur les essais de la RPi. Réponse : suivre `rpi/essais/PROCEDURE_BANC.md` dans l'ordre : préparation pendant les mises à jour (plaque des moteurs, DIP des DM860H, air coupé, chariot au milieu), installation (README), essai 0, essai 2, essai 1, essai 3, temps des EV, programme + `outils/maintenance.py`, puis liaison avec le PC. Rappel : un seul programme sur la RPi (`rpi/vitis_rpi/`, pas `rpi_serveur_julien.py` de Tesnim). Aucune décision.
+
 ## 14/12/2026 : récapitulatif du projet (question de Julien)
 Julien demande de lire `CLAUDE.md` et le dépôt, puis un récapitulatif des grandes lignes. Lu : `memoire/` (README, 01-11, 05, questions, décisions, journal), `rpi/` (README, avancement, protocole, questions, suivi de Tesnim), `schema_elec/README.md`, dossiers de vision en lecture seule. Constats nouveaux : commit de Tesnim `98458d9` (14/12, 12:57) : `client_rpi.py` renommé `rpi_v1.py` ; ajout de `machine/vision_machine_ihm/rpi_serveur_julien.py` (629 lignes, serveur RPi du protocole v1 écrit par Tesnim, fonctions matériel « A FAIRE (Julien) ») : doublon de `rpi/vitis_rpi/`, à clarifier avec Tesnim. `schema_elec/README.md` en retard (état au 30/11, v0 ; le brouillon v1 du 01/12 existe). Aucune décision.
 

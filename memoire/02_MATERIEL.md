@@ -34,7 +34,7 @@ Repères : proposés par l'assistant le 30/11 [H], sur la règle TTK (lettres de
 | M2 | Moteur pas-à-pas, rotation du mandrin (monté sur la pièce qui translate) | +M | NEMA 24 ou 34 [?] | [D] |
 | YV1 à YV4 | Électrovannes **bistables** 24 V : coupe, mandrin, puis 1 ou 2 éventuelles (saisir le sarment) | +M | [?] | [D] 3 ou 4 |
 | K1 | Raspberry Pi 5 + PCB indus (MCP23017, sorties relais 5 V) | hors armoire [D] | RPi 5 ; PCB : [?] | [D] |
-| — | Mini PC vision | hors armoire [D] | [?] | [D] |
+| — | Mini PC vision | hors armoire [D] | Geekom IT13 Max, Core Ultra 9 185H, 24 Go LPDDR, SSD 512 Go [D 11/12] | [D] |
 | S1 | Arrêt d'urgence (NC) | pupitre ou porte [?] | [?] | [D] |
 | +P1 | Pupitre opérateur : AU, boutons, voyants pilotés par la RPi | +P1 | électronique à préciser par Julien | [D] |
 | — | Caméra 1 (déclenchée par un relais du PCB) | +M | [?] | [D] |

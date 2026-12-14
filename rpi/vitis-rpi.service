@@ -1,0 +1,48 @@
+# vitis-rpi.service : lance le programme de la RPi au démarrage (machine vision 1).
+# Modèle : indus_V3/vitis-optima.service (memoire/10). Installation : rpi/README.md.
+#
+# À ADAPTER avant installation : utilisateur (User) et chemin du dépôt cloné
+# (WorkingDirectory, ExecStart). Valeurs ci-dessous = hypothèse « comme la V3 »
+# (utilisateur bebl) et clone dans /home/bebl/Vitis_vision. À VÉRIFIER sur la RPi.
+#
+#   sudo cp vitis-rpi.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now vitis-rpi.service
+#   journalctl -u vitis-rpi.service -f        (journal en direct ; aussi rpi/logs/)
+#
+# Essais (rpi/essais/) et service ne tournent jamais ensemble :
+#   sudo systemctl stop vitis-rpi.service     avant un essai
+#   sudo systemctl start vitis-rpi.service    après
+
+[Unit]
+Description=Vitis Optima machine vision 1 : programme de la RPi (esclave du PC vision)
+# L'écoute se fait sur l'adresse Ethernet 192.168.10.2 : attendre le réseau.
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=bebl
+SupplementaryGroups=i2c gpio
+WorkingDirectory=/home/bebl/Vitis_vision/rpi
+ExecStart=/usr/bin/python3 -m vitis_rpi.main --sans-console
+Environment=PYTHONUNBUFFERED=1
+
+# Relance sur erreur (bus I2C, adresse Ethernet pas encore prête : code 4).
+# Pas de relance sur config.py incorrect (2) ni autre programme sur le PCB (3).
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=2 3
+
+# Arrêt : SIGTERM, main.py remet relais et moteurs en sécurité.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Filet : relancé par systemd après TOUT arrêt (crash, SIGKILL compris) : relais à 0,
+# moteurs libres. Les MCP23017 gardent sinon leur dernière sortie (revue N10).
+ExecStopPost=/usr/bin/python3 -m vitis_rpi.securite
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

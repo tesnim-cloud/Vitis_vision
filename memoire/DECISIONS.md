@@ -193,3 +193,11 @@ Source : `PROMPT_INITIAL_2026-11-30.md`.
 - [D] PCB indus avec MCP23017, sorties relais 5 V (caméra 1 sur un relais).
 - [D] `memoire/` de tout le projet à la racine du dépôt de Tesnim (accord de Tesnim) ; `CLAUDE.md` racine.
 - [D] Git : commits en anglais sans préfixe ; jamais de push sans accord de Julien ; ne pas toucher aux fichiers de Tesnim ni au dépôt TTK.
+
+## 11/12/2026 : mini PC vision
+- [D] Mini PC vision : Geekom IT13 Max, Core Ultra 9 185H, 24 Go LPDDR (soudée), SSD 512 Go, 2 × RJ45 2,5G, 2 × USB4 ; environ 749 € avec coupon (choix de Julien).
+
+## 14/12/2026 : banc du lundi
+- [D] Galets de translation câblés ; NO ou NF relevé par l'essai 2 (NF recommandé).
+- [D] `config.py` de la RPi : modifié par Julien (sûrement).
+- [D] Service `vitis-rpi` : utilisateur `bebl`, dossier `/home/bebl/Vitis_vision` (normalement).

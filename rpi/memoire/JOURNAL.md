@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (12:39) : réponses de Julien, client de Tesnim vérifié
+Julien vérifie les connexions électriques et l'armoire. Réponses : 1. les galets de translation sont câblés (NO ou NF : l'essai 2 le relèvera) ; 2. `config.py` sur la RPi : sûrement Julien ; 3. utilisateur `bebl` et dossier `/home/bebl/Vitis_vision` : normalement oui (fichier du service gardé tel quel). Dépôt à jour (`git fetch`) : aucun commit de Tesnim depuis 10:30. Ce matin, elle a écrit `machine/vision_machine_ihm/` (cycle, serveur pour l'IHM C#, son propre `client_rpi.py` et son simulateur). Vérifié : son `client_rpi.py` contre notre serveur et notre exécuteur (matériel simulé, réglages fictifs), 13 ordres OK : HELLO, état, origine, serrage, zéro, translations absolue et relative, rotation, coupe, E11 hors course, arrêt, acquittement, desserrage, PING pendant 2,5 s sans E24. Rien modifié chez elle.
+
 ## 11/12/2026 (nuit, tâche N5) : axes.py (sans Julien)
 Écrit : `rpi/vitis_rpi/axes.py` (origine en passes rapide / recul / lente, translations avec limites logicielles et approche dans un sens, rotation cumulée, surveillance des galets, état enregistré avant et après chaque mouvement) et `rpi/tests/test_axes.py` (44 tests, 190 au total, verts). Choix importants [H] : la surveillance des galets pendant un mouvement tourne dans le fil qui lance le mouvement (l'exécuteur), avec une lecture des galets injectable (N6 pourra brancher son fil des entrées) ; un chariot arrêté sur le galet de fin (après `E20`) peut refaire son origine (galet de fin toléré tant qu'il se relâche dans `DEGAGEMENT_MAX_MM`). Autres choix : `SUIVI_NUIT_2026-12-10.md`.
 

@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (14:35) : RPi redémarrée, étapes suivantes (Julien)
+Réponse : vérifier le dépôt à jour (`git pull`), la ligne `dtparam=i2c_arm_baudrate=400000` et les groupes `gpio` / `i2c` (sinon corriger et redémarrer encore), puis essai 0 par `rpi/lancer.py`. Si l'essai 0 est tout vert : essai 2.
+
 ## 14/12/2026 (14:30) : alimentation de la RPi
 Mesure avant redémarrage : `throttled=0x0` (aucune sous-tension depuis le démarrage), EXT5V_V = 4,957 V. L'alimentation tient. L'éclair jaune vient plus probablement de l'avertissement de la RPi 5 sur une alimentation qui n'annonce pas 5 A (courant USB limité à 600 mA) [H] : sans effet pour les essais (aucun périphérique USB lourd sur la RPi). À revérifier sous charge (moteurs, relais).
 

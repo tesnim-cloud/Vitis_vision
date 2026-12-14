@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (17:05) : quels essais maintenant ?
+Essais 0 et 2 faits. Suite donnée : essai 1 partie A (sans moteur), puis partie B en translation ; puis essai 3 (choix 5, translation) ; puis essai 4. Reporter dans config.py après chaque essai.
+
 ## 14/12/2026 (17:00) : courant efficace, carte des E/S complète
 [C] Julien : courant des DM860H 4,86 A **efficace** (RMS), pas crête. [C] Carte des E/S complète de la machine vision 1 : 2 drivers (1 = rotation GPIO 17, 2 = translation GPIO 27), 2 EV (coupe 0x24 GPA2, mandrin 0x24 GPA3), 3 galets NF (origine 0x26 GPB3, fin GPB2, intermédiaire GPB4). Tout le reste du PCB est inutilisé : drivers 3 à 8, relais GPA4 à GPA7, autres entrées. Contact de l'AU non câblé. Noté dans config.py (en-tête des drivers) et la procédure. Le code ne pilote déjà que ces E/S ; l'arrêt sûr remet toujours les 8 ENA à 1 et tous les relais à 0 (sans risque). Poussé avec les essais 1 et 3 sur la translation.
 

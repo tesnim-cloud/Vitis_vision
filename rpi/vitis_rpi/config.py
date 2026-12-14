@@ -201,7 +201,7 @@ VITESSE_MIN_FRACTION = 0.001
 
 # Jeu de la vis : arrivée toujours dans le même sens (P § 5). +1 = en montant.
 SENS_APPROCHE = +1                       # [H]
-DEPASSEMENT_APPROCHE_MM = 0.5            # [H] > jeu de la vis. À MESURER (essai_03)
+DEPASSEMENT_APPROCHE_MM = 0.5            # [H] > jeu de la vis + coupleur. À MESURER (essai_02)
 
 STABILISATION_DEFAUT_S = 0.3             # P § 4.3 (exemple) ; [H] À VÉRIFIER
 
@@ -290,14 +290,14 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 # ═══════════════════════════════════════════════════════════════════════════
 
 A_VERIFIER = {
-    "DIR_SENS_POSITIF": "essai_03 : sens des moteurs",
-    "FREQUENCE_PAS_MAX_SPS": "essai_01 : fréquence maximale des impulsions",
-    "METHODE_IMPULSIONS": "essai_01 : fil Python (V3) ou trains lgpio",
+    "DIR_SENS_POSITIF": "essai_01 : sens des moteurs",
+    "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
+    "METHODE_IMPULSIONS": "essai_01 : \"train\" (tx_pulse) si propre ; le fil Python saccade (14/12)",
     "COURSE_NOMINALE_MM": "essai_03 ou essai_04 : course entre les deux fins de course",
     "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
-    "DEPASSEMENT_APPROCHE_MM": "essai_03 : jeu de la vis",
+    "DEPASSEMENT_APPROCHE_MM": "essai_02 : jeu à l'inversion (vis + coupleur)",
     "KM1_CONTACT_PRESENT": "câblage du contact auxiliaire de l'AU",
     "TEMPS_MANOEUVRE_MANDRIN_S": "banc : chronométrer les mors",
     "TEMPS_COUPE_S": "banc : course de la lame",

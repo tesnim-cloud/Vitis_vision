@@ -8,7 +8,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - **Lame** : jamais la main dans la zone de coupe quand l'air est branché.
 - **Galets de fin de course : câbler en NF si possible** (contact fermé au repos). En NO, un fil coupé passe pour « galet pas touché » : le chariot peut aller au choc (relecture du 14/12). Le code accepte les deux (`"contact": "NF"` dans config.py ; les trois galets sont NF, relevé du 14/12).
 - `DEGAGEMENT_MAX_MM` (5 mm [H]) doit rester **plus petit** que la place libre mesurée après chaque galet.
-- L'essai 1 partie B se fait sur la **translation** (driver 2) : aller-retour borné par la place libre mesurée, galets surveillés. La rotation (driver 1) reste possible (défaut mécanique au 14/12).
+- Essais 1 et 2 : translation en aller-retour borné par la place libre mesurée, galets d'origine et de fin surveillés toutes les 2 ms (galet actionné = arrêt immédiat). Rotation (driver 1) : défaut mécanique au 14/12.
 - Le contact de l'AU n'est **pas câblé** (14/12). Tant que l'AU coupe aussi la RPi, il ne sert à rien : la RPi s'éteint. Après tout AU : relancer le programme, puis refaire l'origine (ordre 1).
 - À la mise sous tension, tant que le programme n'a pas démarré, les drivers sont **excités** (pull-down de la carte, memoire/10) : normal.
 
@@ -17,7 +17,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - [ ] Service arrêté : `sudo systemctl stop vitis-rpi.service` (s'il est installé).
 - [x] **Plaque des moteurs** (14/12, Julien) : 2 × StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, **5,0 A** par phase.
 - [x] **Réglage des DM860H** (14/12, Julien, les deux pareils) : **4,86 A efficace (RMS)** sur le tableau SW1-SW3 (précisé par Julien le 14/12) ; **6400 pas/tr** sur les deux (`PAS_PAR_TOUR` de config.py mis à jour). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement).
-- **Conséquence** : à 6400 pas/tr et 1 324 pas/s (plafond provisoire), la translation va à **0,31 mm/s** au plus. Les vitesses de translation de config.py sont abaissées (0,3 mm/s, origine lente 0,05 mm/s) jusqu'à l'essai 1. Une prise d'origine sur 300 mm peut durer plus de 15 min : c'est normal à ce stade.
+- **Conséquence** : à 6400 pas/tr et 1 324 pas/s (plafond provisoire), la translation va à **0,31 mm/s** au plus. Les vitesses de translation de config.py sont abaissées (0,3 mm/s, origine lente 0,05 mm/s) jusqu'à l'essai 1 (les essais 1 et 2 n'en dépendent pas : `banc_moteurs.py`). Une prise d'origine sur 300 mm peut durer plus de 15 min : c'est normal à ce stade.
 
 ## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
@@ -37,34 +37,35 @@ L'essai 2 (« qui est qui ») a servi une fois ; il est supprimé (récupérable
 
 Drivers 3 à 8, relais GPA4 à GPA7 et autres entrées : inutilisés. Contact de l'AU : non câblé.
 
-## 3. Essai 1 : vitesse maximale des impulsions
-`python3 essais/essai_01_frequence_impulsions.py`
-- Partie A (sans moteur) : la RPi mesure ce qu'elle sait émettre.
-- Partie B, **translation** (défaut depuis le 14/12, driver 2) : chariot au milieu, mesurer la place jusqu'au galet le plus proche. Chaque palier fait un aller puis un retour du même nombre de pas, au plus la place libre moins 2 mm. Galet actionné = arrêt immédiat, sans retour. Repère fin sur le chariot (ou comparateur) ; noter la plus haute fréquence où le chariot revient exactement au repère.
-- Partie B, rotation (driver 1) : paliers croissants, repère sur le mandrin.
-- **Saccades au-dessus de ~4000 pas/s (14/12)** : la partie B émettait par défaut avec `thread_v3`, un fil Python qui s'endort entre deux pas (comme la V3). À 4000 pas/s, il y a 250 µs entre deux pas ; le réveil d'un fil Python sous Linux arrive souvent avec plusieurs dizaines de µs de retard, parfois beaucoup plus : les pas arrivent irréguliers, le moteur saccade. Défaut maintenant : `tx_pulse` (lgpio cadence les pas dans son propre fil en C, sans Python). Le programme de production utilise aussi le fil Python (`METHODE_IMPULSIONS = "fil"`) : à passer en `"train"` (tx_pulse) si l'essai le confirme.
-- **Ne jamais lancer la partie A en simulation sur la RPi** : les chiffres viennent d'un faux matériel. Le menu ne pose plus la question (simulation seulement avec `--simulation`).
-**Reporter** dans config.py : `FREQUENCE_PAS_MAX_SPS` (avec une marge, par exemple 80 % de la limite trouvée [H]) et `METHODE_IMPULSIONS`.
+## 3. Essai 1 : sens et vitesse (lanceur, choix 1)
+1. `t` (translation, driver 2) ou `r` (rotation, driver 1). Translation : taper la place libre jusqu'au galet le plus proche.
+2. **Sens** : 2 mm (ou 90°) avec DIR = 0, puis retour. Répondre `e` (éloigné de l'origine) / `r` (rapproché), ou `h` / `a` (horaire / antihoraire vu de l'arrière du moteur).
+3. **Vitesses** : Entrée = vitesse proposée suivante (1, 2, 3, 4, 5, 6, 8… mm/s ; 10, 30, 60… tr/min). Aller-retour court (20 mm, ou 2 tours). Répondre `o` propre, `s` saccade / bruit, `d` décroché. `f` = fin.
+**Reporter** : `DIR_SENS_POSITIF`, `FREQUENCE_PAS_MAX_SPS` (80 % de la plus haute vitesse propre [H]), `METHODE_IMPULSIONS = "train"`. Ensuite seulement, les essais 3 et 4 vont à une vitesse raisonnable.
+Pourquoi `tx_pulse` (saccades du fil Python) : [README.md](README.md).
 
-## 4. Essai 3 : sens, origine, course, distance d'arrêt
-`python3 essais/essai_03_sens_origine_course.py`, partie par partie :
-1. Rotation +90° : noter le sens ; convenir avec Tesnim du sens positif.
-2. Translation +2 mm : le chariot doit **s'éloigner** du galet d'origine. Sinon : reporter `DIR_SENS_POSITIF`, relancer.
-3. Prise d'origine (vitesses lentes de config.py).
-4. Course : mesurer **avant** la place libre après le galet de fin ; commencer lent. L'essai mesure la course, la position du capteur intermédiaire et la distance d'arrêt.
+## 4. Essai 2 : précision en mm (lanceur, choix 2)
+Translation, après l'essai 1 (sens + reporté). Comparateur sur le chariot.
+1. Taper la place libre jusqu'au galet de **fin**.
+2. Pour chaque distance (1, 2, 5, 10, 20, 50 mm, selon la place) : prise de jeu automatique, comparateur à 0, Entrée ; le chariot fait +D, taper la lecture ; il fait −D, taper la lecture (0 = revenu pile).
+3. Bilan : erreur **proportionnelle** (pas réel de la vis), erreur **constante** par mouvement (jeu, coupleur moteur ↔ vis, démarrage), **jeu à l'inversion** (vis + coupleur), pas envoyés (et relus avec le fil de bouclage).
+**Reporter** : `DEPASSEMENT_APPROCHE_MM` (2 × jeu [H]), `PAS_VIS_MM` si l'erreur proportionnelle dépasse 0,2 %.
+
+## 5. Essai 3 : origine et course (lanceur, choix 3)
+Sans menu : prise d'origine, puis avance jusqu'au galet de fin (mesurer **avant** la place libre après ce galet ; commencer lent), puis nouvelle origine. Code de production (mêmes sécurités).
 **Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Tant que `COURSE_NOMINALE_MM` est `None`, les translations 2 et 3 sont refusées (E11) : c'est voulu.
 
-## 4 bis. Essai 4 : distances entre les capteurs
-`python3 essais/essai_04_distances_capteurs.py` (après l'essai 3, parties 1 à 3).
+## 6. Essai 4 : distances entre les galets (lanceur, choix 4)
+Après l'essai 3.
 1. Mesurer à la main la place libre après chaque galet (fin et origine).
 2. Prise d'origine, puis N allers-retours lents entre les galets (3 par défaut). Le chariot s'arrête sur chaque galet, comme en production.
 3. Bilan : origine ↔ intermédiaire ↔ fin dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
 **Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `TOLERANCE_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Durée : 2 × N × course / vitesse (à 0,3 mm/s, environ 33 min par aller-retour sur 300 mm).
 
-## 5. Électrovannes : temps réels
+## 7. Électrovannes : temps réels
 Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --adresse 0.0.0.0` ou sur 192.168.10.2) : ordres 5, 6, 7. Chronométrer la fermeture des mors et la course de la lame ; reporter `TEMPS_MANOEUVRE_MANDRIN_S`, `TEMPS_COUPE_S` si les valeurs de la V3 ne suffisent pas.
 
-## 6. Mise en service
+## 8. Mise en service
 - `python3 -m vitis_rpi.main` : écoute sur 192.168.10.2:5005. Le PC de Tesnim se connecte avec `client_pc/vitis_client.py`.
 - Si tout va bien : installer le service (README § Service).
 - Commiter `config.py` depuis la RPi (Julien) avec les valeurs mesurées et la date, pour que le dépôt garde les vrais réglages.

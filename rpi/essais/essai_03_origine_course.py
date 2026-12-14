@@ -1,26 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-essai_03_sens_origine_course.py : sens des moteurs, prise d'origine, course, distance d'arrêt.
+essai_03_origine_course.py : prise d'origine, course, capteur intermédiaire, distance d'arrêt.
 
-Machine (14/12, config.py) : translation = driver 2, rotation = driver 1 ; galets NF
-sur 0x26 (origine GPB3, fin GPB2, intermédiaire GPB4).
-Lancement sans argument (Geany : F5). --simulation : déroulé sur PC (géométrie FICTIVE).
+Translation = driver 2 (config.py, 14/12). À faire APRÈS l'essai 1 (sens + reporté dans
+config.py). Sans menu : origine, puis course jusqu'au galet de fin, puis origine.
 Utilise le vrai code des axes (vitis_rpi/axes.py) : mêmes sécurités que la production
-(galets surveillés, budget de pas, arrêt sûr).
-
-DANGER : pas de butée mécanique après les fins de course. Chaque partie demande une
-confirmation écrite. Avoir la main sur l'AU pendant les mouvements de translation.
-
-Parties (menu) :
-  1. Sens de la rotation : +90°, on dit dans quel sens le mandrin a tourné.
-  2. Sens de la translation : +2 mm lents ; le chariot doit s'ÉLOIGNER du galet d'origine.
-  3. Prise d'origine (ordre 1 de production).
-  4. Course, capteur intermédiaire, distance d'arrêt : depuis l'origine, avance lente
-     jusqu'au galet de fin ; mesure où les galets sont vus et la distance parcourue
-     après la détection. Puis nouvelle prise d'origine.
-  5. Tout, translation seulement : 2, 3, 4 (14/12, demande de Julien : la rotation a un
-     défaut mécanique ; elle reste disponible au choix 1 seul).
-Le moteur de rotation est seulement excité (tenu), comme en production : il ne tourne pas.
+(galets surveillés, budget de pas, arrêt sûr). --simulation : déroulé sur PC.
+DANGER : pas de butée mécanique après les fins de course. Main sur l'AU.
 À la fin : lignes à reporter dans config.py (jamais écrites automatiquement).
 """
 
@@ -38,7 +24,6 @@ from vitis_rpi.axes import MODE_TRAJET, Axes, ErreurAxe, lire_capteurs_bruts
 from vitis_rpi.materiel import autre_programme_actif, creer_materiel
 
 T, R = cfg.AXE_TRANSLATION, cfg.AXE_ROTATION
-DEPLACEMENT_SENS_MM = 2.0
 
 
 class Espion:
@@ -69,56 +54,11 @@ class Espion:
         return None
 
 
-def partie_rotation(axes: Axes, rapport: ce.Rapport) -> None:
-    ce.etape("1. SENS DE LA ROTATION")
-    ce.info("Le mandrin va tourner de +90° (sens positif du code). Mains hors du mandrin.")
-    if not ce.taper_mot("Prêt ?", "ROTATION"):
-        return
-    axes.rotation_rel(90.0)
-    r = ce.demander("Vu depuis l'arrière du moteur, il a tourné : h = horaire, a = antihoraire, "
-                    "n = pas bougé").lower()
-    if r == "n":
-        rapport.mesure(False, "rotation : rien n'a bougé (48 V ? driver ? DRIVER_DE_L_AXE ?)")
-        return
-    rapport.mesure(True, f"rotation : +90° = {'horaire' if r == 'h' else 'antihoraire'} "
-                         "vu depuis l'arrière du moteur")
-    if not ce.oui_non("Ce sens convient-il comme sens positif (à convenir avec Tesnim) ?", "o"):
-        rapport.proposer_config(f"DIR_SENS_POSITIF[AXE_ROTATION] = {1 - cfg.DIR_SENS_POSITIF[R]}")
-    axes.rotation_rel(-90.0)
-
-
-def partie_sens_translation(axes: Axes, rapport: ce.Rapport) -> bool:
-    ce.etape("2. SENS DE LA TRANSLATION")
-    ce.info(f"Le chariot va avancer de {DEPLACEMENT_SENS_MM} mm LENTEMENT dans le sens positif du code.")
-    ce.info("Il doit S'ÉLOIGNER du galet d'origine. Placer le chariot à au moins 10 mm des deux galets.")
-    if not ce.taper_mot("Chariot loin des galets, main sur l'AU ?", "TRANSLATION"):
-        return False
-    ppm = cfg.pas_par_mm()
-    n = max(1, round(DEPLACEMENT_SENS_MM * ppm))
-    v = cfg.VITESSE_ORIGINE_LENTE_MM_S * 5 * ppm          # lent, mais visible
-    v = min(v, cfg.FREQUENCE_PAS_MAX_SPS)
-    with axes._mouvement_exclusif():
-        axes._exciter_moteurs()
-        axes._enregistrer_avant(destination_mm=None)
-        axes._mouvement(T, +1, imp.profil_ferme_axe(T, n, v), n, MODE_TRAJET, None)
-    r = ce.demander("Le chariot s'est-il ÉLOIGNÉ du galet d'origine ? o = oui, n = non (rapproché), "
-                    "x = pas bougé").lower()
-    if r == "o":
-        rapport.mesure(True, "translation : le sens positif éloigne de l'origine")
-        return True
-    if r == "n":
-        rapport.mesure(False, "translation : sens INVERSÉ. Reporter la ligne ci-dessous, relancer l'essai")
-        rapport.proposer_config(f"DIR_SENS_POSITIF[AXE_TRANSLATION] = {1 - cfg.DIR_SENS_POSITIF[T]}")
-    else:
-        rapport.mesure(False, "translation : rien n'a bougé (48 V ? driver ? DRIVER_DE_L_AXE ?)")
-    return False
-
-
 def partie_origine(axes: Axes, rapport: ce.Rapport) -> bool:
-    ce.etape("3. PRISE D'ORIGINE")
+    ce.etape("1. PRISE D'ORIGINE")
     ce.info("Recherche LENTE du galet d'origine, recul, passe lente, puis arrêt à "
             f"{cfg.MARGE_LIMITE_LOGICIELLE_MM} mm. Main sur l'AU.")
-    ce.info("Si le chariot part vers le galet de FIN : appuyer sur l'AU, sens à corriger (partie 2).")
+    ce.info("Si le chariot part vers le galet de FIN : appuyer sur l'AU, sens à corriger (essai 1).")
     if not ce.taper_mot("Prêt ?", "ORIGINE"):
         return False
     try:
@@ -131,9 +71,9 @@ def partie_origine(axes: Axes, rapport: ce.Rapport) -> bool:
 
 
 def partie_course(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
-    ce.etape("4. COURSE, CAPTEUR INTERMÉDIAIRE, DISTANCE D'ARRÊT")
+    ce.etape("2. COURSE, CAPTEUR INTERMÉDIAIRE, DISTANCE D'ARRÊT")
     if not axes.origine_faite:
-        ce.info("Faire d'abord la prise d'origine (partie 3).")
+        ce.info("Faire d'abord la prise d'origine.")
         return
     ce.info("Le chariot va avancer jusqu'au galet de FIN et s'arrêter dessus.")
     ce.info("Mesurer AVANT, à la main, la place libre entre le galet de fin et le choc mécanique.")
@@ -197,7 +137,7 @@ def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     simulation = "--simulation" in argv
     ce.installer_signaux()
-    ce.titre("ESSAI 3 : SENS, ORIGINE, COURSE, DISTANCE D'ARRÊT" + ("  (SIMULATION)" if simulation else ""))
+    ce.titre("ESSAI 3 : ORIGINE, COURSE, DISTANCE D'ARRÊT" + ("  (SIMULATION)" if simulation else ""))
     if simulation:
         appliquer_simulation()
     else:
@@ -223,24 +163,12 @@ def main(argv=None) -> int:
                 f"= {cfg.pas_par_mm():.1f} pas/mm ; vitesse max {cfg.vitesse_max_mm_s():.2f} mm/s.")
         ce.info("Vérifier que les DIP des DM860H donnent bien ces pas par tour.")
         ce.info(f"Translation sur le driver {cfg.DRIVER_DE_L_AXE[T]}, rotation sur le driver "
-                f"{cfg.DRIVER_DE_L_AXE[R]} (config.py). La rotation est tenue, elle ne tourne pas, sauf choix 1.")
-        while True:
-            choix = ce.menu("Menu", [("1", "Sens de la rotation"), ("2", "Sens de la translation"),
-                                     ("3", "Prise d'origine"), ("4", "Course et distance d'arrêt"),
-                                     ("5", "Tout, translation seulement (2, 3, 4)")])
-            try:
-                if choix == "1":
-                    partie_rotation(axes, rapport)
-                if choix in ("2", "5"):
-                    if not partie_sens_translation(axes, rapport) and choix == "5":
-                        continue
-                if choix in ("3", "5"):
-                    if not partie_origine(axes, rapport) and choix == "5":
-                        continue
-                if choix in ("4", "5"):
-                    partie_course(axes, espion, rapport)
-            except ErreurAxe as e:
-                rapport.mesure(False, f"mouvement interrompu : {e.code} {e}")
+                f"{cfg.DRIVER_DE_L_AXE[R]} (config.py). La rotation est tenue, elle ne tourne pas.")
+        try:
+            if partie_origine(axes, rapport):
+                partie_course(axes, espion, rapport)
+        except ErreurAxe as e:
+            rapport.mesure(False, f"mouvement interrompu : {e.code} {e}")
     except ce.Quitter:
         ce.info("Fin demandée.")
     except KeyboardInterrupt as e:

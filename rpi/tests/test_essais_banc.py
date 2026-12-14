@@ -89,79 +89,126 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestEssai01Translation(unittest.TestCase):
-    """Essai 1, partie B en translation (14/12) : aller-retour borné, galets surveillés."""
+class _BaseBanc(unittest.TestCase):
+    """Banc sur faux matériel ; tx_pulse simulé sans attente réelle."""
 
     def setUp(self):
-        self.e1 = importlib.import_module("essai_01_frequence_impulsions")
+        self.bm = importlib.import_module("banc_moteurs")
         self._dossier = tempfile.TemporaryDirectory()
         self.addCleanup(self._dossier.cleanup)
-        p = mock.patch.object(self.e1, "DOSSIER_RESULTATS", Path(self._dossier.name))
-        p.start()
-        self.addCleanup(p.stop)
+        for cible, nom, valeur in ((ce, "DOSSIER_RESULTATS", Path(self._dossier.name)),
+                                   (self.bm.FauxLgpio, "tx_busy", lambda *_a: 0),
+                                   (self.bm.FauxLgpio, "tx_room", lambda *_a: 1),
+                                   (self.bm.FauxLgpio, "tx_pulse", self._faux_tx)):
+            p = mock.patch.object(cible, nom, valeur)
+            p.start()
+            self.addCleanup(p.stop)
+        self.trains = []
 
-    def lancer(self, reponses, galets_vus=None, rampe_s="0.05"):
-        """Partie B simulée ; galets_vus(n) donne les galets actionnés à la n-ième lecture."""
-        e1 = self.e1
-        args = e1.lire_arguments(["b", "--axe", "translation", "--methode", "thread_v3", "--simulation",
-                                  "--rampe-s", rampe_s, "--palier-s", "0.05"])
-        args.simulation = True
-        m = e1.Materiel(True)
-        m.ouvrir([27, 17], None)
-        lectures = {"n": 0}
-        if galets_vus is not None:
-            def faux(_galets):
-                lectures["n"] += 1
-                return galets_vus(lectures["n"])
-            m.galets_actionnes = faux
+    def _faux_tx(self, _puce, broche, on, off, _offset=0, cycles=0):
+        if on or off:
+            self.trains.append((broche, cycles))
+        return 1
+
+    def jouer(self, module, reponses):
         sortie = []
         it = iter(reponses)
-        with mock.patch.object(builtins, "input", lambda *_a: next(it)), \
-                mock.patch.object(builtins, "print", lambda *a, **_k: sortie.append(" ".join(map(str, a)))):
-            e1.partie_b(m, args, e1.threading.Event())
-        m.fermer()
-        return "\n".join(sortie), lectures["n"]
 
-    def test_galets_lus_dans_config(self):
-        g = self.e1.galets_config()
+        def entree(*_a):
+            try:
+                return next(it)
+            except StopIteration:
+                raise EOFError() from None
+        with mock.patch.object(builtins, "input", entree), \
+                mock.patch.object(builtins, "print", lambda *a, **_k: sortie.append(" ".join(map(str, a)))), \
+                mock.patch.dict("os.environ", {"VITIS_LANCEUR": "1"}):
+            module.main(["--simulation"])
+        return "\n".join(sortie)
+
+    def pas_sur(self, broche):
+        return [n for b, n in self.trains if b == broche]
+
+
+class TestBanc(_BaseBanc):
+    def test_driver_par_fonction(self):
+        banc = self.bm.Banc(True)
+        self.assertEqual(banc.numero_driver(banc.T), 2)
+        self.assertEqual(banc.numero_driver(banc.R), 1)
+        self.assertEqual(self.bm.nom_driver(2), "driver 2 (translation)")
+        g = self.bm.galets_config()
         self.assertEqual(g[cfg.CAPTEUR_ORIGINE], (0x26, "B", 3, "NF"))
         self.assertEqual(g[cfg.CAPTEUR_FIN], (0x26, "B", 2, "NF"))
-        self.assertEqual(self.e1.driver_config("translation"), "2")
-        self.assertEqual(self.e1.driver_config("rotation"), "1")
-        self.assertEqual(self.e1.nom_driver(2), "driver 2 (translation)")
-        self.assertEqual(self.e1.lire_arguments(["b"]).driver, 2)
-        self.assertEqual(self.e1.lire_arguments(["b", "--axe", "rotation"]).driver, 1)
-        self.assertEqual(self.e1.lire_arguments(["b"]).methode, "tx_pulse")
 
-    def test_profil_borne(self):
-        e1 = self.e1
-        p = e1.profil_borne(17.8, 2000, 0.5, 3.0, 3000)
-        self.assertLessEqual(len(p), 3000)
-        self.assertIsNone(e1.profil_borne(17.8, 20000, 2.0, 3.0, 1000))   # rampes trop longues
+    def test_profil_pas_exact(self):
+        for pas in (1, 7, 100, 5000, 40000):
+            self.assertEqual(len(self.bm.profil_pas(17.8, 4267, 0.5, pas)), pas)
 
-    def test_aller_retour_meme_nombre_de_pas(self):
-        texte, _ = self.lancer(["40", "TRANSLATION", "800", "o", "o", "n", "", "q"])
-        csv = next(Path(self._dossier.name).glob("*.csv")).read_text(encoding="utf-8")
-        ligne = csv.splitlines()[1].split(";")
-        aller, retour = ligne[13].split("/")
-        self.assertEqual(aller, retour)
-        self.assertEqual(int(aller), int(ligne[12]))
+    def test_deplacer_mm_envoie_le_bon_nombre_de_pas(self):
+        banc = self.bm.Banc(True)
+        banc.ouvrir()
+        self.addCleanup(banc.fermer)
+        mv = banc.deplacer_mm(0, 10.0, 1.0)
+        self.assertEqual(mv.pas_demandes, round(10 * 6400 / 1.5))
+        self.assertEqual(sum(self.pas_sur(27)), mv.pas_demandes)     # PUL du driver 2
+        self.assertEqual(self.pas_sur(17), [])                       # rotation intacte
+        self.assertEqual(mv.galet, "")
 
-    def test_galet_arrete_sans_retour(self):
-        texte, _ = self.lancer(["40", "TRANSLATION", "800", "o", "n", ""],
-                               galets_vus=lambda n: [] if n < 4 else [cfg.CAPTEUR_FIN])
-        self.assertIn("ARRÊT : galet actionné (fdc_fin)", texte)
-        csv = next(Path(self._dossier.name).glob("*.csv")).read_text(encoding="utf-8")
-        ligne = csv.splitlines()[1].split(";")
-        self.assertNotIn("/", ligne[13])                  # pas de retour
-        self.assertEqual(ligne[18], "fdc_fin")
+    def test_galet_arrete_la_translation(self):
+        banc = self.bm.Banc(True)
+        banc.ouvrir()
+        self.addCleanup(banc.fermer)
+        n = {"k": 0}
 
-    def test_refus_si_galet_deja_actionne_ou_place_trop_courte(self):
-        texte, _ = self.lancer([], galets_vus=lambda n: [cfg.CAPTEUR_ORIGINE])
-        self.assertIn("galet déjà actionné", texte)
-        texte, _ = self.lancer(["3"])
-        self.assertIn("Abandon : il faut au moins", texte)
+        def galets(_g):
+            n["k"] += 1
+            return [] if n["k"] < 2 else [cfg.CAPTEUR_FIN]
+        banc.m.galets_actionnes = galets
+        with mock.patch.object(self.bm, "emettre_tx_pulse",
+                               lambda _m, _b, _s, _l, stop: stop.wait(1.0)):
+            mv = banc.deplacer_mm(0, 5.0, 1.0)
+        self.assertEqual(mv.galet, cfg.CAPTEUR_FIN)
+        self.assertTrue(mv.interrompu)
 
-    def test_rampes_trop_longues_refusees(self):
-        texte, _ = self.lancer(["3.6", "TRANSLATION", "20000", "q"], rampe_s="2")   # 6826 pas utiles
-        self.assertIn("Refusé : les rampes", texte)
+
+class TestEssai01SensVitesse(_BaseBanc):
+    def test_translation_sens_et_vitesses(self):
+        e1 = importlib.import_module("essai_01_sens_vitesse")
+        t = self.jouer(e1, ["t", "40", "", "e", "", "o", "", "s", "f"])
+        self.assertIn("DIR = 0 ÉLOIGNE du galet d'origine", t)
+        self.assertIn("DIR_SENS_POSITIF[AXE_TRANSLATION] = 0", t)
+        self.assertIn("FREQUENCE_PAS_MAX_SPS = 3413", t)            # 80 % de 4267 (1 mm/s)
+        self.assertIn('METHODE_IMPULSIONS = "train"', t)
+        self.assertEqual(set(self.pas_sur(17)), set())
+
+    def test_rotation_sur_le_driver_1(self):
+        e1 = importlib.import_module("essai_01_sens_vitesse")
+        t = self.jouer(e1, ["r", "", "a", "", "o", "f"])
+        self.assertIn("rotation (driver 1) : DIR = 0 = antihoraire", t)
+        self.assertEqual(self.pas_sur(27), [])
+        self.assertEqual(sum(self.pas_sur(17)), 2 * 1600 + 2 * 2 * 6400)   # 90° aller-retour, 2 tours aller-retour
+
+    def test_place_trop_courte(self):
+        e1 = importlib.import_module("essai_01_sens_vitesse")
+        t = self.jouer(e1, ["t", "3"])
+        self.assertIn("place trop courte", t)
+        self.assertEqual(self.trains, [])
+
+
+class TestEssai02Precision(_BaseBanc):
+    def test_bilan_vis_jeu(self):
+        e2 = importlib.import_module("essai_02_precision_mm")
+        rep = ["30"]
+        for d, lu in ((1, 1.004), (2, 2.006), (5, 5.012), (10, 10.02)):
+            rep += ["", f"{lu}", "0.03"]
+        rep += ["q"]
+        t = self.jouer(e2, rep)
+        self.assertIn("erreur proportionnelle (vis) : +0.18 %", t)
+        self.assertIn("jeu à l'inversion (vis + coupleur) : moyenne 0.030 mm", t)
+        self.assertIn("DEPASSEMENT_APPROCHE_MM = 0.1", t)
+        self.assertIn("42667 pas envoyés", t)
+
+    def test_droite(self):
+        e2 = importlib.import_module("essai_02_precision_mm")
+        a, b = e2.droite([(1, 1.1), (2, 2.1), (4, 4.1)])
+        self.assertAlmostEqual(a, 1.0)
+        self.assertAlmostEqual(b, 0.1)

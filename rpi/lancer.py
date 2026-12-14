@@ -28,11 +28,13 @@ PY = sys.executable or "python3"
 CHOIX = [
     ("0", "Essai 0 : le système est-il prêt ? (aucun mouvement)",
      [PY, "essais/essai_00_verification_systeme.py"]),
-    ("1", "Essai 1 : vitesse maximale des impulsions (translation = driver 2)",
-     [PY, "essais/essai_01_frequence_impulsions.py"]),
-    ("3", "Essai 3 : sens, origine, course (translation = driver 2)",
-     [PY, "essais/essai_03_sens_origine_course.py"]),
-    ("4", "Essai 4 : distances entre les galets (translation = driver 2)",
+    ("1", "Essai 1 : sens et vitesse d'un moteur (translation = driver 2, rotation = driver 1)",
+     [PY, "essais/essai_01_sens_vitesse.py"]),
+    ("2", "Essai 2 : précision en mm, commande contre mesure (translation)",
+     [PY, "essais/essai_02_precision_mm.py"]),
+    ("3", "Essai 3 : origine et course (translation)",
+     [PY, "essais/essai_03_origine_course.py"]),
+    ("4", "Essai 4 : distances entre les galets (translation)",
      [PY, "essais/essai_04_distances_capteurs.py"]),
     ("v", "Vérifier config.py (liste de ce qui reste à relever)",
      [PY, "-m", "vitis_rpi.main", "--verifier"]),
@@ -59,7 +61,7 @@ def main() -> int:
     ce.installer_signaux()
     while True:
         ce.titre("VITIS RPi : MENU DES ESSAIS ET PROGRAMMES")
-        ce.info("Ordre conseillé : 0, 1, 3, 4 (essais/PROCEDURE_BANC.md).")
+        ce.info("Ordre conseillé : 0, 1, 2, 3, 4 (essais/PROCEDURE_BANC.md).")
         ce.info("Main sur l'AU pendant tout mouvement. Rapports : essais/resultats/.")
         try:
             cle = ce.menu("Que lancer ?", [(c, libelle) for c, libelle, _ in CHOIX])

@@ -59,7 +59,7 @@ rpi.fermer()
 Liste complète : PROTOCOLE.md § 8.
 
 ## 6. Sur la machine, lundi
-1. Suivre [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md) dans l'ordre : essai 0, essai 1, essai 3, essai 4 (le câblage a été relevé le 14/12 : translation = driver 2, rotation = driver 1).
+1. Suivre [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md) dans l'ordre : essai 0, essai 1 (sens, vitesse), essai 2 (précision en mm), essai 3, essai 4 (le câblage a été relevé le 14/12 : translation = driver 2, rotation = driver 1).
 2. Les essais affichent des lignes à mettre dans `rpi/vitis_rpi/config.py` **sur la RPi** : à faire avec l'accord de Julien (c'est son dossier) ; il commitera les vraies valeurs.
 3. Lancer le programme sur la RPi : `cd /home/bebl/Desktop/Vitis_vision/rpi && python3 -m vitis_rpi.main`.
 4. Sur ton PC : `ClientRPi("192.168.10.2")`.

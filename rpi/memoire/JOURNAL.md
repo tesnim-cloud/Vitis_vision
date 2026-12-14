@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (14:20) : essai 0, premier passage sur la RPi
+1 échec : I2C désactivé (activé ensuite par Julien). Le reste OK ou attendu (PC vision muet). RPi 5 8 Go, Debian 13 trixie, Python 3.13.5, noyau 6.18.65. À faire : bus à 400 kHz dans `/boot/firmware/config.txt`, redémarrer, relancer l'essai 0 (nouvelle version avec contrôle du port 5005).
+
 ## 14/12/2026 (après-midi) : chemin réel du dépôt sur la RPi
 `/home/bebl/Desktop/Vitis_vision` (clone complet). Service, README, procédure, guides mis à jour. Essai 0 : vérifie que le port 5005 est libre et qu'aucun essai de Tesnim (`slave.py`, `pi_server.py`) ne tourne.
 

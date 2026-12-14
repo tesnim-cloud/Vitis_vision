@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 (14:20) : essai 0 sur la RPi, premier passage (Julien)
+Premier essai sur la vraie RPi, lancé par `rpi/lancer.py` dans Geany (version d'avant le contrôle du port 5005, pas encore poussé). Résultat : 1 échec, `/dev/i2c-1` absent (I2C désactivé) ; Julien a activé I2C ensuite dans Control Centre. OK : RPi 5, Python 3.13.5, lgpio et smbus2, service V3 absent, 192.168.10.2, pas de passerelle sur eth0, Internet et heure, 18 Go libres, config.py correct (17 réglages à vérifier). « ?? » : utilisateur bebl (groupes à vérifier), processus Python de VS Code, PC vision 192.168.10.1 muet (mini PC en mise à jour ou adresse pas réglée). Contexte RPi (Control Centre) : RPi 5 Model B Rev 1.1, 8 Go, Debian 13 trixie, noyau 6.18.65+rpt-rpi-2712, arm64, image du 06/10/2026, mise à jour le 14/12 à 13:30 ; interfaces actives : SSH, I2C, port série, console série, 1-Wire. Conseil : `dtparam=i2c_arm_baudrate=400000`, redémarrage, essai 0 à relancer ; désactiver console série et 1-Wire si rien ne s'en sert [H].
+
 ## 14/12/2026 : chemin du dépôt sur la RPi (Julien)
 Copie d'écran (Raspberry Pi Connect) : dépôt cloné en entier dans `/home/bebl/Desktop/Vitis_vision` (pas `~/Vitis_vision` comme supposé). Corrigé dans `rpi/` : service (`WorkingDirectory`), README, procédure, guide de Tesnim, README des essais, `securite.py`. Vu aussi : `slave.py` de Tesnim ouvert dans VS Code sur la RPi ; il écoute le port 5005 et exécute le code reçu (05 C16). Essai 0 : contrôle ajouté (port 5005 libre, essai de Tesnim lancé). Fichier `.lgd-nfy0` à la racine : fichier de travail de `lgpio`, laissé (pas dans `rpi/`).
 

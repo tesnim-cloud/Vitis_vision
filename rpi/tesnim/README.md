@@ -9,6 +9,7 @@
 ## Prendre une nouvelle version de Tesnim
 1. `git pull --rebase`.
 2. Copier `machine/vision_machine_ihm/rpi_serveur_julien.py` ici, sans rien changer.
-3. `python3 -m vitis_rpi.main --verifier` : « compatible », sinon le message dit quel nom a changé (adapter `reglages_tesnim.py` ou `materiel_tesnim.py`, jamais son fichier).
+3. `python3 -m vitis_rpi.main --verifier` : « compatible », sinon le message dit quel nom a changé (adapter `reglages_tesnim.py` ou `materiel_tesnim.py`, jamais son fichier). Contrat contrôlé : ses réglages, les 7 fonctions de `Materiel`, les fonctions de `Service` et `Serveur` entourées par nos sous-classes (`FONCTIONS_SERVICE`, `FONCTIONS_SERVEUR`), `import time`.
+3 bis. Relire `memoire/RELECTURE_SERVEUR_TESNIM.md` : un écart corrigé chez elle rend notre contournement inutile (le garder s'il ne gêne pas ; le retirer sinon, avec son test).
 4. Tests : `python -m unittest discover -s rpi/tests` (le test `test_copie_et_source` signale une copie en retard).
 5. Ajouter une ligne au tableau ci-dessus, commit.

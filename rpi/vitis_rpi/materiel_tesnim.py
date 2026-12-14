@@ -51,6 +51,7 @@ class MaterielVitis:
         self.chemin_mouvement = chemin_mouvement
         self._ouvert = False
         self._verrou = threading.Lock()
+        self._destination = None         # {axe, depart, cible} de l'ordre en cours (ServiceVitis)
         self._generateurs = {axe: imp.GenerateurImpulsions(pcb, cfg.DRIVER_DE_L_AXE[axe])
                              for axe in cfg.AXES}
 
@@ -156,9 +157,15 @@ class MaterielVitis:
             self._ouvert = False
         return self.pcb.fermer() and arretes
 
+    def noter_destination(self, axe, depart=None, cible=None) -> None:
+        """Hors contrat, appelée par ServiceVitis avant chaque ordre de mouvement :
+        dernière position connue et destination (mm ou °), écrites avec chaque
+        mouvement. axe = None : ordre fini."""
+        self._destination = None if axe is None else {"axe_ordre": axe, "depart": depart, "cible": cible}
+
     def _noter_mouvement(self, axe, n_pas=0, sens_positif=True) -> None:
         """Règle de rpi/CLAUDE.md : le mouvement est écrit sur la carte SD avant de partir
-        (axe, pas, sens, heure), effacé à la fin. Le Service de Tesnim enregistre la
+        (axe, pas, sens, heure, et position de départ et cible de l'ordre), effacé à la fin. Le Service de Tesnim enregistre la
         position, lui, après chaque ordre. Un fichier encore présent au démarrage
         = coupure pendant un mouvement (main.py l'écrit au journal)."""
         if self.chemin_mouvement is None:
@@ -169,9 +176,10 @@ class MaterielVitis:
                 return
             self.chemin_mouvement.parent.mkdir(parents=True, exist_ok=True)
             provisoire = self.chemin_mouvement.with_suffix(".tmp")
-            provisoire.write_text(json.dumps({"axe": axe, "pas": n_pas, "sens_positif": bool(sens_positif),
-                                              "heure": datetime.now().astimezone().isoformat()}),
-                                  encoding="utf-8")
+            donnees = {"axe": axe, "pas": n_pas, "sens_positif": bool(sens_positif),
+                       "heure": datetime.now().astimezone().isoformat()}
+            donnees.update(self._destination or {})
+            provisoire.write_text(json.dumps(donnees), encoding="utf-8")
             os.replace(provisoire, self.chemin_mouvement)  # écriture atomique
         except OSError as erreur:
             _log.warning("mouvement non noté sur la carte SD : %s", erreur)

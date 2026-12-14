@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (21:41) : contournements de la relecture N2 (tâche de nuit N3)
+Architecture autour du fichier de Tesnim (points 1 à 5 du plan déjà faits le jour). Ajouté dans `reglages_tesnim.py`, son fichier intact : `ServeurVitis` (sous-classe de son `Serveur`) et `ServiceVitis` complété ; contournements n° 1 (liaison fermée pendant un ordre → E24), 2 (message mal formé → ERR, lecture vivante), 3 (mandrin « inconnu » pendant sa manœuvre), 4 (socket fermé après 6 s de silence [H]), 5 (horloge monotone), 6 (départ et cible notés avant chaque mouvement), 7 (réponse sous la session de l'ordre), 9 (cible sous le jeu en descendant refusée), 10 (un EVT par défaut), 11 (vrai code d'un arrêt), 15 (nombres finis, durées bornées à 10 s), 18 (écart d'heure au journal). Contrat élargi : fonctions de `Service` et `Serveur` entourées contrôlées au lancement. 12 tests ajoutés, dont le dialogue complet avec `rpi_v1.py` de Tesnim (sauté sur la RPi). 238 tests verts. Rien poussé.
+
 ## 14/12/2026 (20:55) : relecture du fichier de Tesnim (tâche de nuit N2)
 Relecture complète de `rpi/tesnim/rpi_serveur_julien.py` contre `PROTOCOLE.md` et son client `rpi_v1.py` : `RELECTURE_SERVEUR_TESNIM.md`, 24 écarts. 3 critiques, reproduits en simulation sur son fichier seul : déconnexion propre du PC pendant un mouvement = mouvement qui continue (pas d'E24) ; message JSON mal formé = fil de lecture mort, RPi sourde jusqu'au redémarrage ; état du mandrin faux après un ordre 5 / 6 interrompu, coupe acceptée mandrin desserré. Tous contournables sans toucher son fichier (sous-classes de son `Serveur` et `Service`) : laissés à N3. Message prêt pour Tesnim en fin de fichier, non envoyé. 226 tests verts.
 

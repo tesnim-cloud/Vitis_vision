@@ -59,6 +59,23 @@ Gravité : **critique** = sécurité, ou RPi bloquée jusqu'au redémarrage ; **
 ## 4. Pour la tâche N3 (contournements dans notre code, sans toucher son fichier)
 Par ordre de priorité : n° 2, 1, 3, 4, 5, 10, 9, 6, 15, puis 7, 11, 16, 18 si simple. Chaque contournement a son test (essais ci-dessus à reprendre dans `rpi/tests/test_tesnim.py`). Le n° 8 attend la réponse de Julien.
 
+**Fait par N3 (14/12, 21:31-21:41)**, tout dans `vitis_rpi/reglages_tesnim.py` (et `noter_destination` dans `materiel_tesnim.py`), son fichier intact, un test par point (`test_tesnim.Relecture`) :
+| N° | Contournement |
+|---|---|
+| 1 | `ServeurVitis._lire` : liaison fermée pendant un ordre → défaut E24, `stop`, `tout_arreter` |
+| 2 | `ServeurVitis._traiter` : message non objet → E01 ; `id` non entier / texte → E03 ; `ordre` non entier → E02 ; `params` non objet → E03 ; toute autre exception → E01, le fil survit |
+| 3 | `ServiceVitis._mandrin` : `mandrin = inconnu` avant l'électrovanne |
+| 4 | `ServeurVitis._lire` : `settimeout(2 × DELAI_LIAISON_S)` [H] = 6 s, socket fermé à la sortie (le PC envoie PING toutes les 1 s) |
+| 5 | `module.time` remplacé : `time()` = `time.monotonic()` |
+| 6 | `ServiceVitis` : départ et cible de l'ordre écrits dans `mouvement_en_cours.json` avec chaque train |
+| 7 | `ServeurVitis` : session notée au début de `_executer`, réponse déplacée sous cette session |
+| 9 | `ServiceVitis.verifier` : cible < position et cible − `JEU_MM` < 0 → E11 |
+| 10 | `ServiceVitis.defaut` : EVT seulement pour un code nouveau |
+| 11 | `ServiceVitis.executer` : E23 remplacé par le défaut apparu pendant l'ordre (E12, E20, E22, E24, E25). Course possible : défaut posé après l'arrêt → E23 reste |
+| 15 | `ServiceVitis.verifier` : nombres finis ; durées 0 à `DUREE_EV_MAX_S` (10 s) ; `stabilisation_s` 0 à 10 s [H] |
+| 18 | écart heure RPi − heure PC écrit au journal sur HELLO (horloge non réglée) |
+Pas faits : 8 (question à Julien), 16 (renvoi pendant l'ordre : rare, PC seulement si `renvoi_id`), 12 (côté PC), 13, 14, 17, 19 à 24 (mineurs ou rien à faire).
+
 ## 5. Message prêt à envoyer à Tesnim
 > Bonjour Tesnim,
 > J'ai relu `rpi_serveur_julien.py` contre le protocole v1. Il tourne tel quel sur la RPi : je l'entoure de mon code, sans le modifier. Voici les points à corriger dans ta prochaine version, du plus grave au moins grave. Je les contourne déjà de mon côté.

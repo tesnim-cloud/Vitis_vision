@@ -34,8 +34,9 @@ Le programme de la RPi est le fichier de Tesnim (`tesnim/rpi_serveur_julien.py`)
 |---|---|
 | `vitis_rpi/materiel_tesnim.py` | les 7 fonctions de son `Materiel`, sur `materiel.py` et `impulsions.py` |
 | `vitis_rpi/reglages_tesnim.py` | ses réglages remplacés au lancement par ceux de `config.py` (ses valeurs par défaut sont à vérifier) ; refus de démarrer si son fichier change de contrat ; course non mesurée : translations refusées (E11), origine permise (sous-classe de son `Service`, son fichier intact) |
-| `vitis_rpi/main.py` | ce que son fichier ne fait pas : vérifications, ouverture du PCB, son serveur dans un fil, arrêt sûr (relais à 0, moteurs libres) |
-Nouvelle version de Tesnim : `tesnim/README.md`.
+| `vitis_rpi/main.py` | ce que son fichier ne fait pas : vérifications, ouverture du PCB, son serveur dans un fil, arrêt sûr (relais à 0, moteurs libres) sur Ctrl+C, SIGTERM, SIGHUP et dans un `finally` ; `vitis-rpi.service` le lance, `ExecStopPost` relance `securite.py` après tout arrêt |
+| `vitis_rpi/reglages_tesnim.py` (suite) | contournements de la relecture N2 (`memoire/RELECTURE_SERVEUR_TESNIM.md`), par sous-classes `ServiceVitis` et `ServeurVitis` : message mal formé → ERR sans tuer la lecture ; liaison fermée pendant un ordre → arrêt E24 ; socket fermé après 2 × 3 s de silence ; durées sur l'horloge monotone ; mandrin « inconnu » pendant sa manœuvre ; départ et cible notés avant chaque mouvement ; cible sous le jeu en descendant refusée ; un EVT par défaut ; vrai code d'un arrêt ; nombres finis et durées bornées ; réponse rangée sous la session de l'ordre |
+Nouvelle version de Tesnim : `tesnim/README.md` (copier, `--verifier`, tests).
 
 ## Installation sur la RPi (une fois)
 Accès : Raspberry Pi Connect en mode bureau (souris, explorateur, terminal, Geany) et VS Code. Commandes à taper dans un terminal de la RPi. **À vérifier** sur la RPi installée par Tesnim (utilisateur, nom de la connexion réseau).

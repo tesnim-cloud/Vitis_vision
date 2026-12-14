@@ -9,9 +9,9 @@ La RPi est une boîte à outils fiable : tu lui envoies un ordre numéroté (all
 ## 2. Ce qui marche aujourd'hui (14/12/2026)
 | Quoi | État |
 |---|---|
-| Client Python `client_pc/vitis_client.py` | prêt, testé contre le simulateur |
-| Simulateur de la RPi `client_pc/simulateur_rpi.py` | prêt (réglages FICTIFS : seuls les messages et les erreurs comptent) |
-| Exemple de cycle `client_pc/exemple_cycle.py` | passe en entier contre le simulateur |
+| Programme de la RPi | **ton fichier** `rpi_serveur_julien.py`, copié tel quel dans `rpi/tesnim/` (D 14/12), avec le matériel et les réglages de Julien autour |
+| Ton client `rpi_v1.py` | dialogue complet testé contre ce programme en simulation (test automatique `test_dialogue_rpi_v1`) |
+| Simulateur de la RPi `client_pc/simulateur_rpi.py` | lance ce même programme sur faux matériel (réglages FICTIFS : seuls les messages et les erreurs comptent) |
 | Programme sur la vraie RPi | écrit, **jamais lancé sur la machine** : il faut d'abord les essais 0 à 3 |
 | Translations (ordres 2 et 3) sur la machine | **refusées (E11)** tant que l'essai 3 n'a pas mesuré la course : voulu, pour ne pas casser la machine |
 
@@ -19,9 +19,12 @@ La RPi est une boîte à outils fiable : tu lui envoies un ordre numéroté (all
 Sur ton PC, depuis la racine du dépôt :
 ```
 python rpi/client_pc/simulateur_rpi.py          # terminal 1 : la RPi simulée, 127.0.0.1:5005
-python rpi/client_pc/exemple_cycle.py           # terminal 2 : un cycle complet
 ```
-Puis ton programme : copie `rpi/client_pc/vitis_client.py` à côté de ton code (bibliothèque standard seule), ou importe-le depuis `rpi/client_pc/`.
+Puis ton programme avec ton client `rpi_v1.py` : `ClientRPi("127.0.0.1")`.
+
+## 3 bis. Une nouvelle version de ton fichier `rpi_serveur_julien.py`
+Dis-le à Julien. Il copie ton fichier dans `rpi/tesnim/` sans le changer et lance les tests (`rpi/tesnim/README.md`). Si un nom qu'il utilise a changé (réglages, fonctions de `Materiel`, de `Service` ou de `Serveur`), le programme refuse de démarrer et dit lequel : rien ne tourne à moitié.
+Ce que Julien ajoute autour de ton fichier (sans le toucher), en attendant ta version corrigée : liste dans `rpi/memoire/RELECTURE_SERVEUR_TESNIM.md` (déconnexion pendant un mouvement, message mal formé, mandrin après ARRÊT, socket gardé, horloge monotone, etc.).
 
 ## 4. Intégrer le client dans ton code
 ```python
@@ -55,7 +58,7 @@ rpi.fermer()
 | E13 | coupe demandée mandrin desserré | `rpi.mandrin_serrer()` d'abord |
 | E14 | la RPi est en défaut | lire `rpi.etat()["defauts"]`, corriger, `rpi.acquitter()` |
 | E20, E21, E22 | fin de course atteint, origine non trouvée, capteurs incohérents | appeler Julien si ça se répète ; sinon acquitter puis origine |
-| E24 | liaison perdue (plus de PING depuis 3 s) | `rpi.reconnecter()` (même session), `rpi.acquitter()` |
+| E24 | liaison perdue (plus de PING depuis 3 s, ou liaison fermée pendant un ordre) | se reconnecter (même session, HELLO), `ETAT`, `ACQUITTER` : la RPi répond E05 à tout tant qu'il n'y a pas de nouveau HELLO |
 Liste complète : PROTOCOLE.md § 8.
 
 ## 6. Sur la machine, lundi

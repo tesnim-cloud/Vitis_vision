@@ -4,7 +4,10 @@ contrat (noms, fonctions), réglages de config.py imposés, matériel (galets, a
 EV, état sûr), et un cycle complet de bout en bout sur faux matériel."""
 
 import _commun  # noqa: F401
+import importlib.util
 import inspect
+import json
+import math
 import socket
 import sys
 import tempfile
@@ -25,6 +28,7 @@ sys.path.insert(0, str(_commun.RACINE_RPI / "client_pc"))
 import vitis_client as vc  # noqa: E402
 
 SOURCE_TESNIM = _commun.RACINE_RPI.parent / "machine" / "vision_machine_ihm" / "rpi_serveur_julien.py"
+CLIENT_TESNIM = _commun.RACINE_RPI.parent / "machine" / "vision_machine_ihm" / "rpi_v1.py"
 
 
 def config_isolee():
@@ -220,6 +224,255 @@ class BoutEnBout(unittest.TestCase):
                 fil.join(10)
         journal.fermer_journal()
         self.assertEqual(codes, [0])
+
+
+def programme_simule(test, **patches):
+    """Lance main.py --simulation dans un fil ; renvoie le port. Arrêt à la fin du test."""
+    port = port_libre()
+    fin, codes = threading.Event(), []
+    for patch in (config_isolee(), mock.patch("builtins.print"),
+                  *(mock.patch.object(rt, nom, valeur) for nom, valeur in patches.items())):
+        patch.start()
+        test.addCleanup(patch.stop)
+    fil = threading.Thread(target=lambda: codes.append(programme.main(
+        ["--simulation", "--port", str(port), "--sans-console"], fin)), daemon=True)
+    fil.start()
+
+    def arreter():
+        fin.set()
+        fil.join(10)
+        journal.fermer_journal()
+        test.assertEqual(codes, [0])
+    test.addCleanup(arreter)
+    for _ in range(50):
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            time.sleep(0.05)          # le serveur libère la place du client fermé
+            return port
+        except OSError:
+            time.sleep(0.1)
+    test.fail("programme simulé injoignable")
+
+
+class LigneBrute:
+    """Liaison TCP sans client : pour envoyer des messages faux."""
+
+    def __init__(self, port):
+        self.s = socket.create_connection(("127.0.0.1", port), timeout=5)
+        self.f = self.s.makefile("r", encoding="utf-8", newline="\n")
+
+    def envoyer(self, texte):
+        self.s.sendall((texte + "\n").encode("utf-8"))
+
+    def lire(self, type_=None, delai=5.0):
+        """Prochain message (du type demandé : les EVT sont sautés)."""
+        limite = time.monotonic() + delai
+        while time.monotonic() < limite:
+            ligne = self.f.readline()
+            if not ligne:
+                raise ConnectionError("liaison fermée par la RPi")
+            msg = json.loads(ligne)
+            if type_ is None or msg.get("type") == type_:
+                return msg
+        raise TimeoutError(type_)
+
+    def hello(self, session="essai"):
+        self.envoyer(json.dumps({"type": "HELLO", "version": cfg.VERSION_PROTOCOLE, "session": session,
+                                 "heure_pc": "2026-12-14T21:00:00.000+01:00"}))
+        return self.lire("HELLO")
+
+    def fermer(self):
+        self.f.close()                  # sinon le socket reste ouvert (makefile le garde)
+        self.s.close()
+
+
+def service_tesnim(test, course=300.0, evts=None, chemin_mouvement=None):
+    """Son Service (sous-classe ServiceVitis) sur faux matériel, réglages de simulation."""
+    for patch in (config_isolee(),):
+        patch.start()
+        test.addCleanup(patch.stop)
+    appliquer_reglages_simulateur()
+    cfg.COURSE_NOMINALE_MM = course
+    d = tempfile.TemporaryDirectory()
+    test.addCleanup(d.cleanup)
+    tesnim = rt.charger()
+    rt.appliquer(tesnim, Path(d.name) / "e.json", Path(d.name) / "o.csv")
+    pcb = MaterielSimule(CablageSimule(course_mm=300.0, position_initiale_mm=50.0))
+    m = MaterielVitis(pcb, chemin_mouvement=chemin_mouvement)
+    m.demarrer()
+    test.addCleanup(m.fermer)
+    vus = evts if evts is not None else []
+    service = tesnim.Service(m, lambda code, detail: vus.append((code, detail)))
+    service.demarrer()
+    return tesnim, service
+
+
+class Relecture(unittest.TestCase):
+    """Contournements de la relecture N2 (RELECTURE_SERVEUR_TESNIM.md), sans toucher son fichier."""
+
+    def test_n2_message_mal_forme_fil_vivant(self):
+        port = programme_simule(self)
+        lien = LigneBrute(port)
+        self.addCleanup(lien.fermer)
+        lien.hello()
+        for texte, code in (("[1]", "E01"), ('{"type": "ORDRE", "id": 1, "ordre": 0, "params": [1]}', "E03"),
+                            ('{"type": "ORDRE", "id": [1], "ordre": 0}', "E03"),
+                            ('{"type": "ORDRE", "id": 2, "ordre": "0"}', "E02"),
+                            ('{"type": "ORDRE", "id": 3, "ordre": 4, "params": {"angle_deg": NaN}}', "E03")):
+            lien.envoyer(texte)
+            self.assertEqual(lien.lire("ERR")["code"], code, texte)
+        lien.envoyer('{"type": "ORDRE", "id": 4, "ordre": 0}')
+        self.assertEqual(lien.lire("DONE")["id"], 4)               # le fil de lecture vit encore
+
+    def test_n1_fermeture_pendant_un_ordre_arrete(self):
+        port = programme_simule(self)
+        lien = LigneBrute(port)
+        lien.hello()
+        lien.envoyer('{"type": "ORDRE", "id": 1, "ordre": 4, "params": {"angle_deg": 3000}}')
+        self.assertEqual(lien.lire("ACK")["id"], 1)
+        time.sleep(0.3)
+        lien.fermer()
+        time.sleep(0.5)
+        lien = LigneBrute(port)
+        self.addCleanup(lien.fermer)
+        etat = lien.hello()["etat"]
+        self.assertIn("E24", etat["defauts"])
+        self.assertIsNone(etat["ordre_en_cours"])
+        angle = etat["angle_deg"]
+        time.sleep(0.3)
+        lien.envoyer('{"type": "ORDRE", "id": 2, "ordre": 0}')
+        self.assertEqual(lien.lire("DONE")["etat"]["angle_deg"], angle)   # plus rien ne tourne
+
+    def test_n4_liaison_muette_place_liberee(self):
+        port = programme_simule(self, SOCKET_DELAI_FACTEUR=0.2)    # 0,6 s au lieu de 6 s
+        lien = LigneBrute(port)
+        self.addCleanup(lien.fermer)
+        lien.hello()
+        with self.assertRaises(ConnectionError):
+            lien.lire(delai=3.0)                                   # la RPi ferme la liaison muette
+        lien2 = LigneBrute(port)
+        self.addCleanup(lien2.fermer)
+        self.assertEqual(lien2.hello()["type"], "HELLO")           # place libérée
+
+    def test_n3_mandrin_inconnu_apres_arret(self):
+        tesnim, service = service_tesnim(self)
+        service.etat["mandrin"] = "serre"
+        threading.Timer(0.1, service.stop.set).start()
+        with self.assertRaises(tesnim.ErreurOrdre):
+            service.executer(6, {"duree_s": 1.0})
+        self.assertEqual(service.etat["mandrin"], "inconnu")
+        service.stop.clear()
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+            service.verifier(7, {})
+        self.assertEqual(ctx.exception.code, "E13")                # coupe refusée
+
+    def test_n5_horloge_monotone(self):
+        tesnim, _ = service_tesnim(self)
+        self.assertLess(abs(tesnim.time.time() - time.monotonic()), 1.0)
+        self.assertIs(tesnim.time.sleep, time.sleep)
+
+    def test_n9_cible_sous_le_jeu_en_descendant(self):
+        tesnim, service = service_tesnim(self)
+        service.etat.update(origine_faite=True, position_mm=50.0)
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+            service.verifier(2, {"position_mm": tesnim.JEU_MM / 2})
+        self.assertEqual(ctx.exception.code, "E11")
+        service.verifier(2, {"position_mm": tesnim.JEU_MM})
+        service.etat["position_mm"] = 0.0
+        service.verifier(2, {"position_mm": tesnim.JEU_MM / 2})   # en montant : permis
+
+    def test_n10_un_seul_evt_par_defaut(self):
+        evts = []
+        _, service = service_tesnim(self, evts=evts)
+        for _ in range(5):
+            service.defaut("E22", "deux galets")
+        self.assertEqual([c for c, _ in evts], ["DEFAUT"])
+        self.assertEqual(service.etat["mode"], "DEFAUT")
+
+    def test_n11_vrai_code_de_l_arret(self):
+        tesnim, service = service_tesnim(self)
+
+        def depasse():
+            service.defaut("E25", "trop long")
+            service.stop.set()
+        threading.Timer(0.2, depasse).start()
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+            service.executer(4, {"angle_deg": 3000.0, "vitesse_deg_s": cfg.vitesse_max_deg_s()})
+        self.assertEqual(ctx.exception.code, "E25")
+
+    def test_n15_nombres_finis_durees_bornees(self):
+        tesnim, service = service_tesnim(self)
+        for n, p in ((4, {"angle_deg": math.nan}), (4, {"angle_deg": 10.0, "stabilisation_s": -1.0}),
+                     (5, {"duree_s": rt.DUREE_PARAMETRE_MAX_S + 1}), (7, {"duree_coupe_s": math.inf})):
+            service.etat["mandrin"] = "serre"
+            with self.assertRaises(tesnim.ErreurOrdre, msg=str(p)) as ctx:
+                service.verifier(n, p)
+            self.assertEqual(ctx.exception.code, "E03", str(p))
+
+    def test_n6_depart_et_cible_notes_avant(self):
+        notes = []
+        original = MaterielVitis._noter_mouvement
+
+        def espion(materiel, axe, *args, **kwargs):
+            if axe is not None:
+                notes.append(dict(materiel._destination or {}))
+            return original(materiel, axe, *args, **kwargs)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(MaterielVitis, "_noter_mouvement", espion):
+            chemin = Path(d) / "mouvement.json"
+            _, service = service_tesnim(self, chemin_mouvement=chemin)
+            service.etat.update(origine_faite=True, position_mm=50.0)
+            service.executer(2, {"position_mm": 40.0, "vitesse_mm_s": cfg.vitesse_max_mm_s()})
+            self.assertFalse(chemin.exists())                     # effacé à la fin
+        self.assertTrue(notes)
+        for note in notes:                                        # 2 trains (rattrapage du jeu)
+            self.assertEqual((note["depart"], note["cible"]), (50.0, 40.0))
+
+    def test_n7_reponse_sous_la_session_de_l_ordre(self):
+        tesnim, service = service_tesnim(self)
+        serveur = tesnim.Serveur(service.m, "127.0.0.1", 0)
+        serveur.session = "A"
+        fil = threading.Thread(target=serveur._executer, args=(7, 6, {"duree_s": 0.3}, 5.0))
+        fil.start()
+        time.sleep(0.05)
+        serveur.session = "B"                                     # le PC a redémarré
+        fil.join(5)
+        self.assertIn(("A", 7), serveur.service.reponses)
+        self.assertNotIn(("B", 7), serveur.service.reponses)
+
+
+class ClientDeTesnim(unittest.TestCase):
+    """Dialogue complet avec son client du PC (machine/…/rpi_v1.py, lu sans le modifier).
+    Sauté sur la RPi, qui n'a pas machine/."""
+
+    def test_dialogue_rpi_v1(self):
+        if not CLIENT_TESNIM.is_file():
+            self.skipTest("client de Tesnim absent (machine/ pas sur cette machine)")
+        spec = importlib.util.spec_from_file_location("rpi_v1_essai", CLIENT_TESNIM)
+        rpi_v1 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rpi_v1)
+        port = programme_simule(self)
+        client = rpi_v1.ClientRPi("127.0.0.1", port)
+        client.connecter()
+        self.addCleanup(client.fermer)
+        self.assertEqual(client.lire_etat()["mode"], "PRET")
+        with self.assertRaises(rpi_v1.ErreurRPi) as ctx:
+            client.translation_abs(10.0)
+        self.assertEqual(ctx.exception.code, "E10")
+        client.origine()
+        self.assertAlmostEqual(client.translation_abs(120.0)["position_mm"], 120.0)
+        self.assertAlmostEqual(client.translation_rel(-40.0)["position_mm"], 80.0)
+        self.assertAlmostEqual(client.rotation_rel(90.0)["angle_deg"], 90.0)
+        self.assertEqual(client.zero_rotation()["angle_deg"], 0.0)
+        client.mandrin_serrer()
+        self.assertEqual(client.coupe()["lame"], "haute")
+        client.mandrin_desserrer()
+        client.arret()
+        self.assertEqual(client.acquitter()["defauts"], [])
+        with self.assertRaises(rpi_v1.ErreurRPi) as ctx:
+            client.translation_abs(1000.0)
+        self.assertEqual(ctx.exception.code, "E11")
+        time.sleep(1.5)                                           # ses PING tiennent la liaison
+        self.assertEqual(client.lire_etat()["defauts"], [])
 
 
 if __name__ == "__main__":

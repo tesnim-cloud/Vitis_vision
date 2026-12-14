@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 (17:00) : E/S de la machine vision 1
+- [C] DM860H : 4,86 A efficace (RMS).
+- [C] E/S utilisées : 2 drivers (1 rotation, 2 translation), 2 EV (coupe GPA2, mandrin GPA3), 3 galets NF (0x26 GPB3 origine, GPB2 fin, GPB4 intermédiaire). Le reste du PCB est inutilisé.
+
 ## 14/12/2026 (16:50) : essai 1 sur la translation
 - [D] Julien : essai 1 (fréquence) et essai 3 sur la translation, la rotation ayant un défaut mécanique. Translation de l'essai 1 en aller-retour borné par la place libre mesurée, galets surveillés.
 
@@ -30,7 +34,7 @@ Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant,
 
 ## 14/12/2026 : réglage des drivers et moteurs
 - [D] Moteurs M1 et M2 : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A par phase (plaque relevée par Julien).
-- [D] Les deux DM860H réglés pareil : 4,86 A sur le tableau SW1-SW3 (crête ou RMS : à vérifier sur l'étiquette), 6400 pas/tr. Remplace « translation 1600 pas/tr » (10/12).
+- [D] Les deux DM860H réglés pareil : 4,86 A sur le tableau SW1-SW3 (efficace, précisé le 14/12 à 17:00), 6400 pas/tr. Remplace « translation 1600 pas/tr » (10/12).
 - [H] Vitesses de translation abaissées sous le plafond provisoire (0,3 mm/s ; origine lente 0,05 mm/s), à remonter après l'essai 1.
 - [D] Essai des distances entre capteurs demandé : `rpi/essais/essai_04_distances_capteurs.py`.
 

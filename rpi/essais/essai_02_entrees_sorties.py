@@ -340,7 +340,7 @@ def partie_drivers(m, rapport: ce.Rapport) -> None:
     if not ce.taper_mot("Chariot loin des galets et zone dégagée ?", "MOTEUR"):
         rapport.mesure(None, "partie drivers non faite")
         return
-    ce.info(f"Réglage attendu des deux DM860H (14/12) : {cfg.PAS_PAR_TOUR[cfg.AXE_TRANSLATION]} pas/tr, 4,86 A.")
+    ce.info(f"Réglage attendu des deux DM860H (14/12) : {cfg.PAS_PAR_TOUR[cfg.AXE_TRANSLATION]} pas/tr, 4,86 A efficace.")
     trouves = {}
     for driver in sorted(cfg.DRIVERS_PCB):
         pas_tour = int(ce.nombre(f"Driver {driver} : pas par tour réglés par les DIP SW5-SW8",

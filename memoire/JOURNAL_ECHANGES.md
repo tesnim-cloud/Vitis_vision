@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 (17:00) : courant efficace, carte des E/S complète (Julien)
+[C] Julien : courant des DM860H 4,86 A **efficace** (RMS), pas crête. [C] Carte des E/S complète de la machine vision 1 : 2 drivers (1 = rotation GPIO 17, 2 = translation GPIO 27), 2 EV (coupe 0x24 GPA2, mandrin 0x24 GPA3), 3 galets NF (origine 0x26 GPB3, fin GPB2, intermédiaire GPB4). Tout le reste du PCB est inutilisé : drivers 3 à 8, relais GPA4 à GPA7, autres entrées. Contact de l'AU non câblé. Noté dans config.py (en-tête des drivers) et la procédure. Le code ne pilote déjà que ces E/S ; l'arrêt sûr remet toujours les 8 ENA à 1 et tous les relais à 0 (sans risque). Poussé avec les essais 1 et 3 sur la translation.
+
 ## 14/12/2026 (16:50) : essais 1 et 3 sur la translation (Julien)
 Demande de Julien : essai 1 sur la translation (moteur qui tourne bien), essai 3 sur ce moteur. Fait : essai 1 partie B, `--axe translation` (défaut, driver 2 proposé d'après config.py) : place libre jusqu'au galet le plus proche demandée, chaque palier = aller puis retour du même nombre de pas, au plus place − 2 mm (garde, choix de l'essai), palier raccourci ou refus si les rampes ne tiennent pas ; galets d'origine et de fin (config.py) lus toutes les 2 ms dans un thread, galet actionné = impulsions coupées sans retour ; refus si un galet est déjà actionné ; tx_pulse vraiment arrêté (file vidée). Rotation toujours possible (`--axe rotation`, driver 1). Essai 3 : « Tout » = translation seulement (2, 3, 4), rotation au choix 1 seul ; la rotation reste excitée (tenue). 6 tests ajoutés, 284 verts. À noter : tant que `FREQUENCE_PAS_MAX_SPS` = 1324 (0,31 mm/s), l'essai 3 est lent (course de 300 mm ≈ 16 min) : faire l'essai 1 d'abord.
 

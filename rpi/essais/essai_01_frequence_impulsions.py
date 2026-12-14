@@ -123,7 +123,7 @@ ENA_AVANT_DIR_S = 0.010                   # config.py l. 281
 DIR_AVANT_PAS_S = 0.005                   # config.py l. 282 (fiche : mini 5 µs)
 
 PAS_PAR_TOUR_DEFAUT = 6400                # D 14/12 : les deux DM860H réglés à 6400 pas/tr (SW5-SW8)
-# Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860H à 4,86 A.
+# Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860H à 4,86 A efficace.
 VITESSE_DEMARRAGE_DEG_S = 1.0             # config.py l. 354 (« à ajuster » en V3)
 DUREE_RAMPE_S = 2.0                       # config.py l. 355
 PAS_VIS_MM = 1.5                          # vis de M1 (memoire/11 § 6, décision du 09/12)

@@ -126,8 +126,15 @@ MOTEURS_EXCITES_EN_DEFAUT = True
 
 # Moteurs (D 14/12, plaque relevée par Julien) : 2 × StepperOnline 24IP65-30, NEMA 24,
 # 3,0 N·m, 5,0 A par phase (identiques au moteur de la V3, V3 l. 526).
-# DM860H (D 14/12, réglés par Julien, les deux pareils) : courant 4,86 A sur le tableau
-# SW1-SW3 (crête ou RMS selon la colonne lue : à vérifier sur l'étiquette) ; 6400 pas/tr.
+# DM860H (D 14/12, réglés par Julien, les deux pareils) : courant 4,86 A EFFICACE (RMS,
+# précisé par Julien le 14/12) sur le tableau SW1-SW3 ; 6400 pas/tr.
+#
+# Carte des E/S de la machine vision 1 (Julien, 14/12, relevée par essai_02) : tout le reste
+# du PCB est inutilisé (drivers 3 à 8, relais GPA4 à GPA7, autres entrées).
+#   2 drivers : 1 = rotation (PUL GPIO 17), 2 = translation (PUL GPIO 27)
+#   2 EV      : coupe 0x24 GPA2, mandrin 0x24 GPA3
+#   3 galets  : origine 0x26 GPB3, fin 0x26 GPB2, intermédiaire 0x26 GPB4 (NF)
+#   Contact de l'AU : non câblé (l'AU coupe tout, RPi comprise : memoire/05 C20).
 # Micropas réglés par les DIP SW5..SW8. DOIT correspondre aux drivers.
 PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 

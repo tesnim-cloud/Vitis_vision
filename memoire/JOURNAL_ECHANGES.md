@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 (14:23) : rapport de l'essai 0 (Julien)
+Copie d'écran du rapport `essai_00_2026-12-14_142052.txt` : identique à l'écran du premier passage (1 échec, I2C). Vu sur la copie : icône d'éclair jaune dans la barre de la RPi, qui signale en général une tension d'alimentation trop basse (à vérifier par `vcgencmd get_throttled`). Lien avec le risque D3 (RPi 5 alimentée en 5 V par le PCB, sans négociation USB-PD). Aucune décision.
+
 ## 14/12/2026 (14:20) : essai 0 sur la RPi, premier passage (Julien)
 Premier essai sur la vraie RPi, lancé par `rpi/lancer.py` dans Geany (version d'avant le contrôle du port 5005, pas encore poussé). Résultat : 1 échec, `/dev/i2c-1` absent (I2C désactivé) ; Julien a activé I2C ensuite dans Control Centre. OK : RPi 5, Python 3.13.5, lgpio et smbus2, service V3 absent, 192.168.10.2, pas de passerelle sur eth0, Internet et heure, 18 Go libres, config.py correct (17 réglages à vérifier). « ?? » : utilisateur bebl (groupes à vérifier), processus Python de VS Code, PC vision 192.168.10.1 muet (mini PC en mise à jour ou adresse pas réglée). Contexte RPi (Control Centre) : RPi 5 Model B Rev 1.1, 8 Go, Debian 13 trixie, noyau 6.18.65+rpt-rpi-2712, arm64, image du 06/10/2026, mise à jour le 14/12 à 13:30 ; interfaces actives : SSH, I2C, port série, console série, 1-Wire. Conseil : `dtparam=i2c_arm_baudrate=400000`, redémarrage, essai 0 à relancer ; désactiver console série et 1-Wire si rien ne s'en sert [H].
 

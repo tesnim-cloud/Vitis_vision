@@ -12,6 +12,7 @@ fenêtre fermée. Modèle : indus_V3/tests/_commun.py (l. 27-33, 232-260).
 
 from __future__ import annotations
 
+import os
 import signal
 import sys
 import time
@@ -156,7 +157,10 @@ class Rapport:
 
 
 def attendre_fin_fenetre() -> None:
-    """Dans Geany, la fenêtre se ferme à la fin : laisser le temps de lire."""
+    """Dans Geany, la fenêtre se ferme à la fin : laisser le temps de lire.
+    Lancé par rpi/lancer.py : le menu attend déjà, pas de double Entrée."""
+    if os.environ.get("VITIS_LANCEUR"):
+        return
     try:
         input("\n  Entrée pour fermer. ")
     except (EOFError, KeyboardInterrupt):

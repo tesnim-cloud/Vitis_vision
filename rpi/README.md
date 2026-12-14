@@ -7,6 +7,7 @@ La RPi pilote la machine (translation, rotation, mandrin, coupe, capteurs) et ob
 ## Arborescence
 ```
 rpi/
+├── lancer.py              menu unique : F5 dans Geany (essais, programme, maintenance)
 ├── PROTOCOLE.md  LOGIQUE.md  GUIDE_TESNIM.md  README.md  CLAUDE.md
 ├── vitis-rpi.service      lancement au démarrage (systemd)
 ├── vitis_rpi/             le programme

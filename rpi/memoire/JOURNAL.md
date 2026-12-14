@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (après-midi) : lancement par Geany, AU qui coupe tout
+Menu `rpi/lancer.py` (F5 dans Geany) : essais 0, 2, 1, 3, 4, vérification de config.py, programme réel, simulation, maintenance ; retour au menu après chaque programme. `commun_essais.attendre_fin_fenetre` ne demande plus Entrée sous le menu (`VITIS_LANCEUR`). AU : coupe tout au 14/12, RPi comprise (05 C20). Ethernet vers le mini PC, Internet par Wi-Fi.
+
 ## 14/12/2026 (après-midi) : drivers réglés, essais à jour, essai 4
 Julien : DM860H à 4,86 A et 6400 pas/tr (les deux), moteurs 24IP65-30 5,0 A 3 N·m ; air coupé, chariot au milieu. `config.py` : `PAS_PAR_TOUR` 6400 / 6400 ; vitesses de translation sous 0,31 mm/s (plafond provisoire de 1 324 pas/s). Essai 1 : driver de rotation lu dans config.py. Essai 2 : identification refaisable (« ? »), doublons signalés, test de maintien ENA si rien ne tourne, entrées en direct avec nom du bit. Essai 4 (nouveau) : distances entre capteurs par allers-retours, écart aller / retour, distance d'arrêt, lignes de config proposées. Déroulés en simulation ; 275 tests verts. Rien encore passé sur la machine.
 

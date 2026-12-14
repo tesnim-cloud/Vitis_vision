@@ -1,15 +1,15 @@
 # Procédure de banc : première mise en route de la machine
 
-Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai écrit un rapport dans `essais/resultats/` et affiche à la fin les lignes à reporter dans `vitis_rpi/config.py`. Lancement : Geany (F5) ou terminal, depuis `~/Vitis_vision/rpi`, sans argument. Arrêt : `q` + Entrée.
+Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai écrit un rapport dans `essais/resultats/` et affiche à la fin les lignes à reporter dans `vitis_rpi/config.py`. Lancement : ouvrir **`rpi/lancer.py` dans Geany et F5** : un menu lance chaque essai et programme dans la même fenêtre, puis y revient. Chaque fichier reste lançable seul (F5, ou terminal depuis `~/Vitis_vision/rpi`), sans argument. Arrêt : `q` + Entrée. Copies d'écran par Raspberry Pi Connect (navigateur) ; le rapport texte de `essais/resultats/` contient tout.
 
 ## Sécurité (à lire avant tout)
 - **Pas de butée mécanique** après les fins de course de la translation : un dépassement peut casser la machine. Main sur l'**AU** pendant tout mouvement de translation.
-- L'AU coupe le 48 V et le 24 V, pas la RPi. Après un AU : le **mandrin se desserre** (la branche peut tomber), la **position de translation est perdue** (prise d'origine à refaire).
+- **Au 14/12, l'AU coupe tout, RPi comprise** (Julien ; le cadrage prévoyait 48 V et 24 V seulement, `memoire/05` C20). Après un AU : la RPi redémarre, l'essai en cours s'arrête net, le **mandrin se desserre** (la branche peut tomber), la **position de translation est perdue** (prise d'origine à refaire). Au redémarrage, les drivers sont excités avant le programme (pull-down, ci-dessous).
 - **Lame** : jamais la main dans la zone de coupe quand l'air est branché.
 - **Galets de fin de course : câbler en NF si possible** (contact fermé au repos). En NO, un fil coupé passe pour « galet pas touché » : le chariot peut aller au choc (relecture du 14/12). Le code accepte les deux (`"contact": "NF"` dans config.py, relevé par l'essai 2).
 - `DEGAGEMENT_MAX_MM` (5 mm [H]) doit rester **plus petit** que la place libre mesurée après chaque galet.
 - L'essai 1 partie B fait plusieurs tours de moteur sans surveiller les galets : le faire **après** l'essai 2, sur le driver identifié comme ROTATION.
-- Le contact de l'AU n'est **pas câblé** (14/12) : la RPi ne voit pas l'AU. Après tout AU : acquitter (ordre 9) puis refaire l'origine (ordre 1).
+- Le contact de l'AU n'est **pas câblé** (14/12). Tant que l'AU coupe aussi la RPi, il ne sert à rien : la RPi s'éteint. Après tout AU : relancer le programme, puis refaire l'origine (ordre 1).
 - À la mise sous tension, tant que le programme n'a pas démarré, les drivers sont **excités** (pull-down de la carte, memoire/10) : normal.
 
 ## 0. Avant de commencer

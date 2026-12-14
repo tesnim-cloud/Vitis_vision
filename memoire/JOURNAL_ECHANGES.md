@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 : Geany, liaison, AU (Julien)
+Julien : RPi sur Internet par Wi-Fi ; câble Ethernet jusqu'au mini PC (comme le protocole). Tous les essais lancés depuis Geany, affichage CLI lisible ; copies d'écran par Raspberry Pi Connect. AU non câblé vers la RPi ; « l'AU coupe tout ». Fait : `rpi/lancer.py` (menu unique, F5 dans Geany, lance chaque essai et programme puis revient), pas de double « Entrée » sous le menu ; `PROCEDURE_BANC.md` (lancement, AU coupe tout). Incohérence consignée : 05 C20 (AU qui coupe la RPi, contraire au cadrage). Question posée : provisoire ou définitif.
+
 ## 14/12/2026 : réglage des drivers, essais mis à jour, essai 4 (Julien)
 Julien : les deux DM860H réglés pareil, 4,86 A (tableau SW1-SW3) et 6400 pas/tr ; moteurs 5,0 A, StepperOnline 24IP65-30, 3 N·m ; air coupé, chariot au milieu. Il demande les essais à jour, l'identification driver / moteur, EV et capteurs (câblage inconnu), et un essai des distances entre capteurs. Fait : `config.py` (6400 pas/tr sur les deux axes ; vitesses de translation abaissées sous le plafond provisoire de 0,31 mm/s) ; essai 1 (driver de rotation lu dans config.py) ; essai 2 (identification refaisable, doublons détectés, test de maintien ENA, entrées en direct) ; nouvel essai 4 `essai_04_distances_capteurs.py` (allers-retours, distances, écart aller / retour, distance d'arrêt) ; `PROCEDURE_BANC.md`, README ; tests `test_essais_banc.py`. 275 tests verts sur PC. Remarque : 6400 pas/tr sur la translation rend l'axe lent tant que l'essai 1 n'a pas relevé le plafond.
 

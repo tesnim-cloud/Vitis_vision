@@ -2,6 +2,11 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 : liaison, lancement des essais, AU
+- [C] RPi sur Internet par Wi-Fi ; Ethernet direct RPi ↔ mini PC (P § 2).
+- [D] Tous les essais lancés depuis Geany, affichage CLI lisible ; retours par copies d'écran (Raspberry Pi Connect). [H] Menu unique `rpi/lancer.py`.
+- [C] Au 14/12, l'AU coupe tout, RPi comprise ; contact aux. KM1 non câblé. Provisoire ou définitif : [?] (05 C20).
+
 ## 14/12/2026 : réglage des drivers et moteurs
 - [D] Moteurs M1 et M2 : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A par phase (plaque relevée par Julien).
 - [D] Les deux DM860H réglés pareil : 4,86 A sur le tableau SW1-SW3 (crête ou RMS : à vérifier sur l'étiquette), 6400 pas/tr. Remplace « translation 1600 pas/tr » (10/12).

@@ -53,6 +53,7 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | C16 | `connection/test_send_file/slave.py` (Tesnim, 03/12) : la RPi enregistre et exécute tout `.py` envoyé par le PC. Acceptable en essai, pas sur le contrôleur de la machine. |
 | C18 | Pas de butée mécanique après les fins de course de la translation : place disponible entre chaque fin de course et le choc, distance d'arrêt du chariot à la vitesse maximale : à mesurer. |
 | C19 | Repères du bâti (lame, caméra 1, capteurs min / max) : cotes à relever ; repère commun RPi ↔ vision à fixer avec Tesnim (unité, origine, sens). |
+| C20 | AU : « l'AU coupe tout » (Julien, 14/12), RPi comprise, comme les prototypes ; cadrage du 30/11 et 09/12 : l'AU coupe seulement le 48 V et le 24 V, la RPi reste alimentée, contact aux. de KM1 vers la RPi. État provisoire du banc ou choix définitif ? Si définitif : coupure brutale de la RPi (carte SD), redémarrage avec drivers excités avant le programme (D5), contact KM1 inutile. |
 | C12 | Prototypes, pour mémoire : commentaire de `indus_V3/config.py` l. 261 (« moteurs libres en défaut ») en retard sur le code (excités) ; code « V4 » (`libs/io_board.py`) cité mais absent du dépôt. |
 
 ## D. Risques (consignés une fois, non rediscutés)

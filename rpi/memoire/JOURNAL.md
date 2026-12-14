@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (14:42) : groupes de bebl (Julien)
+[C] `bebl` est dans `gpio` et `i2c` (aussi `dialout`, `spi`, `sudo`). Rien à changer. Suite : `tail` de config.txt, redémarrage, essai 0.
+
 ## 14/12/2026 (14:40) : bus I2C à 400 kHz ajouté (Julien)
 La ligne `dtparam=i2c_arm_baudrate=400000` manquait ; ajoutée en fin de `/boot/firmware/config.txt` (`tee -a`). Réponse : OK ; vérifier qu'elle tombe sous une section `[all]` (`tail`), les groupes, puis redémarrer et relancer l'essai 0.
 

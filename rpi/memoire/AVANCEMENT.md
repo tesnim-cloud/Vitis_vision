@@ -8,6 +8,7 @@
 | Logique interne | fait | `rpi/LOGIQUE.md` (nuit N1) |
 | Code de la RPi (couches) | fait | `vitis_rpi/` : config, matériel réel et simulé, journal, base SQLite, état, impulsions, axes, actionneurs, exécuteur, serveur (nuit N1 à N8) |
 | Programme principal, service | fait | `main.py`, `vitis-rpi.service` (14/12, N9) |
+| **Programme bâti sur le fichier de Tesnim** | fait (14/12, 17:50) | D 14/12 : `tesnim/rpi_serveur_julien.py` tel quel ; `materiel_tesnim.py`, `reglages_tesnim.py`, `main.py` 1.0.0 ; exécuteur, serveur, actionneurs dans `old/` ; `tests/test_tesnim.py` (cycle complet en simulation) ; client PC de Tesnim (`rpi_v1.py`) essayé contre lui en simulation : tous les ordres OK. **Pas encore tourné sur la vraie RPi.** |
 | Client du PC, simulateur, exemple | fait | `client_pc/` (N8) ; exemple de cycle passé contre le simulateur le 14/12 |
 | Outil de maintenance | fait | `outils/maintenance.py` (14/12) |
 | Essais 0 à 4 | écrits, **pas passés sur la machine** | 0 système, 1 impulsions (menu), 2 qui est qui (refaisable, test de maintien ENA, 14/12), 3 sens / origine / course, 4 distances entre capteurs (14/12) ; 2, 3 et 4 déroulés en simulation |

@@ -2,6 +2,17 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 (18:00) : nuit du 14 au 15/12, choix par défaut validés
+- [D] Julien : 6 tâches de nuit (commit du jour, relecture du fichier de Tesnim, architecture autour de son fichier, tx_pulse en production, schéma v2, mémoire). Commits locaux seulement, **pas de push** sans son accord.
+- [D] Julien (défaut accepté) : copie du fichier de Tesnim dans `rpi/tesnim/`, jamais modifiée.
+- [D] Julien (défaut accepté) : `executeur.py`, `serveur.py`, `actionneurs.py`, `client_pc/` gardés, non utilisés (rangés dans `rpi/old/` par la session du jour).
+- [D] Julien (défaut accepté) : schéma v2 dessiné avec « l'AU coupe tout, RPi comprise » (05 C20), comme les prototypes.
+
+## 14/12/2026 (17:45) : base du programme de la RPi
+- [D] Julien : `machine/vision_machine_ihm/rpi_serveur_julien.py` (Tesnim, 14/12, d'après le protocole et les demandes de Julien) est pris **tel quel** comme base du programme de la RPi. Tesnim en fera d'autres versions ; on part de la version du jour sans la modifier.
+- [D] Julien : ses valeurs par défaut (vitesses, durées, pas/mm, course, jeu) sont **à vérifier**.
+- [D] Julien : architecture propre, pour ne plus y toucher ensuite. Validée (17:55) : copie exacte dans `rpi/tesnim/` ; réglages imposés depuis `config.py` au lancement ; code remplacé dans `rpi/old/` (rpi/README.md, « Comment le programme est bâti »).
+
 ## 14/12/2026 (17:30) : essais
 - [D] Julien : essais renseignés par fonction (driver 2 = translation, driver 1 = rotation, jamais redemandé) ; essais devenus inutiles supprimés (essai 2).
 - [C] Saccades au-dessus de ~4000 pas/s : émission par fil Python (thread_v3). Essai 1 passe par défaut en tx_pulse (lgpio, cadencé en C).

@@ -1,0 +1,51 @@
+# Procédure de banc : première mise en route de la machine
+
+Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai écrit un rapport dans `essais/resultats/` et affiche à la fin les lignes à reporter dans `vitis_rpi/config.py`. Lancement : Geany (F5) ou terminal, depuis `~/Vitis_vision/rpi`, sans argument. Arrêt : `q` + Entrée.
+
+## Sécurité (à lire avant tout)
+- **Pas de butée mécanique** après les fins de course de la translation : un dépassement peut casser la machine. Main sur l'**AU** pendant tout mouvement de translation.
+- L'AU coupe le 48 V et le 24 V, pas la RPi. Après un AU : le **mandrin se desserre** (la branche peut tomber), la **position de translation est perdue** (prise d'origine à refaire).
+- **Lame** : jamais la main dans la zone de coupe quand l'air est branché.
+- Le contact de l'AU n'est **pas câblé** (14/12) : la RPi ne voit pas l'AU. Après tout AU : acquitter (ordre 9) puis refaire l'origine (ordre 1).
+- À la mise sous tension, tant que le programme n'a pas démarré, les drivers sont **excités** (pull-down de la carte, memoire/10) : normal.
+
+## 0. Avant de commencer
+- [ ] RPi installée (README § Installation) : bibliothèques, I2C à 400 kHz, adresse Ethernet, code cloné.
+- [ ] Service arrêté : `sudo systemctl stop vitis-rpi.service` (s'il est installé).
+- [ ] Relever la **plaque des moteurs** (modèle, courant par phase) : ________ A.
+- [ ] **Réglage de base des DM860H** (les deux) : courant juste **en dessous** du courant de la plaque, lu dans le tableau imprimé sur le driver (SW1-SW3) ; micropas (SW5-SW8) : driver de la **translation 1600 pas/tr**, driver de la **rotation 6400 pas/tr** (comme `PAS_PAR_TOUR` de config.py). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement). Noter le réglage : ________.
+
+## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
+`python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
+
+## 2. Essai 2 : qui est qui (capteurs, relais, drivers)
+`python3 essais/essai_02_entrees_sorties.py`, choix 4 (tout).
+1. Entrées : actionner chaque galet à la main quand l'essai le demande (origine, fin, intermédiaire).
+2. Relais : air branché, zone de coupe dégagée ; dire ce qui bouge à chaque relais.
+3. Drivers : chariot loin des galets ; 1/8 de tour par driver ; dire quel moteur a tourné.
+**Reporter** les lignes proposées dans `vitis_rpi/config.py` (CAPTEURS_TRANSLATION, EV_BIT, DRIVER_DE_L_AXE), relancer `python3 -m vitis_rpi.main --verifier`.
+
+## 3. Essai 1 : vitesse maximale des impulsions (rotation seulement)
+`python3 essais/essai_01_frequence_impulsions.py`
+- Partie A (sans moteur) : la RPi mesure ce qu'elle sait émettre.
+- Partie B (moteur de **rotation**) : paliers croissants, repère sur le mandrin ; noter la plus haute fréquence sans perte de pas.
+**Reporter** dans config.py : `FREQUENCE_PAS_MAX_SPS` (avec une marge, par exemple 80 % de la limite trouvée [H]) et `METHODE_IMPULSIONS`.
+
+## 4. Essai 3 : sens, origine, course, distance d'arrêt
+`python3 essais/essai_03_sens_origine_course.py`, partie par partie :
+1. Rotation +90° : noter le sens ; convenir avec Tesnim du sens positif.
+2. Translation +2 mm : le chariot doit **s'éloigner** du galet d'origine. Sinon : reporter `DIR_SENS_POSITIF`, relancer.
+3. Prise d'origine (vitesses lentes de config.py).
+4. Course : mesurer **avant** la place libre après le galet de fin ; commencer lent. L'essai mesure la course, la position du capteur intermédiaire et la distance d'arrêt.
+**Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Tant que `COURSE_NOMINALE_MM` est `None`, les translations 2 et 3 sont refusées (E11) : c'est voulu.
+
+## 5. Électrovannes : temps réels
+Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --adresse 0.0.0.0` ou sur 192.168.10.2) : ordres 5, 6, 7. Chronométrer la fermeture des mors et la course de la lame ; reporter `TEMPS_MANOEUVRE_MANDRIN_S`, `TEMPS_COUPE_S` si les valeurs de la V3 ne suffisent pas.
+
+## 6. Mise en service
+- `python3 -m vitis_rpi.main` : écoute sur 192.168.10.2:5005. Le PC de Tesnim se connecte avec `client_pc/vitis_client.py`.
+- Si tout va bien : installer le service (README § Service).
+- Commiter `config.py` depuis la RPi (Julien) avec les valeurs mesurées et la date, pour que le dépôt garde les vrais réglages.
+
+## Ce qui reste « à vérifier » après ces essais
+La liste est affichée par `python3 -m vitis_rpi.main --verifier` et écrite dans le journal à chaque démarrage. Hors essais : jeu de la vis (précision 0,1 mm visée), positions de la caméra 1, de la lame et de la caméra 2 dans le repère de la translation (à donner à Tesnim).

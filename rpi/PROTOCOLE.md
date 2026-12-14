@@ -74,6 +74,7 @@ Ordre refusé (sans `ACK` avant) ou échoué (après `ACK`) :
 {"type": "ERR", "id": 17, "ordre": 2, "code": "E11", "texte": "position 512.0 mm hors course (0 à 380.2 mm)", "etat": { ... }}
 ```
 Chaque ordre reçoit **exactement une** réponse finale : `DONE` ou `ERR`.
+Ordres 0 (`ETAT`) et 8 (`ARRET`) : réponse immédiate, `DONE` **sans `ACK`** avant (précision du 14/12/2026, conforme au code ; le client `rpi/client_pc/vitis_client.py` le gère).
 
 ### 4.4 Événements : RPi → PC, à tout moment
 ```json

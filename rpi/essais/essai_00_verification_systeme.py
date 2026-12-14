@@ -56,7 +56,16 @@ def verifier(rapport: ce.Rapport) -> int:
     except OSError:
         note(None, "modèle de carte illisible (pas une RPi ?)")
     note(sys.version_info >= (3, 11), f"Python {sys.version.split()[0]} (3.11 ou plus attendu)")
-    note(None, f"utilisateur : {getpass.getuser()} (bebl comme la V3 ? groupes gpio et i2c)")
+    utilisateur = getpass.getuser()
+    try:
+        import grp                                    # noqa: PLC0415 (Linux seulement)
+        groupes = {grp.getgrgid(g).gr_name for g in os.getgroups()}
+        manque = [g for g in ("gpio", "i2c") if g not in groupes]
+        note(not manque, f"utilisateur {utilisateur}, groupes gpio et i2c "
+                         + ("présents" if not manque else f"MANQUANTS : {', '.join(manque)} "
+                            f"(sudo usermod -aG gpio,i2c {utilisateur}, puis redémarrer)"))
+    except (ImportError, KeyError):
+        note(None, f"utilisateur : {utilisateur} (groupes gpio et i2c non lus)")
     for module in ("lgpio", "smbus2"):
         try:
             importlib.import_module(module)
@@ -103,7 +112,8 @@ def verifier(rapport: ce.Rapport) -> int:
     note(None if actif_rpi else True,
          f"service {cfg.NOM_SERVICE} : {'actif (normal en production, à arrêter pour les essais)' if actif_rpi else 'arrêté'}")
     code, sortie = commande(["pgrep", "-af", "python"])
-    autres = [l for l in sortie.splitlines() if "essai_00" not in l and l.strip()] if code == 0 else []
+    autres = [l for l in sortie.splitlines()
+              if l.strip() and "essai_00" not in l and "lancer.py" not in l] if code == 0 else []
     note(None if autres else True,
          "autres programmes Python : " + ("; ".join(autres)[:200] if autres else "aucun"))
     # Les essais de Tesnim (connection/test_msg/pi_server.py, test_send_file/slave.py)

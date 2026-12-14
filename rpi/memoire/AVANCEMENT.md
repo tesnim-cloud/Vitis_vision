@@ -15,7 +15,7 @@
 | Tests unitaires | fait | 275 verts sur PC (~5 min), faux matériel |
 | Relecture critique | fait | N10 (14/12) : 10 constats, 8 corrigés dans le code, 2 dans la procédure (`RAPPORT_2026-12-14.md`) |
 | Documentation | fait | `README.md` (installation), `GUIDE_TESNIM.md`, `essais/PROCEDURE_BANC.md` |
-| **Programme sur la vraie RPi** | **à faire** | jamais lancé ; installation, essais 0 → 2 → 1 → 3, réglages dans `config.py` |
+| **Programme sur la vraie RPi** | **en cours** | installation faite (I2C 400 kHz, groupes, Ethernet 192.168.10.2) ; **essai 0 vert le 14/12** ; restent essais 2 → 1 → 3 → 4, réglages dans `config.py` |
 | Réglages « À VÉRIFIER » de config.py | à faire | 17 lignes (`python3 -m vitis_rpi.main --verifier`) ; course inconnue → translations refusées (E11) |
 | Contact de l'AU (KM1) | à câbler | prévu 0x26 GPB3 ; sans lui la RPi ne voit pas l'AU |
 | Mesures sur machine | à faire | jeu de la vis, distance d'arrêt, positions caméra 1 / lame / caméra 2 dans le repère de la translation |

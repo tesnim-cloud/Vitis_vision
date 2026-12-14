@@ -531,9 +531,13 @@ def verifier_config() -> None:
 
 def resume_a_verifier() -> list[str]:
     """Lignes à afficher au démarrage : ce qui n'est pas encore relevé au banc."""
-    lignes = [f"{nom} : {raison}" for nom, raison in A_VERIFIER.items()]
-    if COURSE_NOMINALE_MM is None:
-        lignes.insert(0, "COURSE_NOMINALE_MM = None : translations 2 et 3 refusées (E11)")
+    # Un réglage déjà annoncé par sa valeur actuelle n'est pas répété (essai 0, 14/12).
+    deja = set()
+    tete = []
     if not KM1_CONTACT_PRESENT:
-        lignes.insert(0, "KM1_CONTACT_PRESENT = False : la RPi ne voit pas l'AU (puissance = null)")
-    return lignes
+        tete.append("KM1_CONTACT_PRESENT = False : la RPi ne voit pas l'AU (puissance = null)")
+        deja.add("KM1_CONTACT_PRESENT")
+    if COURSE_NOMINALE_MM is None:
+        tete.append("COURSE_NOMINALE_MM = None : translations 2 et 3 refusées (E11)")
+        deja.add("COURSE_NOMINALE_MM")
+    return tete + [f"{nom} : {raison}" for nom, raison in A_VERIFIER.items() if nom not in deja]

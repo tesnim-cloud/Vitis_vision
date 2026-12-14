@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (14:39) : essai 0 tout vert sur la RPi (Julien)
+[C] Essai 0 après redémarrage : 0 échec. `/dev/i2c-1` présent, bus à 400 kHz, MCP23017 0x24, 0x25, 0x26 répondent, port 5005 libre, 192.168.10.2, pas de passerelle sur eth0, Internet et heure OK. Seul « ?? » utile : PC vision 192.168.10.1 muet (mini PC pas encore réglé). Corrigé dans l'essai 0 : groupes gpio / i2c lus (OK ou manquants), `lancer.py` exclu des « autres programmes », réglages « à vérifier » plus en double (17 → 15 lignes). Suite : essai 2.
+
 ## 14/12/2026 (14:42) : groupes de bebl (Julien)
 [C] `bebl` est dans `gpio` et `i2c` (aussi `dialout`, `spi`, `sudo`). Rien à changer. Suite : `tail` de config.txt, redémarrage, essai 0.
 

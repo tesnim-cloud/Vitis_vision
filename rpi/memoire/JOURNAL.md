@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (14:40) : bus I2C à 400 kHz ajouté (Julien)
+La ligne `dtparam=i2c_arm_baudrate=400000` manquait ; ajoutée en fin de `/boot/firmware/config.txt` (`tee -a`). Réponse : OK ; vérifier qu'elle tombe sous une section `[all]` (`tail`), les groupes, puis redémarrer et relancer l'essai 0.
+
 ## 14/12/2026 (14:35) : RPi redémarrée, étapes suivantes (Julien)
 Réponse : vérifier le dépôt à jour (`git pull`), la ligne `dtparam=i2c_arm_baudrate=400000` et les groupes `gpio` / `i2c` (sinon corriger et redémarrer encore), puis essai 0 par `rpi/lancer.py`. Si l'essai 0 est tout vert : essai 2.
 

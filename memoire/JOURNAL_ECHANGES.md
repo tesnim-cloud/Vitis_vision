@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 14/12/2026 (15:12) : essai 0 vert, galets d'origine et intermédiaire trouvés (Julien)
+Essai 0 (nouvelle version, 15:10) : 0 échec ; groupes gpio / i2c lus OK, aucun autre programme Python, port 5005 libre ; seul « ?? » : PC vision muet. Essai 2, entrées en direct (15:12) : [C] galet d'origine sur 0x26 GPB3, capteur intermédiaire sur 0x26 GPB4 ; les deux à 0 au repos et 1 actionnés = contacts **NF** (fil coupé = vu actionné). Galet de fin pas encore vu : Julien règle le problème. Écarts : config par défaut origine GPB1, fin GPB4, intermédiaire GPB2 (D 10/12) ; GPB3 était prévu pour le contact de KM1 [H] : à déplacer si ce contact est câblé un jour. config.py pas encore modifié : il faut les trois galets (le choix 1 de l'essai 2 donne la ligne complète).
+
 ## 14/12/2026 (14:50) : essai 2, relais trouvés, galets non vus (Julien)
 Essai 2, partie relais, sur la machine : GPA2 = coupe, GPA3 = mandrin, GPA4 et GPA5 = rien, GPA6 et GPA7 non essayés ; relais activé = mandrin serré, lame basse (comme la V3). Reporté : `EV_BIT = {mandrin: 3, coupe: 2}` dans config.py (D 10/12 supposait mandrin 2, coupe 5). Partie entrées : galets intermédiaire et fin non détectés (origine vue, bit à relire dans le rapport). Demande de Julien : détection plus poussée sur toutes les entrées du PCB. Fait : parties 1 et 5 sur les 24 entrées des MCP (avant : 15 entrées de la V3) ; entrée hors liste V3 signalée, `ENTREES_CABLEES` élargie proposée ; partie 6 : tableau des entrées au repos (niveau, stabilité, contacts fermés) et lecture à la demande des GPIO libres de la RPi (pull-up, avertissement). 278 tests verts.
 

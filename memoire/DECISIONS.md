@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 (15:12) : galets
+- [C] Galet d'origine : 0x26 GPB3, NF. Capteur intermédiaire : 0x26 GPB4, NF. Galet de fin : à relever.
+- [?] Contact de KM1 : l'entrée prévue (0x26 GPB3) est prise par le galet d'origine.
+
 ## 14/12/2026 : relais des électrovannes
 - [C] Essai 2 : coupe sur 0x24 GPA2, mandrin sur 0x24 GPA3 ; relais activé = mandrin serré, lame basse. Remplace mandrin GPA2 / coupe GPA5 (D 10/12).
 - [D] Détection des galets étendue à toutes les entrées du PCB (demande de Julien).

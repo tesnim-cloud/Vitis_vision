@@ -20,7 +20,7 @@ Formules : `mm/s = pas/s × 1,5 / pas_par_tour` ; `pas/s = mm/s × pas_par_tour 
 | 1600 pas/tr | 0,000 938 | 107 pas | 1 067 pas/s | 1,24 mm/s |
 
 La vitesse de translation voulue n'est pas fixée : **à définir** par Julien.
-Rotation M2 (sans réducteur) : `°/s = pas/s × 360 / pas_par_tour`.
+Rotation, driver 1 (sans réducteur) : `°/s = pas/s × 360 / pas_par_tour`.
 
 ### Les trois méthodes comparées
 | Méthode | Principe | Ce qui est mesuré sans fil de bouclage |
@@ -38,8 +38,7 @@ Ce que dit la doc `lgpio` (abyz.me.uk/lg, lue le 10/12) : `tx_pulse`, `tx_pwm` e
 3. Arrêter le service s'il tourne (le script refuse de démarrer sinon) :
    `sudo systemctl stop vitis-optima.service`
 4. Noter le réglage des DIP **SW5-SW8** de chaque driver. V3 : SW5=ON SW6=ON SW7=OFF SW8=ON = 6400 pas/tr (`config.py` l. 534). Le réglage pour 1600 pas/tr : **à lire sur l'étiquette du driver**.
-5. Brochage repris de la V3, **à vérifier sur le PCB du 10/12** : driver 1 = PUL GPIO 17, DIR 0x25 GPA7, ENA 0x25 GPB0 ; driver 2 = PUL GPIO 27, DIR 0x25 GPA6, ENA 0x25 GPB1. ENA = 1 : moteur libre.
-6. Noter quel driver porte M2 (rotation) et lequel porte M1 (translation).
+5. Brochage (confirmé le 14/12) : **driver 2 = translation** (PUL GPIO 27, DIR 0x25 GPA6, ENA 0x25 GPB1) ; **driver 1 = rotation** (PUL GPIO 17, DIR 0x25 GPA7, ENA 0x25 GPB0). ENA = 1 : moteur libre. Le script déduit le driver de l'axe : il ne le demande plus.
 
 ### Partie A : sans moteur
 Conseillé : **48 V des drivers coupé** (la RPi et le PCB restent alimentés). Le script met ENA = 1 de toute façon.
@@ -53,10 +52,10 @@ Options utiles :
 - `--methodes thread_v3,boucle_active,tx_pulse` (défaut : les trois) ;
 - `--duree 2` : secondes par mesure ;
 - `--largeur-us 50` : état haut de PUL (plafonné à 50 % de la période ; refusé sous 2,5 µs, fiche) ;
-- `--driver 1` : broche PUL utilisée (1 = GPIO 17, 2 = GPIO 27).
+- `--driver` : broche PUL utilisée (défaut : driver 2, translation, GPIO 27).
 
 **Fil de bouclage (optionnel, conseillé pour `tx_pulse`)** : il compte les impulsions réellement sorties.
-- Un fil entre la broche PUL côté RPi (GPIO 17 = broche 11 du connecteur 40 points) et une entrée libre, par exemple GPIO 22 (broche 15), avec une résistance de 1 kΩ en série par prudence.
+- Un fil entre la broche PUL côté RPi (GPIO 27 = broche 13 du connecteur 40 points, driver 2) et une entrée libre, par exemple GPIO 22 (broche 15), avec une résistance de 1 kΩ en série par prudence.
 - GPIO 22 libre sur le PCB Clean and Protech : **à vérifier** (non utilisé par la V3, mais le PCB n'est pas relevé).
 - Lancer avec `--bouclage 22`.
 - Limite : la relecture passe par un thread de `lgpio`. À très haute fréquence, des fronts peuvent manquer à la **relecture**, pas forcément à l'émission. Un oscilloscope ou un analyseur logique reste la mesure de référence.
@@ -68,18 +67,18 @@ Options utiles :
 
 **Rotation** (driver 1) : infinie, sans capteur, avec raccord tournant. Mandrin vide.
 
+Au menu (lanceur, choix 1) : `t` = translation, `r` = rotation, puis la méthode (défaut `tx_pulse`).
 ```
-python3 essai_01_frequence_impulsions.py b --axe translation --driver 2
-python3 essai_01_frequence_impulsions.py b --axe rotation --driver 1
+python3 essai_01_frequence_impulsions.py b --axe translation --methode tx_pulse
+python3 essai_01_frequence_impulsions.py b --axe rotation --methode tx_pulse
 ```
-(`--driver` = le driver de M2, obligatoire.)
-1. Taper `ROTATION` pour confirmer le driver, puis `o` si les DIP donnent bien le nombre de pas/tr (`--pas-par-tour`, défaut 6400).
-2. Faire un repère sur le mandrin et un repère fixe en face.
-3. Pour chaque palier, taper une fréquence en pas/s (croissante : par exemple 1324, puis plus haut). Le script fait une rampe en S (2 s, comme la V3), un palier (3 s), une rampe de retour, sur un **nombre entier de tours** (au moins 5).
-4. Répondre : repère revenu en place ? bruit ou décrochage ? Un repère décalé = pas perdus.
+1. Translation : mesurer la place jusqu'au galet le plus proche, la taper, puis `TRANSLATION`. Faire un trait fin sur le chariot et un repère fixe en face (ou un comparateur).
+2. Rotation : taper `ROTATION`, repère sur le mandrin.
+3. Pour chaque palier, taper une fréquence en pas/s, croissante. Rampe en S (2 s, comme la V3), palier (3 s), rampe miroir. Translation : aller puis retour du même nombre de pas. Rotation : nombre entier de tours (au moins 5).
+4. Répondre : revenu exactement au repère ? bruit ou décrochage ? Un repère décalé = pas perdus.
 5. `q` pour finir. **Ctrl+C arrête tout de suite** (moteur libéré).
 
-Options : `--methode thread_v3|boucle_active|tx_pulse` (défaut `thread_v3`), `--tours 5`, `--rampe-s 2`, `--palier-s 3`, `--dir 0`.
+Options : `--methode thread_v3|boucle_active|tx_pulse` (défaut `tx_pulse` depuis le 14/12 : `thread_v3` saccade au-dessus de ~4000 pas/s), `--tours 5`, `--rampe-s 2`, `--palier-s 3`, `--dir 0`.
 Avec `tx_pulse`, la rampe devient un escalier de marches à 5 % d'écart ; le nombre de pas reste exact.
 
 Le moteur reste excité entre les paliers (une remise sous tension décale le rotor, `CHANGEMENTS_V3.md` l. 74). Il est libéré à la fin.
@@ -88,7 +87,7 @@ Le moteur reste excité entre les paliers (une remise sous tension décale le ro
 - Refuse de démarrer si `vitis-optima.service` tourne.
 - Au démarrage : relais (0x24 port A) à 0, ENA des 8 drivers à 1, DIR à 0, PUL à 0.
 - Arrêt unique dans le `finally` : PUL à 0 (et `tx_pulse` arrêté), ENA des 8 drivers à 1, relais à 0. Sur Ctrl+C, SIGTERM, fermeture de la fenêtre.
-- Rien n'écrit sur M1.
+- Translation : aller-retour borné, galets surveillés toutes les 2 ms.
 
 ### Ce qui est vérifié, ce qui ne l'est pas
 | Point | État |

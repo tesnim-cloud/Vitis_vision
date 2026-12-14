@@ -8,7 +8,7 @@ Inspiration (sans copie) : `Vitis-Optima/indus_V3/LOGIQUE.md`. Statuts : [D] dé
 - La RPi exécute des **ordres** du PC (0 à 10, `PROTOCOLE.md` § 5). Le PC mène le cycle [D 10/12].
 - Trois couches : pilotage technique (`materiel`, `impulsions`, `axes`, `actionneurs`), service d'ordres (`executeur`), transport (`serveur`). Chacune se teste seule.
 - Un seul processus, des fils, des files `queue.Queue` (`PROTOCOLE.md` § 12).
-- Matériel : M1 translation (vis 1,5 mm, 3 galets), M2 rotation (sans capteur, infinie), EV mandrin et coupe (1 bobine), contact de KM1 (optionnel, pas câblé au 10/12).
+- Matériel : translation sur le driver 2 (vis 1,5 mm, 3 galets), rotation sur le driver 1 (sans capteur, infinie), EV mandrin et coupe (1 bobine), contact de KM1 (optionnel, pas câblé au 10/12).
 - **Pas de butée mécanique après les fins de course** [D 09/12] : la translation est l'axe dangereux. Tout ce document en découle.
 
 ## 2. Fils et files
@@ -158,17 +158,19 @@ Réglée par capteur (`contact` : `NO` ou `NF`, pull-up). NO : actionné = 0, fi
 7. Fils lancés (entrées, exécuteur, réseau) ; `mode: PRET`.
 8. Moteurs **libres** jusqu'au premier ordre de mouvement [H] (1 ou 4), puis excités jusqu'à l'arrêt du programme.
 
-## 9. Brochage par défaut (D 10/12, tout à vérifier par `essai_02`)
+## 9. Brochage relevé au banc le 14/12 (config.py)
 | Fonction | Entrée / sortie | Source |
 |---|---|---|
-| PUL M1 / M2 | GPIO 17 / 27 (drivers 1 / 2) | V3 l. 134-135 |
-| DIR M1 / M2 | 0x25 GPA7 / GPA6 | V3 l. 245, 247 |
-| ENA M1 / M2 | 0x25 GPB0 / GPB1 (1 = libre) | V3 l. 246, 248, 253-254 |
-| Fin de course origine | 0x26 GPB1 | ancienne butée V3 l. 210 |
-| Capteur intermédiaire | 0x26 GPB2 | V3 l. 212 |
-| Fin de course fin | 0x26 GPB4 | V3 l. 211 |
-| Contact de KM1 (pas câblé) | 0x26 GPB3 | V3 l. 213 |
-| EV mandrin / coupe | 0x24 GPA2 / GPA5 | V3 l. 156, 159 |
+| PUL translation / rotation | GPIO 27 (driver 2) / GPIO 17 (driver 1) | essai 2, 14/12 ; V3 l. 134-135 |
+| DIR translation / rotation | 0x25 GPA6 / GPA7 | V3 l. 245, 247 |
+| ENA translation / rotation | 0x25 GPB1 / GPB0 (1 = libre) | V3 l. 246, 248, 253-254 |
+| Fin de course origine | 0x26 GPB3, NF | essai 2, 14/12 |
+| Capteur intermédiaire | 0x26 GPB4, NF | essai 2, 14/12 |
+| Fin de course fin | 0x26 GPB2, NF | essai 2, 14/12 |
+| Contact de KM1 (pas câblé) | 0x26 GPB1 [H] | GPB3 pris par l'origine |
+| EV coupe / mandrin | 0x24 GPA2 / GPA3 (activé = lame basse / serré) | essai 2, 14/12 |
+
+Le reste du PCB (drivers 3 à 8, relais GPA4 à GPA7, autres entrées) est inutilisé.
 
 ## 10. Ce qui reste à mesurer
-Liste à jour : `config.A_VERIFIER`. Principaux : quel driver porte quel axe, sens des moteurs, micropas réels, fréquence maximale des impulsions (essai 1), course, position du capteur intermédiaire, jeu de la vis, distance d'arrêt, polarité des galets, relais des EV, temps des EV.
+Liste à jour : `config.A_VERIFIER`. Principaux : sens des moteurs, fréquence maximale des impulsions (essai 1), course, position du capteur intermédiaire, jeu de la vis, distance d'arrêt, temps des EV.

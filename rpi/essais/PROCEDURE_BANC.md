@@ -6,9 +6,9 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - **Pas de butée mécanique** après les fins de course de la translation : un dépassement peut casser la machine. Main sur l'**AU** pendant tout mouvement de translation.
 - **Au 14/12, l'AU coupe tout, RPi comprise** (Julien ; le cadrage prévoyait 48 V et 24 V seulement, `memoire/05` C20). Après un AU : la RPi redémarre, l'essai en cours s'arrête net, le **mandrin se desserre** (la branche peut tomber), la **position de translation est perdue** (prise d'origine à refaire). Au redémarrage, les drivers sont excités avant le programme (pull-down, ci-dessous).
 - **Lame** : jamais la main dans la zone de coupe quand l'air est branché.
-- **Galets de fin de course : câbler en NF si possible** (contact fermé au repos). En NO, un fil coupé passe pour « galet pas touché » : le chariot peut aller au choc (relecture du 14/12). Le code accepte les deux (`"contact": "NF"` dans config.py, relevé par l'essai 2).
+- **Galets de fin de course : câbler en NF si possible** (contact fermé au repos). En NO, un fil coupé passe pour « galet pas touché » : le chariot peut aller au choc (relecture du 14/12). Le code accepte les deux (`"contact": "NF"` dans config.py ; les trois galets sont NF, relevé du 14/12).
 - `DEGAGEMENT_MAX_MM` (5 mm [H]) doit rester **plus petit** que la place libre mesurée après chaque galet.
-- L'essai 1 partie B se fait **après** l'essai 2. Depuis le 14/12, il se fait sur la **translation** (driver 2) : aller-retour borné par la place libre mesurée, galets surveillés. La rotation reste possible (défaut mécanique au 14/12).
+- L'essai 1 partie B se fait sur la **translation** (driver 2) : aller-retour borné par la place libre mesurée, galets surveillés. La rotation (driver 1) reste possible (défaut mécanique au 14/12).
 - Le contact de l'AU n'est **pas câblé** (14/12). Tant que l'AU coupe aussi la RPi, il ne sert à rien : la RPi s'éteint. Après tout AU : relancer le programme, puis refaire l'origine (ordre 1).
 - À la mise sous tension, tant que le programme n'a pas démarré, les drivers sont **excités** (pull-down de la carte, memoire/10) : normal.
 
@@ -22,18 +22,28 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 ## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
 
-## 2. Essai 2 : qui est qui (capteurs, relais, drivers)
-`python3 essais/essai_02_entrees_sorties.py`, choix 4 (tout). Le câblage est inconnu : l'essai ne suppose rien, il balaie toutes les entrées, tous les relais et les deux drivers. Une identification ratée se refait sans quitter (« ? » = pas vu, refaire). Choix 5 : affiche chaque changement d'entrée, pour retrouver un capteur inconnu. Depuis le 14/12, les choix 1 et 5 surveillent les **24 entrées des MCP** (0x24 port B, 0x26 ports A et B), pas seulement celles de la V3. Choix 6 : balayage au repos (niveau et stabilité de chaque entrée), puis, à la demande, les GPIO libres de la RPi. Relais relevés le 14/12 : coupe GPA2, mandrin GPA3 (reportés dans config.py).
-1. Entrées : actionner chaque galet à la main quand l'essai le demande (origine, fin, intermédiaire).
-2. Relais : air branché, zone de coupe dégagée ; dire ce qui bouge à chaque relais.
-3. Drivers : chariot loin des galets ; 1/8 de tour par driver (800 pas à 6400 pas/tr, ~4 s) ; dire quel moteur a tourné. Rien ne tourne : test de maintien (ENA seul, l'arbre devient dur ?) pour séparer PUL / DIR d'ENA / 48 V / câble.
-**Reporter** les lignes proposées dans `vitis_rpi/config.py` (CAPTEURS_TRANSLATION, EV_BIT, DRIVER_DE_L_AXE), relancer `python3 -m vitis_rpi.main --verifier`.
+## 2. Câblage relevé le 14/12 (ancien essai 2, supprimé)
+L'essai 2 (« qui est qui ») a servi une fois ; il est supprimé (récupérable dans l'historique git, commit `21989e4`). Résultat, reporté dans `config.py` :
+
+| Fonction | Numéro | Brochage |
+|---|---|---|
+| Translation | **driver 2** | PUL GPIO 27, DIR 0x25 GPA6, ENA 0x25 GPB1 |
+| Rotation | **driver 1** | PUL GPIO 17, DIR 0x25 GPA7, ENA 0x25 GPB0 |
+| EV coupe | relais 0x24 GPA2 | activé = lame basse |
+| EV mandrin | relais 0x24 GPA3 | activé = mandrin serré |
+| Galet d'origine | 0x26 GPB3 | NF |
+| Galet de fin | 0x26 GPB2 | NF |
+| Capteur intermédiaire | 0x26 GPB4 | NF |
+
+Drivers 3 à 8, relais GPA4 à GPA7 et autres entrées : inutilisés. Contact de l'AU : non câblé.
 
 ## 3. Essai 1 : vitesse maximale des impulsions
 `python3 essais/essai_01_frequence_impulsions.py`
 - Partie A (sans moteur) : la RPi mesure ce qu'elle sait émettre.
 - Partie B, **translation** (défaut depuis le 14/12, driver 2) : chariot au milieu, mesurer la place jusqu'au galet le plus proche. Chaque palier fait un aller puis un retour du même nombre de pas, au plus la place libre moins 2 mm. Galet actionné = arrêt immédiat, sans retour. Repère fin sur le chariot (ou comparateur) ; noter la plus haute fréquence où le chariot revient exactement au repère.
 - Partie B, rotation (driver 1) : paliers croissants, repère sur le mandrin.
+- **Saccades au-dessus de ~4000 pas/s (14/12)** : la partie B émettait par défaut avec `thread_v3`, un fil Python qui s'endort entre deux pas (comme la V3). À 4000 pas/s, il y a 250 µs entre deux pas ; le réveil d'un fil Python sous Linux arrive souvent avec plusieurs dizaines de µs de retard, parfois beaucoup plus : les pas arrivent irréguliers, le moteur saccade. Défaut maintenant : `tx_pulse` (lgpio cadence les pas dans son propre fil en C, sans Python). Le programme de production utilise aussi le fil Python (`METHODE_IMPULSIONS = "fil"`) : à passer en `"train"` (tx_pulse) si l'essai le confirme.
+- **Ne jamais lancer la partie A en simulation sur la RPi** : les chiffres viennent d'un faux matériel. Le menu ne pose plus la question (simulation seulement avec `--simulation`).
 **Reporter** dans config.py : `FREQUENCE_PAS_MAX_SPS` (avec une marge, par exemple 80 % de la limite trouvée [H]) et `METHODE_IMPULSIONS`.
 
 ## 4. Essai 3 : sens, origine, course, distance d'arrêt

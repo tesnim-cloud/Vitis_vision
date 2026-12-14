@@ -28,13 +28,11 @@ PY = sys.executable or "python3"
 CHOIX = [
     ("0", "Essai 0 : le système est-il prêt ? (aucun mouvement)",
      [PY, "essais/essai_00_verification_systeme.py"]),
-    ("2", "Essai 2 : qui est qui (capteurs, relais, drivers)",
-     [PY, "essais/essai_02_entrees_sorties.py"]),
-    ("1", "Essai 1 : vitesse maximale des impulsions (translation, après l'essai 2)",
+    ("1", "Essai 1 : vitesse maximale des impulsions (translation = driver 2)",
      [PY, "essais/essai_01_frequence_impulsions.py"]),
-    ("3", "Essai 3 : sens, origine, course, distance d'arrêt",
+    ("3", "Essai 3 : sens, origine, course (translation = driver 2)",
      [PY, "essais/essai_03_sens_origine_course.py"]),
-    ("4", "Essai 4 : distances entre les capteurs",
+    ("4", "Essai 4 : distances entre les galets (translation = driver 2)",
      [PY, "essais/essai_04_distances_capteurs.py"]),
     ("v", "Vérifier config.py (liste de ce qui reste à relever)",
      [PY, "-m", "vitis_rpi.main", "--verifier"]),
@@ -61,7 +59,7 @@ def main() -> int:
     ce.installer_signaux()
     while True:
         ce.titre("VITIS RPi : MENU DES ESSAIS ET PROGRAMMES")
-        ce.info("Ordre conseillé : 0, 2, 1, 3, 4 (essais/PROCEDURE_BANC.md).")
+        ce.info("Ordre conseillé : 0, 1, 3, 4 (essais/PROCEDURE_BANC.md).")
         ce.info("Main sur l'AU pendant tout mouvement. Rapports : essais/resultats/.")
         try:
             cle = ce.menu("Que lancer ?", [(c, libelle) for c, libelle, _ in CHOIX])

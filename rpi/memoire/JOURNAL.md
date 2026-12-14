@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (17:30) : saccades, essais par fonction, essai 2 supprimé
+Julien : saccades au-dessus de ~4000 pas/s, « pas normal, sur mes autres projets c'était propre » ; lgpio serait mieux ? Copie d'écran envoyée : partie A lancée **en simulation** sur la RPi (réponse « o » à la question simulation) : chiffres du faux matériel, sans valeur. Cause des saccades : la partie B émettait par défaut en `thread_v3` (fil Python qui dort entre deux pas, comme la V3) ; à 4000 pas/s, 250 µs entre deux pas, le réveil d'un fil Python arrive en retard de façon irrégulière. Toutes les méthodes utilisent déjà lgpio ; `tx_pulse` = lgpio cadence en C, sans Python : nouveau défaut. Pistes si tx_pulse ne suffit pas : PWM matériel du RP1 (GPIO 12, 13, 18, 19 : changement de broche, à vérifier), PIO du RP1 (à vérifier), ou moins de micropas (1600 pas/tr = 4 fois moins d'impulsions). La production utilise aussi le fil Python (`METHODE_IMPULSIONS = "fil"`). Demandes faites : essais renseignés par fonction (driver déduit de l'axe : translation = driver 2, rotation = driver 1, jamais demandé ; « driver 2 (translation) » affiché) ; essai 1 : plus de question simulation, driver ni pas/tr, choix a / t / r puis méthode (défaut tx_pulse) ; essai 2 supprimé (sert plus ; câblage relevé dans PROCEDURE_BANC § 2 et LOGIQUE § 9 ; récupérable dans git, 21989e4) et ses tests ; lanceur : 0, 1, 3, 4. 277 tests verts.
+
 ## 14/12/2026 (17:05) : quels essais maintenant ?
 Essais 0 et 2 faits. Suite donnée : essai 1 partie A (sans moteur), puis partie B en translation ; puis essai 3 (choix 5, translation) ; puis essai 4. Reporter dans config.py après chaque essai.
 

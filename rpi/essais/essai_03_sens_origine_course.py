@@ -2,7 +2,8 @@
 """
 essai_03_sens_origine_course.py : sens des moteurs, prise d'origine, course, distance d'arrêt.
 
-À faire APRÈS l'essai 2 (drivers et galets identifiés et reportés dans config.py).
+Machine (14/12, config.py) : translation = driver 2, rotation = driver 1 ; galets NF
+sur 0x26 (origine GPB3, fin GPB2, intermédiaire GPB4).
 Lancement sans argument (Geany : F5). --simulation : déroulé sur PC (géométrie FICTIVE).
 Utilise le vrai code des axes (vitis_rpi/axes.py) : mêmes sécurités que la production
 (galets surveillés, budget de pas, arrêt sûr).
@@ -222,7 +223,7 @@ def main(argv=None) -> int:
                 f"= {cfg.pas_par_mm():.1f} pas/mm ; vitesse max {cfg.vitesse_max_mm_s():.2f} mm/s.")
         ce.info("Vérifier que les DIP des DM860H donnent bien ces pas par tour.")
         ce.info(f"Translation sur le driver {cfg.DRIVER_DE_L_AXE[T]}, rotation sur le driver "
-                f"{cfg.DRIVER_DE_L_AXE[R]} (essai 2). La rotation est tenue, elle ne tourne pas, sauf choix 1.")
+                f"{cfg.DRIVER_DE_L_AXE[R]} (config.py). La rotation est tenue, elle ne tourne pas, sauf choix 1.")
         while True:
             choix = ce.menu("Menu", [("1", "Sens de la rotation"), ("2", "Sens de la translation"),
                                      ("3", "Prise d'origine"), ("4", "Course et distance d'arrêt"),

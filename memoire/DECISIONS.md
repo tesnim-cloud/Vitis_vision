@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 (17:30) : essais
+- [D] Julien : essais renseignés par fonction (driver 2 = translation, driver 1 = rotation, jamais redemandé) ; essais devenus inutiles supprimés (essai 2).
+- [C] Saccades au-dessus de ~4000 pas/s : émission par fil Python (thread_v3). Essai 1 passe par défaut en tx_pulse (lgpio, cadencé en C).
+
 ## 14/12/2026 (17:00) : E/S de la machine vision 1
 - [C] DM860H : 4,86 A efficace (RMS).
 - [C] E/S utilisées : 2 drivers (1 rotation, 2 translation), 2 EV (coupe GPA2, mandrin GPA3), 3 galets NF (0x26 GPB3 origine, GPB2 fin, GPB4 intermédiaire). Le reste du PCB est inutilisé.

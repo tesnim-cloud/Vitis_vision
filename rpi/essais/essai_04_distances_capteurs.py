@@ -5,7 +5,7 @@ essai_04_distances_capteurs.py : distances entre les trois capteurs de translati
 Demande de Julien (14/12/2026) : mesurer la distance relative entre chaque capteur
 (galet d'origine, capteur intermédiaire, galet de fin), et sa répétabilité.
 
-À faire APRÈS l'essai 2 (capteurs et drivers identifiés) et APRÈS l'essai 3,
+Translation = driver 2 (config.py, 14/12). À faire APRÈS l'essai 3,
 parties 1 à 3 (sens de la translation juste, prise d'origine qui marche).
 Lancement sans argument (Geany : F5). --simulation : déroulé sur PC (géométrie FICTIVE).
 Utilise le vrai code des axes (vitis_rpi/axes.py) : galets surveillés, budget de

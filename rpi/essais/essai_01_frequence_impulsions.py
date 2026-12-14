@@ -6,18 +6,16 @@ essai_01_frequence_impulsions.py : fréquence maximale des impulsions PUL sur la
 Machine vision 1, Vitis Optima. Script autonome : aucune dépendance au code V3.
 Procédure complète : rpi/essais/README.md.
 
-    Partie A, SANS moteur (ENA = 1, 48 V coupé conseillé) :
+Machine (14/12, config.py) : driver 1 = ROTATION (PUL GPIO 17), driver 2 = TRANSLATION
+(PUL GPIO 27). Les deux DM860H : 6400 pas/tr, 4,86 A efficace. Le driver est déduit de
+l'axe : on ne le demande plus.
+
+    Partie A, SANS moteur (ENA = 1) : PUL du driver 2 (translation)
         python3 essai_01_frequence_impulsions.py a
-        python3 essai_01_frequence_impulsions.py a --frequences 1000,5000,20000 --bouclage 22
-
-    Partie B, AVEC moteur : TRANSLATION (aller-retour borné, galets surveillés)
-    ou ROTATION :
-        python3 essai_01_frequence_impulsions.py b --axe translation --driver 2
-        python3 essai_01_frequence_impulsions.py b --axe rotation --driver 1
-
-    Sur PC, sans matériel :
-        python essai_01_frequence_impulsions.py a --simulation
-        python essai_01_frequence_impulsions.py b --axe translation --driver 2 --simulation
+    Partie B, AVEC moteur : translation (aller-retour borné, galets surveillés) ou rotation
+        python3 essai_01_frequence_impulsions.py b --axe translation --methode tx_pulse
+    Sur PC, sans matériel : ajouter --simulation (jamais demandé au menu : sur la RPi,
+    une simulation donne des chiffres FAUX).
 
 Translation (ajoutée le 14/12, demande de Julien : la rotation a un défaut mécanique) :
 chaque palier est un ALLER puis un RETOUR du même nombre de pas, borné par la place
@@ -58,7 +56,7 @@ import time
 from pathlib import Path
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  CONSTANTES : À VÉRIFIER SUR LE PCB DU 10/12/2026
+#  CONSTANTES : reprises de la V3, confirmées au banc le 14/12 (essais 0 et 2)
 #  Toutes reprises de Vitis-Optima/indus_V3 (lecture seule), ligne citée.
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -77,10 +75,9 @@ DRIVERS = {
     1: {"pul": 17, "bit_dir": 7, "bit_ena": 0},   # config.py l. 134, 245-246
     2: {"pul": 27, "bit_dir": 6, "bit_ena": 1},   # config.py l. 135, 247-248
 }
-# Quel driver porte quel axe : relevé par l'essai 2 et reporté dans config.py
-# (DRIVER_DE_L_AXE ; 14/12 : driver 1 = rotation, driver 2 = translation).
-# Le menu le propose par défaut.
-MCP_ENTREES_ADDR = 0x26                   # config.py : galets sur le port B (essai 2 du 14/12)
+# Quel driver porte quel axe : config.py (DRIVER_DE_L_AXE ; 14/12 : driver 1 = rotation,
+# driver 2 = translation). Déduit de l'axe, jamais demandé.
+MCP_ENTREES_ADDR = 0x26                   # config.py : galets sur le port B (relevé du 14/12)
 _GPIOA = 0x12                             # registre de lecture des entrées (BANK = 0)
 MARGE_GALET_MM = 2.0                      # choix de l'essai : garde retirée de la place libre
 PERIODE_SURVEILLANCE_S = 0.002            # lecture des galets toutes les 2 ms (choix de l'essai)
@@ -90,6 +87,14 @@ def _config():
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from vitis_rpi import config as cfg       # noqa: PLC0415
     return cfg
+
+
+def nom_driver(numero: int) -> str:
+    """« driver 2 (translation) »."""
+    for axe in ("translation", "rotation"):
+        if driver_config(axe) == str(numero):
+            return f"driver {numero} ({axe})"
+    return f"driver {numero} (inutilisé)"
 
 
 def driver_config(axe: str) -> str:
@@ -126,7 +131,7 @@ PAS_PAR_TOUR_DEFAUT = 6400                # D 14/12 : les deux DM860H réglés �
 # Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860H à 4,86 A efficace.
 VITESSE_DEMARRAGE_DEG_S = 1.0             # config.py l. 354 (« à ajuster » en V3)
 DUREE_RAMPE_S = 2.0                       # config.py l. 355
-PAS_VIS_MM = 1.5                          # vis de M1 (memoire/11 § 6, décision du 09/12)
+PAS_VIS_MM = 1.5                          # vis de la translation (memoire/11 § 6, décision du 09/12)
 
 # Registres MCP23017, BANK = 0 (libs/materiel.py l. 36-40)
 _IODIRA, _IOCON, _GPPUA, _OLATA = 0x00, 0x0A, 0x0C, 0x14
@@ -609,7 +614,7 @@ def partie_a(m: Materiel, args, arret: threading.Event) -> None:
             raise SystemExit(f"méthode inconnue : {methode} (choix : {', '.join(METHODES)})")
     res = Resultats("a", COLONNES_A, args.simulation)
     bouclage = Bouclage(m)
-    print(f"\n  PUL du driver {args.driver} = GPIO {broche} ; ENA de tous les drivers = 1 (libres)")
+    print(f"\n  PUL du {nom_driver(args.driver)} = GPIO {broche} ; ENA de tous les drivers = 1 (libres)")
     print(f"  Bouclage : {'GPIO ' + str(m.broche_bouclage) if m.broche_bouclage is not None else 'aucun'}")
     print(f"  Résultats : {res.chemin}\n")
     print(f"  {'méthode':<14}{'demandée':>10}{'obtenue':>10}{'relue':>10}"
@@ -665,7 +670,7 @@ def partie_a(m: Materiel, args, arret: threading.Event) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  PARTIE B : avec moteur, ROTATION M2 SEULEMENT
+#  PARTIE B : avec moteur, translation (aller-retour borné) ou rotation
 # ═══════════════════════════════════════════════════════════════════════════
 
 def vitesse_rampe(t: float, v0: float, v1: float, duree: float) -> float:
@@ -786,13 +791,13 @@ def partie_b(m: Materiel, args, arret: threading.Event) -> None:
     v0 = VITESSE_DEMARRAGE_DEG_S * pas_tour / 360.0
     translation = args.axe == "translation"
     print(f"\n  PARTIE B : AVEC MOTEUR, {args.axe.upper()}.")
-    print(f"  Driver choisi : {args.driver} (PUL GPIO {driver['pul']}, DIR 0x25 GPA{driver['bit_dir']},"
-          f" ENA 0x25 GPB{driver['bit_ena']}). Config.py : driver {driver_config(args.axe)} pour cet axe.")
+    print(f"  {nom_driver(args.driver).capitalize()} : PUL GPIO {driver['pul']}, DIR 0x25 GPA{driver['bit_dir']},"
+          f" ENA 0x25 GPB{driver['bit_ena']} ; {pas_tour} pas/tr ; méthode {args.methode}.")
     galets, pas_max = None, None
     if translation:
         galets = galets_config()
         if not galets:
-            print("  Abandon : galets illisibles dans vitis_rpi/config.py (essai 2 d'abord).")
+            print("  Abandon : galets illisibles dans vitis_rpi/config.py.")
             return
         print("  Chaque palier = ALLER puis RETOUR du même nombre de pas : le chariot revient au départ.")
         print("  Galets surveillés : " + ", ".join(f"{n} 0x{a:02X} GP{p}{b} {c}" for n, (a, p, b, c) in galets.items())
@@ -816,17 +821,12 @@ def partie_b(m: Materiel, args, arret: threading.Event) -> None:
         pas_max = int(course_mm / PAS_VIS_MM * pas_tour)
         print(f"  Aller-retour au plus {course_mm:.1f} mm ({pas_max} pas), garde de {MARGE_GALET_MM:g} mm.")
         mot = "TRANSLATION"
-        question = (f"Le driver {args.driver} porte-t-il le moteur de TRANSLATION, chariot au milieu, "
-                    "main sur l'AU ? Taper TRANSLATION pour continuer :")
+        question = "Chariot au milieu, main sur l'AU ? Taper TRANSLATION pour continuer :"
     else:
         mot = "ROTATION"
-        question = (f"Le driver {args.driver} est-il branché sur le moteur de ROTATION, mains hors du "
-                    "mandrin ? Taper ROTATION pour continuer :")
+        question = "Mains hors du mandrin, mandrin vide ? Taper ROTATION pour continuer :"
     if demander(question) != mot.lower():
         print("  Abandon : aucune impulsion émise.")
-        return
-    if demander(f"Les DIP SW5-SW8 du driver donnent-ils {pas_tour} pas/tr ? [o/n]") != "o":
-        print("  Abandon : relancer avec --pas-par-tour égal au réglage des DIP.")
         return
     if translation:
         print("  Faire un repère fin sur le chariot et un repère fixe en face (ou un comparateur).")
@@ -947,8 +947,8 @@ def lire_arguments(argv=None):
 
     a = sous.add_parser("a", help="sans moteur (ENA = 1)")
     a.add_argument("--simulation", action="store_true", default=argparse.SUPPRESS)
-    a.add_argument("--driver", type=int, choices=sorted(DRIVERS), default=1,
-                   help="driver dont la broche PUL est utilisée (défaut 1 = GPIO 17)")
+    a.add_argument("--driver", type=int, choices=sorted(DRIVERS), default=None,
+                   help="broche PUL utilisée (défaut : driver de la translation, config.py)")
     a.add_argument("--frequences", default=FREQUENCES_A_DEFAUT, help="liste en pas/s, séparée par des virgules")
     a.add_argument("--methodes", default=",".join(METHODES), help=f"parmi {', '.join(METHODES)}")
     a.add_argument("--duree", type=float, default=2.0, help="durée visée par mesure, s (défaut 2)")
@@ -961,17 +961,21 @@ def lire_arguments(argv=None):
     b.add_argument("--simulation", action="store_true", default=argparse.SUPPRESS)
     b.add_argument("--axe", choices=("translation", "rotation"), default="translation",
                    help="moteur essayé (défaut translation, 14/12)")
-    b.add_argument("--driver", type=int, choices=sorted(DRIVERS), required=True,
-                   help="driver du moteur essayé (essai 2 : 1 = rotation, 2 = translation)")
+    b.add_argument("--driver", type=int, choices=sorted(DRIVERS), default=None,
+                   help="défaut : driver de l'axe dans config.py (1 = rotation, 2 = translation)")
     b.add_argument("--pas-par-tour", type=int, default=PAS_PAR_TOUR_DEFAUT,
                    help="réglage des DIP SW5-SW8 (défaut 6400, réglage du 14/12)")
-    b.add_argument("--methode", choices=METHODES, default="thread_v3")
+    b.add_argument("--methode", choices=METHODES, default="tx_pulse",
+                   help="défaut tx_pulse (14/12) : thread_v3 saccade au-dessus de ~4000 pas/s")
     b.add_argument("--tours", type=int, default=5, help="rotation : tours entiers minimum par palier")
     b.add_argument("--rampe-s", type=float, default=DUREE_RAMPE_S, help="durée de chaque rampe, s")
     b.add_argument("--palier-s", type=float, default=3.0, help="durée visée du palier, s")
     b.add_argument("--dir", type=int, choices=(0, 1), default=0, help="niveau de DIR")
     b.add_argument("--largeur-us", type=float, default=LARGEUR_IMPULSION_US)
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.driver is None:
+        args.driver = int(driver_config(getattr(args, "axe", "translation")))
+    return args
 
 
 def arguments_au_menu() -> list[str]:
@@ -983,27 +987,23 @@ def arguments_au_menu() -> list[str]:
         return r or defaut
     print("=" * 64)
     print("  ESSAI 1 : FRÉQUENCE DES IMPULSIONS PUL")
-    print("  Partie B : faire d'abord l'essai 2 (quel driver porte quel moteur, galets).")
+    print(f"  Translation = driver {driver_config('translation')}, rotation = driver {driver_config('rotation')}"
+          f" ; {PAS_PAR_TOUR_DEFAUT} pas/tr, 4,86 A efficace.")
     print("=" * 64)
-    print("   a. Partie A : sans moteur (moteurs libres), mesure de ce que la RPi sait émettre")
-    print("   b. Partie B : avec moteur, paliers croissants (translation en aller-retour, ou rotation)")
+    print(f"   a. Partie A : sans moteur, ce que la RPi sait émettre (PUL du driver {driver_config('translation')})")
+    print("   t. Partie B : moteur de TRANSLATION, aller-retour borné, galets surveillés")
+    print("   r. Partie B : moteur de ROTATION")
     partie = ""
-    while partie not in ("a", "b"):
-        partie = question("Partie", "a").lower()
-    argv = [partie]
-    if partie == "b":
-        axe = ""
-        while axe not in ("t", "r"):
-            axe = question("Moteur : t = translation, r = rotation", "t").lower()
-        axe = "translation" if axe == "t" else "rotation"
-        argv += ["--axe", axe, "--driver", question("Numéro du driver (1 ou 2)", driver_config(axe))]
-    else:
-        argv += ["--driver", question("Numéro du driver (1 ou 2)", driver_config("translation"))]
-    if partie == "b":
-        argv += ["--pas-par-tour", question("Pas par tour réglés sur les DIP du driver", str(PAS_PAR_TOUR_DEFAUT))]
-    if question("Simulation (PC, sans matériel) ? o/n", "n").lower() == "o":
-        argv.append("--simulation")
-    return argv
+    while partie not in ("a", "t", "r"):
+        partie = question("Choix", "t").lower()
+    if partie == "a":
+        return ["a"]
+    print("\n  Méthodes : tx_pulse = lgpio cadence en C (régulier) ; thread_v3 = fil Python")
+    print("  comme la V3 (saccade au-dessus de ~4000 pas/s) ; boucle_active = Python sans sleep.")
+    methode = ""
+    while methode not in METHODES:
+        methode = question("Méthode", "tx_pulse").lower()
+    return ["b", "--axe", "translation" if partie == "t" else "rotation", "--methode", methode]
 
 
 def main(argv=None) -> int:

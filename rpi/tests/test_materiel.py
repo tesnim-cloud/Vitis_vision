@@ -181,8 +181,9 @@ class Sorties(Base):
 
     def test_lecture(self):
         self.bus.regs[(cfg.MCP_ENTREES_ADDR, 0x12)] = 0xF0
-        self.bus.regs[(cfg.MCP_ENTREES_ADDR, 0x13)] = 0xFD
-        self.assertEqual(self.m.lire_ports(cfg.MCP_ENTREES_ADDR), (0xF0, 0xFD))
+        b = 0xFF & ~(1 << cfg.CAPTEURS_TRANSLATION[cfg.CAPTEUR_ORIGINE]["bit"])
+        self.bus.regs[(cfg.MCP_ENTREES_ADDR, 0x13)] = b
+        self.assertEqual(self.m.lire_ports(cfg.MCP_ENTREES_ADDR), (0xF0, b))
         self.assertEqual(self.m.lire_entree(cfg.CAPTEURS_TRANSLATION[cfg.CAPTEUR_ORIGINE]), 0)
 
 

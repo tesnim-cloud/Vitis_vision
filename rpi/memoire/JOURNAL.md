@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 14/12/2026 (15:35) : trois galets reportés dans config.py
+Test au fil (choix 5, 15:31), dans l'ordre origine, intermédiaire, fin : [C] origine 0x26 GPB3, intermédiaire 0x26 GPB4, fin 0x26 GPB2 ; les trois 0 au repos, 1 actionnés = NF. Reporté dans config.py (`CAPTEURS_TRANSLATION`, retiré des « à vérifier »). `KM1_ENTREE` déplacé de GPB3 (pris) à GPB1 [H] (non câblé). Tests du simulateur, du matériel, de config et de l'origine rendus indépendants du contact (NO / NF) : 278 tests verts. Suite : essai 1 (fréquence), puis 3, puis 4 (distances).
+
 ## 14/12/2026 (15:20) : galet de fin, test d'une entrée du MCP
 Copie d'écran après recâblage : identique à la précédente (mêmes heures 15:12:09 et 15:12:12) ; à refaire. Question de Julien : comment savoir si le MCP ou un port est cassé ? Réponse : 0x26 port B répond et deux de ses entrées (GPB3, GPB4) changent : la puce et le port vivent. Test d'une entrée : choix 5 de l'essai 2 en marche, un fil entre la borne de l'entrée et le 0 V du PCB : 1 → 0 attendu (pull-up). Change : entrée bonne, défaut côté galet ou câble. Ne change pas : piste, borne ou broche du MCP. Mesures au multimètre (tension d'entrée ouverte : environ la tension d'alimentation du MCP, à vérifier). Aucun code ajouté.
 

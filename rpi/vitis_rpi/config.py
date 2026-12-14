@@ -213,14 +213,15 @@ ANGLE_MAX_PAR_ORDRE_DEG = 3600.0         # [H] borne d'un ordre 4 (10 tours)
 # ═══════════════════════════════════════════════════════════════════════════
 #  CAPTEURS DE TRANSLATION  (galets, sur les entrées des butées de la V3)
 # ═══════════════════════════════════════════════════════════════════════════
-# D 10/12 : origine GPB1, fin GPB4, intermédiaire GPB2 (0x26), À VÉRIFIER (essai_02).
+# Relevé par essai_02 le 14/12 (Julien, entrées en direct) : origine GPB3, intermédiaire
+# GPB4, fin GPB2 (0x26), les trois à 0 au repos et 1 actionnés = contacts NF.
+# (D 10/12 supposait origine GPB1, fin GPB4, intermédiaire GPB2, en NO.)
 # Contact : "NO" ou "NF", avec pull-up. NO : actionné = niveau 0 (V3 l. 215-219).
-# NF : actionné = niveau 1, fil coupé = vu actionné = arrêt (proposé, memoire/QUESTIONS).
-# [H] NO par défaut, comme la V3 : même câblage. À VÉRIFIER (essai_02).
+# NF : actionné = niveau 1, fil coupé = vu actionné = arrêt (le plus sûr).
 CAPTEURS_TRANSLATION = {
-    CAPTEUR_ORIGINE: {"mcp": 0x26, "port": "B", "bit": 1, "contact": "NO"},
-    CAPTEUR_FIN: {"mcp": 0x26, "port": "B", "bit": 4, "contact": "NO"},
-    CAPTEUR_INTERMEDIAIRE: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NO"},
+    CAPTEUR_ORIGINE: {"mcp": 0x26, "port": "B", "bit": 3, "contact": "NF"},
+    CAPTEUR_FIN: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NF"},
+    CAPTEUR_INTERMEDIAIRE: {"mcp": 0x26, "port": "B", "bit": 4, "contact": "NF"},
 }
 
 ANTI_REBOND_CAPTEUR_S = 0.02      # V3 l. 223 : confirmation par stabilité
@@ -233,10 +234,12 @@ ARRET_THREAD_MAX_S = 0.2              # V3 l. 482
 # ═══════════════════════════════════════════════════════════════════════════
 #  CONTACT AUXILIAIRE DE KM1  (puissance 48 V / 24 V, AU)  P § 6.5
 # ═══════════════════════════════════════════════════════════════════════════
-# Pas câblé au 10/12 (D 10/12). Prévu sur 0x26 GPB3 (4e entrée de butée libre) [H].
+# Pas câblé (D 10/12). GPB3 (prévu d'abord) porte le galet d'origine depuis le 14/12 :
+# prévu sur 0x26 GPB1, entrée de butée de la V3 restée libre [H].
+# Au 14/12, l'AU coupe aussi la RPi (memoire/05 C20) : ce contact ne servirait à rien.
 # Absent : "puissance" = null, risque écrit au journal au démarrage.
 KM1_CONTACT_PRESENT = False
-KM1_ENTREE = {"mcp": 0x26, "port": "B", "bit": 3}
+KM1_ENTREE = {"mcp": 0x26, "port": "B", "bit": 1}
 # "NO" : contact fermé quand KM1 est collé (puissance présente) → niveau 0. À VÉRIFIER.
 KM1_CONTACT = "NO"
 ANTI_REBOND_KM1_S = 0.05          # [H] À VÉRIFIER
@@ -289,7 +292,6 @@ A_VERIFIER = {
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
     "DEPASSEMENT_APPROCHE_MM": "essai_03 : jeu de la vis",
-    "CAPTEURS_TRANSLATION": "essai_02 : bits et contacts NO / NF des galets",
     "KM1_CONTACT_PRESENT": "câblage du contact auxiliaire de l'AU",
     "TEMPS_MANOEUVRE_MANDRIN_S": "banc : chronométrer les mors",
     "TEMPS_COUPE_S": "banc : course de la lame",

@@ -204,9 +204,14 @@ class TestOrigine(BaseAxes):
         self.assertLess(self.sim.position_mm(), 30.2 + cfg.DEGAGEMENT_MAX_MM + 0.2)
 
     def test_origine_non_trouvee(self):
-        with mock.patch.object(cfg, "COURSE_MAX_RECHERCHE_MM", 5.0):
-            self.creer(cablage_test(position_initiale_mm=3.5))
-            self.sim.couper_fil(cfg.CAPTEUR_ORIGINE)        # NO : galet jamais vu
+        # Galet d'origine NO, fil coupé : jamais vu. (En NF, fil coupé = vu actionné : E22.)
+        capteurs = {k: dict(v) for k, v in cfg.CAPTEURS_TRANSLATION.items()}
+        capteurs[cfg.CAPTEUR_ORIGINE]["contact"] = "NO"
+        with mock.patch.object(cfg, "COURSE_MAX_RECHERCHE_MM", 5.0), \
+                mock.patch.object(cfg, "CAPTEURS_TRANSLATION", capteurs):
+            self.creer(cablage_test(capteurs={k: dict(v) for k, v in capteurs.items()},
+                                    position_initiale_mm=3.5))
+            self.sim.couper_fil(cfg.CAPTEUR_ORIGINE)
             with self.assertRaises(ax.ErreurAxe) as e:
                 self.axes.origine()
         self.assertEqual(e.exception.code, "E21")

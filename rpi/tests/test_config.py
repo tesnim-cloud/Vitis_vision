@@ -19,9 +19,11 @@ class ConfigLivree(unittest.TestCase):
         self.assertEqual(cfg.DRIVER_DE_L_AXE, {"translation": 1, "rotation": 2})
         self.assertEqual(cfg.DRIVERS_PCB[1], {"pul_gpio": 17, "bit_dir": 7, "bit_ena": 0})
         self.assertEqual(cfg.DRIVERS_PCB[2], {"pul_gpio": 27, "bit_dir": 6, "bit_ena": 1})
-        self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_origine"]["bit"], 1)
-        self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_fin"]["bit"], 4)
-        self.assertEqual(cfg.CAPTEURS_TRANSLATION["intermediaire"]["bit"], 2)
+        # Relevés par essai_02 le 14/12 : origine GPB3, fin GPB2, intermédiaire GPB4, NF.
+        self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_origine"]["bit"], 3)
+        self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_fin"]["bit"], 2)
+        self.assertEqual(cfg.CAPTEURS_TRANSLATION["intermediaire"]["bit"], 4)
+        self.assertTrue(all(c["contact"] == "NF" for c in cfg.CAPTEURS_TRANSLATION.values()))
         self.assertEqual(cfg.EV_BIT, {"mandrin": 3, "coupe": 2})   # essai_02 du 14/12
         self.assertFalse(cfg.KM1_CONTACT_PRESENT)
 
@@ -90,7 +92,7 @@ class ErreursDetectees(unittest.TestCase):
 
     def test_deux_capteurs_meme_entree(self):
         capteurs = {k: dict(v) for k, v in cfg.CAPTEURS_TRANSLATION.items()}
-        capteurs["fdc_fin"]["bit"] = 1
+        capteurs["fdc_fin"]["bit"] = capteurs["fdc_origine"]["bit"]
         self._refuse("CAPTEURS_TRANSLATION", capteurs, "même entrée")
 
     def test_contact_inconnu(self):
@@ -100,7 +102,7 @@ class ErreursDetectees(unittest.TestCase):
 
     def test_km1_sur_un_capteur(self):
         with mock.patch.object(cfg, "KM1_CONTACT_PRESENT", True):
-            self._refuse("KM1_ENTREE", {"mcp": 0x26, "port": "B", "bit": 1}, "même entrée")
+            self._refuse("KM1_ENTREE", {"mcp": 0x26, "port": "B", "bit": 3}, "même entrée")
 
     def test_km1_present_valide(self):
         with mock.patch.object(cfg, "KM1_CONTACT_PRESENT", True):

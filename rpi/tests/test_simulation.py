@@ -31,6 +31,15 @@ def niveau(materiel, nom):
     return materiel.lire_entree(cfg.CAPTEURS_TRANSLATION[nom])
 
 
+def actionne(nom):
+    """Niveau attendu capteur actionné, selon son contact dans config.py (NO / NF)."""
+    return cfg.niveau_actionne(cfg.CAPTEURS_TRANSLATION[nom]["contact"])
+
+
+def repos(nom):
+    return 1 - actionne(nom)
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.m = MaterielSimule()
@@ -180,12 +189,12 @@ class Mouvements(Base):
 class Capteurs(Base):
     def test_au_repos_aucun_capteur(self):
         for nom in cfg.CAPTEURS:
-            self.assertEqual(niveau(self.m, nom), 1 - cfg.niveau_actionne("NO"), nom)
+            self.assertEqual(niveau(self.m, nom), repos(nom), nom)
 
     def test_origine_avec_hysteresis(self):
         self.m.pousser_chariot(-50.0)                       # x = 0
         self.assertTrue(self.m.capteur_actionne(cfg.CAPTEUR_ORIGINE))
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_ORIGINE), 0)    # NO actionné = 0
+        self.assertEqual(niveau(self.m, cfg.CAPTEUR_ORIGINE), actionne(cfg.CAPTEUR_ORIGINE))
         self.m.pousser_chariot(0.3)                         # dans l'hystérésis
         self.assertTrue(self.m.capteur_actionne(cfg.CAPTEUR_ORIGINE))
         self.m.pousser_chariot(0.3)
@@ -194,18 +203,24 @@ class Capteurs(Base):
     def test_fin_et_intermediaire(self):
         c = self.m.cablage
         self.m.pousser_chariot(c.position_intermediaire_mm - c.position_initiale_mm)
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_INTERMEDIAIRE), 0)
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_FIN), 1)
+        self.assertEqual(niveau(self.m, cfg.CAPTEUR_INTERMEDIAIRE), actionne(cfg.CAPTEUR_INTERMEDIAIRE))
+        self.assertEqual(niveau(self.m, cfg.CAPTEUR_FIN), repos(cfg.CAPTEUR_FIN))
         self.m.pousser_chariot(c.course_mm - c.position_intermediaire_mm)
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_FIN), 0)
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_INTERMEDIAIRE), 1)
+        self.assertEqual(niveau(self.m, cfg.CAPTEUR_FIN), actionne(cfg.CAPTEUR_FIN))
+        self.assertEqual(niveau(self.m, cfg.CAPTEUR_INTERMEDIAIRE), repos(cfg.CAPTEUR_INTERMEDIAIRE))
 
     def test_lecture_des_ports_entier(self):
+        def attendu(fin_actionne):
+            b = 0xFF                                        # pull-up partout
+            for nom, e in cfg.CAPTEURS_TRANSLATION.items():
+                v = actionne(nom) if (nom == cfg.CAPTEUR_FIN and fin_actionne) else repos(nom)
+                b = (b | (1 << e["bit"])) if v else (b & ~(1 << e["bit"]))
+            return b
         a, b = self.m.lire_ports(cfg.MCP_ENTREES_ADDR)
-        self.assertEqual((a, b), (0xFF, 0xFF))              # pull-up partout
+        self.assertEqual((a, b), (0xFF, attendu(False)))
         self.m.forcer_capteur(cfg.CAPTEUR_FIN, True)
         a, b = self.m.lire_ports(cfg.MCP_ENTREES_ADDR)
-        self.assertEqual(b, 0xFF & ~(1 << cfg.CAPTEURS_TRANSLATION[cfg.CAPTEUR_FIN]["bit"]))
+        self.assertEqual(b, attendu(True))
         # Port A du 0x24 en sortie : relu = latch.
         self.m.ecrire_relais(cfg.EV_BIT[cfg.EV_COUPE], 1)
         a, _ = self.m.lire_ports(cfg.MCP_RELAIS_ADDR)
@@ -221,21 +236,31 @@ class Capteurs(Base):
         self.assertEqual(niveau(m, cfg.CAPTEUR_ORIGINE), 1)
 
     def test_fil_coupe(self):
-        self.m.forcer_capteur(cfg.CAPTEUR_FIN, True)
-        self.m.couper_fil(cfg.CAPTEUR_FIN)
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_FIN), 1)  # NO coupé : jamais vu
-        self.m.couper_fil(cfg.CAPTEUR_FIN, False)
-        self.assertEqual(niveau(self.m, cfg.CAPTEUR_FIN), 0)
+        for contact in ("NO", "NF"):
+            with self.subTest(contact=contact):
+                cablage = CablageSimule()
+                cablage.capteurs[cfg.CAPTEUR_FIN]["contact"] = contact
+                m = MaterielSimule(cablage)
+                m.ouvrir()
+                entree = dict(cablage.capteurs[cfg.CAPTEUR_FIN])
+                # NO : forcé actionné (0), fil coupé → 1 = jamais vu.
+                # NF : au repos (0), fil coupé → 1 = vu actionné (arrêt).
+                m.forcer_capteur(cfg.CAPTEUR_FIN, contact == "NO")
+                self.assertEqual(m.lire_entree(entree), 0)
+                m.couper_fil(cfg.CAPTEUR_FIN)
+                self.assertEqual(m.lire_entree(entree), 1)
+                m.couper_fil(cfg.CAPTEUR_FIN, False)
+                self.assertEqual(m.lire_entree(entree), 0)
 
     def test_capteur_ailleurs_que_prevu(self):
         # Câblage réel différent de config.py : l'entrée prévue ne voit rien.
         cablage = CablageSimule()
-        cablage.capteurs[cfg.CAPTEUR_ORIGINE]["bit"] = 3
+        cablage.capteurs[cfg.CAPTEUR_ORIGINE].update(bit=1, contact="NO")
         m = MaterielSimule(cablage)
         m.ouvrir()
         m.forcer_capteur(cfg.CAPTEUR_ORIGINE, True)
-        self.assertEqual(niveau(m, cfg.CAPTEUR_ORIGINE), 1)
-        self.assertEqual(m.lire_entree({"mcp": 0x26, "port": "B", "bit": 3}), 0)
+        self.assertEqual(niveau(m, cfg.CAPTEUR_ORIGINE), 1)   # rien sur l'entrée prévue : pull-up
+        self.assertEqual(m.lire_entree({"mcp": 0x26, "port": "B", "bit": 1}), 0)
 
 
 class Km1(unittest.TestCase):

@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 14/12/2026 (16:50) : essai 1 sur la translation
+- [D] Julien : essai 1 (fréquence) et essai 3 sur la translation, la rotation ayant un défaut mécanique. Translation de l'essai 1 en aller-retour borné par la place libre mesurée, galets surveillés.
+
 ## 14/12/2026 (16:30) : drivers
 - [C] Driver 1 (PUL GPIO 17) = rotation, driver 2 (PUL GPIO 27) = translation. Remplace D 10/12.
 

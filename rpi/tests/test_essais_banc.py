@@ -189,3 +189,77 @@ class TestEssai04(_Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEssai01Translation(unittest.TestCase):
+    """Essai 1, partie B en translation (14/12) : aller-retour borné, galets surveillés."""
+
+    def setUp(self):
+        self.e1 = importlib.import_module("essai_01_frequence_impulsions")
+        self._dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dossier.cleanup)
+        p = mock.patch.object(self.e1, "DOSSIER_RESULTATS", Path(self._dossier.name))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def lancer(self, reponses, galets_vus=None, rampe_s="0.05"):
+        """Partie B simulée ; galets_vus(n) donne les galets actionnés à la n-ième lecture."""
+        e1 = self.e1
+        args = e1.lire_arguments(["b", "--axe", "translation", "--driver", "2", "--simulation",
+                                  "--rampe-s", rampe_s, "--palier-s", "0.05"])
+        args.simulation = True
+        m = e1.Materiel(True)
+        m.ouvrir([27, 17], None)
+        lectures = {"n": 0}
+        if galets_vus is not None:
+            def faux(_galets):
+                lectures["n"] += 1
+                return galets_vus(lectures["n"])
+            m.galets_actionnes = faux
+        sortie = []
+        it = iter(reponses)
+        with mock.patch.object(builtins, "input", lambda *_a: next(it)), \
+                mock.patch.object(builtins, "print", lambda *a, **_k: sortie.append(" ".join(map(str, a)))):
+            e1.partie_b(m, args, e1.threading.Event())
+        m.fermer()
+        return "\n".join(sortie), lectures["n"]
+
+    def test_galets_lus_dans_config(self):
+        g = self.e1.galets_config()
+        self.assertEqual(g[cfg.CAPTEUR_ORIGINE], (0x26, "B", 3, "NF"))
+        self.assertEqual(g[cfg.CAPTEUR_FIN], (0x26, "B", 2, "NF"))
+        self.assertEqual(self.e1.driver_config("translation"), "2")
+        self.assertEqual(self.e1.driver_config("rotation"), "1")
+
+    def test_profil_borne(self):
+        e1 = self.e1
+        p = e1.profil_borne(17.8, 2000, 0.5, 3.0, 3000)
+        self.assertLessEqual(len(p), 3000)
+        self.assertIsNone(e1.profil_borne(17.8, 20000, 2.0, 3.0, 1000))   # rampes trop longues
+
+    def test_aller_retour_meme_nombre_de_pas(self):
+        texte, _ = self.lancer(["40", "TRANSLATION", "o", "800", "o", "o", "n", "", "q"])
+        csv = next(Path(self._dossier.name).glob("*.csv")).read_text(encoding="utf-8")
+        ligne = csv.splitlines()[1].split(";")
+        aller, retour = ligne[13].split("/")
+        self.assertEqual(aller, retour)
+        self.assertEqual(int(aller), int(ligne[12]))
+
+    def test_galet_arrete_sans_retour(self):
+        texte, _ = self.lancer(["40", "TRANSLATION", "o", "800", "o", "n", ""],
+                               galets_vus=lambda n: [] if n < 4 else [cfg.CAPTEUR_FIN])
+        self.assertIn("ARRÊT : galet actionné (fdc_fin)", texte)
+        csv = next(Path(self._dossier.name).glob("*.csv")).read_text(encoding="utf-8")
+        ligne = csv.splitlines()[1].split(";")
+        self.assertNotIn("/", ligne[13])                  # pas de retour
+        self.assertEqual(ligne[18], "fdc_fin")
+
+    def test_refus_si_galet_deja_actionne_ou_place_trop_courte(self):
+        texte, _ = self.lancer([], galets_vus=lambda n: [cfg.CAPTEUR_ORIGINE])
+        self.assertIn("galet déjà actionné", texte)
+        texte, _ = self.lancer(["3"])
+        self.assertIn("Abandon : il faut au moins", texte)
+
+    def test_rampes_trop_longues_refusees(self):
+        texte, _ = self.lancer(["3.6", "TRANSLATION", "o", "20000", "q"], rampe_s="2")   # 6826 pas utiles
+        self.assertIn("Refusé : les rampes", texte)

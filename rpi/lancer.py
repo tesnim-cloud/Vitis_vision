@@ -30,7 +30,7 @@ CHOIX = [
      [PY, "essais/essai_00_verification_systeme.py"]),
     ("2", "Essai 2 : qui est qui (capteurs, relais, drivers)",
      [PY, "essais/essai_02_entrees_sorties.py"]),
-    ("1", "Essai 1 : vitesse maximale des impulsions (après l'essai 2)",
+    ("1", "Essai 1 : vitesse maximale des impulsions (translation, après l'essai 2)",
      [PY, "essais/essai_01_frequence_impulsions.py"]),
     ("3", "Essai 3 : sens, origine, course, distance d'arrêt",
      [PY, "essais/essai_03_sens_origine_course.py"]),

@@ -10,12 +10,20 @@ Procédure complète : rpi/essais/README.md.
         python3 essai_01_frequence_impulsions.py a
         python3 essai_01_frequence_impulsions.py a --frequences 1000,5000,20000 --bouclage 22
 
-    Partie B, AVEC moteur, ROTATION M2 SEULEMENT :
-        python3 essai_01_frequence_impulsions.py b --driver 2
+    Partie B, AVEC moteur : TRANSLATION (aller-retour borné, galets surveillés)
+    ou ROTATION :
+        python3 essai_01_frequence_impulsions.py b --axe translation --driver 2
+        python3 essai_01_frequence_impulsions.py b --axe rotation --driver 1
 
     Sur PC, sans matériel :
         python essai_01_frequence_impulsions.py a --simulation
-        python essai_01_frequence_impulsions.py b --driver 2 --simulation
+        python essai_01_frequence_impulsions.py b --axe translation --driver 2 --simulation
+
+Translation (ajoutée le 14/12, demande de Julien : la rotation a un défaut mécanique) :
+chaque palier est un ALLER puis un RETOUR du même nombre de pas, borné par la place
+libre mesurée à la main jusqu'au galet le plus proche. Les galets d'origine et de fin
+(0x26, lus dans vitis_rpi/config.py) sont surveillés pendant le mouvement : un galet
+actionné arrête les impulsions aussitôt, sans retour automatique.
 
 Méthodes d'émission comparées :
     thread_v3       thread Python + lgpio, comme la V3 (sleep puis impulsion
@@ -30,7 +38,7 @@ Non testé ici : PWM matériel du RP1 (/sys/class/pwm). Les broches PUL de la V3
 Sécurité :
   - refuse de démarrer si le service vitis-optima tourne (comme la V3) ;
   - au démarrage : relais à 0, ENA des 8 drivers à 1 (moteurs libres), PUL à 0 ;
-  - la translation M1 est INTERDITE dans ce script ;
+  - translation : aller-retour borné par la place libre, galets surveillés ;
   - arrêt sûr unique dans le `finally` (PUL à 0, ENA = 1, relais à 0),
     aussi sur Ctrl+C, SIGTERM et fermeture de la fenêtre (SIGHUP).
 """
@@ -69,18 +77,40 @@ DRIVERS = {
     1: {"pul": 17, "bit_dir": 7, "bit_ena": 0},   # config.py l. 134, 245-246
     2: {"pul": 27, "bit_dir": 6, "bit_ena": 1},   # config.py l. 135, 247-248
 }
-# Quel driver porte M2 (rotation) sur la machine vision : relevé par l'essai 2 et
-# reporté dans config.py (DRIVER_DE_L_AXE). Le menu le propose par défaut.
+# Quel driver porte quel axe : relevé par l'essai 2 et reporté dans config.py
+# (DRIVER_DE_L_AXE ; 14/12 : driver 1 = rotation, driver 2 = translation).
+# Le menu le propose par défaut.
+MCP_ENTREES_ADDR = 0x26                   # config.py : galets sur le port B (essai 2 du 14/12)
+_GPIOA = 0x12                             # registre de lecture des entrées (BANK = 0)
+MARGE_GALET_MM = 2.0                      # choix de l'essai : garde retirée de la place libre
+PERIODE_SURVEILLANCE_S = 0.002            # lecture des galets toutes les 2 ms (choix de l'essai)
 
 
-def driver_rotation_config() -> str:
-    """Driver de la rotation lu dans vitis_rpi/config.py (après l'essai 2), sinon « 2 »."""
+def _config():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from vitis_rpi import config as cfg       # noqa: PLC0415
+    return cfg
+
+
+def driver_config(axe: str) -> str:
+    """Driver de l'axe lu dans vitis_rpi/config.py, sinon le relevé du 14/12."""
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-        from vitis_rpi import config as cfg   # noqa: PLC0415
-        return str(cfg.DRIVER_DE_L_AXE[cfg.AXE_ROTATION])
+        cfg = _config()
+        return str(cfg.DRIVER_DE_L_AXE[cfg.AXE_TRANSLATION if axe == "translation" else cfg.AXE_ROTATION])
     except Exception:                          # noqa: BLE001 : essai autonome
-        return "2"
+        return "2" if axe == "translation" else "1"
+
+
+def galets_config() -> dict | None:
+    """Galets d'origine et de fin (config.py) : {nom: (mcp, port, bit, contact)}.
+    None si config.py est illisible : la translation est alors refusée."""
+    try:
+        cfg = _config()
+        return {nom: (e["mcp"], e["port"], e["bit"], e["contact"])
+                for nom, e in cfg.CAPTEURS_TRANSLATION.items()
+                if nom in (cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_FIN)}
+    except Exception:                          # noqa: BLE001
+        return None
 
 
 ENA_MOTEUR_EXCITE = 0                     # config.py l. 253 (étage non inverseur)
@@ -276,7 +306,9 @@ class Materiel:
         self._configurer_mcp(MCP_RELAIS_ADDR, (0x00, 0x00), (0x00, 0xFF))
         # 0x25 : DIR à 0, ENA des 8 drivers à 1 = moteurs libres (config.py l. 115, 255-257).
         self._configurer_mcp(MCP_DRIVERS_ADDR, (self.olat_dir, self.olat_ena), (0x00, 0x00))
-        print("  · relais à 0, ENA des 8 drivers à 1 (moteurs libres)")
+        # 0x26 : 16 entrées avec pull-up (config.py MCP_IODIR / MCP_GPPU) : galets.
+        self._configurer_mcp(MCP_ENTREES_ADDR, (0x00, 0x00), (0xFF, 0xFF))
+        print("  · relais à 0, ENA des 8 drivers à 1 (moteurs libres), entrées des galets prêtes")
         self.puce = self._ouvrir_puce()
         for broche in broches_pul:
             self.lg.gpio_claim_output(self.puce, broche, 0)
@@ -302,6 +334,19 @@ class Materiel:
                 return puce
             self.lg.gpiochip_close(puce)
         raise RuntimeError(f"aucune puce GPIO « {GPIO_CHIP_LIBELLE} » (ls /dev/gpiochip*)")
+
+    def galets_actionnes(self, galets: dict) -> list[str]:
+        """Noms des galets actionnés (pull-up : NO actionné = 0, NF actionné = 1)."""
+        ports = {}
+        res = []
+        for nom, (adresse, port, bit, contact) in galets.items():
+            cle = (adresse, port)
+            if cle not in ports:
+                ports[cle] = self.bus.read_byte_data(adresse, _GPIOA + (0 if port == "A" else 1))
+            niveau = (ports[cle] >> bit) & 1
+            if niveau == (0 if contact == "NO" else 1):
+                res.append(nom)
+        return res
 
     # ── DIR / ENA ─────────────────────────────────────────────────────────
     def ecrire_ena(self, bit: int, excite: bool) -> None:
@@ -488,6 +533,12 @@ def emettre_tx_pulse(m: Materiel, broche: int, segments: list[tuple[float, int]]
         if arret.is_set():
             break
         time.sleep(0.001)
+    if arret.is_set():
+        try:
+            lg.tx_pulse(puce, broche, 0, 0)          # vide la file : arrêt réel du train
+            lg.gpio_write(puce, broche, 0)
+        except Exception:                            # noqa: BLE001
+            pass
     return time.perf_counter() - t0
 
 
@@ -667,10 +718,62 @@ def segments_tx(periodes: list[float], ecart: float = 0.05) -> list[tuple[float,
     return segments
 
 
-COLONNES_B = ["heure", "methode", "driver", "pas_par_tour", "f_cible", "tours_par_s",
+class Surveillance:
+    """Thread qui lit les galets toutes les PERIODE_SURVEILLANCE_S pendant un mouvement
+    de translation. Un galet actionné (ou l'arrêt général) lève `stop` : les impulsions
+    s'arrêtent. Le thread d'impulsions n'utilise pas l'I2C : pas de conflit de bus."""
+
+    def __init__(self, m: Materiel, galets: dict, arret_general: threading.Event):
+        self.m, self.galets, self.arret_general = m, galets, arret_general
+        self.stop = threading.Event()
+        self.vus: list[str] = []
+        self.erreur: Exception | None = None
+        self._fin = threading.Event()
+        self._fil = threading.Thread(target=self._boucle, name="galets", daemon=True)
+
+    def _boucle(self):
+        while not self._fin.is_set():
+            if self.arret_general.is_set():
+                self.stop.set()
+                return
+            try:
+                vus = self.m.galets_actionnes(self.galets)
+            except Exception as e:                   # noqa: BLE001 : I2C perdu = arrêt
+                self.erreur = e
+                self.stop.set()
+                return
+            if vus:
+                self.vus = vus
+                self.stop.set()
+                return
+            time.sleep(PERIODE_SURVEILLANCE_S)
+
+    def __enter__(self):
+        self._fil.start()
+        return self
+
+    def __exit__(self, *_):
+        self._fin.set()
+        self._fil.join(1.0)
+
+
+def profil_borne(v0: float, v_cible: float, rampe_s: float, palier_s: float,
+                 pas_max: int) -> list[float] | None:
+    """Rampe, palier, rampe miroir, au plus `pas_max` pas (place libre). Le palier est
+    raccourci si besoin. None si les deux rampes seules dépassent pas_max."""
+    montee = periodes_rampe(v0, v_cible, rampe_s)
+    descente = list(reversed(montee))
+    reste = pas_max - len(montee) - len(descente)
+    if reste < 0:
+        return None
+    palier = min(int(v_cible * palier_s), reste)
+    return montee + [1.0 / v_cible] * palier + descente
+
+
+COLONNES_B = ["heure", "axe", "methode", "driver", "pas_par_tour", "f_cible", "tours_par_s",
               "deg_par_s", "mm_s_si_vis_1_5", "rampe_s", "palier_s", "tours_demandes",
               "pas_demandes", "pas_emis", "duree_s", "retard_max_us", "repere_en_place",
-              "bruit_ou_decrochage", "remarque"]
+              "bruit_ou_decrochage", "galet_vu", "remarque"]
 
 
 def demander(texte: str) -> str:
@@ -681,19 +784,54 @@ def partie_b(m: Materiel, args, arret: threading.Event) -> None:
     driver = DRIVERS[args.driver]
     pas_tour = args.pas_par_tour
     v0 = VITESSE_DEMARRAGE_DEG_S * pas_tour / 360.0
-    print("\n  PARTIE B : AVEC MOTEUR, ROTATION M2 SEULEMENT.")
-    print("  La translation M1 est INTERDITE dans ce script (pas de butée mécanique).")
+    translation = args.axe == "translation"
+    print(f"\n  PARTIE B : AVEC MOTEUR, {args.axe.upper()}.")
     print(f"  Driver choisi : {args.driver} (PUL GPIO {driver['pul']}, DIR 0x25 GPA{driver['bit_dir']},"
-          f" ENA 0x25 GPB{driver['bit_ena']}).")
-    if demander(f"Le driver {args.driver} est-il branché sur le moteur de ROTATION M2, et le moteur "
-                "de translation M1 est-il débranché ou hors tension ? Taper ROTATION pour continuer :") \
-            != "rotation":
+          f" ENA 0x25 GPB{driver['bit_ena']}). Config.py : driver {driver_config(args.axe)} pour cet axe.")
+    galets, pas_max = None, None
+    if translation:
+        galets = galets_config()
+        if not galets:
+            print("  Abandon : galets illisibles dans vitis_rpi/config.py (essai 2 d'abord).")
+            return
+        print("  Chaque palier = ALLER puis RETOUR du même nombre de pas : le chariot revient au départ.")
+        print("  Galets surveillés : " + ", ".join(f"{n} 0x{a:02X} GP{p}{b} {c}" for n, (a, p, b, c) in galets.items())
+              + ". Un galet actionné arrête tout, sans retour.")
+        print("  Pas de butée mécanique après les galets : main sur l'AU pendant les mouvements.")
+        deja = m.galets_actionnes(galets)
+        if deja:
+            print(f"  Abandon : galet déjà actionné ({', '.join(deja)}). Ramener le chariot au milieu.")
+            return
+        try:
+            libre = float(demander("Place libre du chariot jusqu'au galet le PLUS PROCHE (mm, mesurée) :")
+                          .replace(",", "."))
+        except ValueError:
+            print("  Abandon : nombre attendu.")
+            return
+        course_mm = libre - MARGE_GALET_MM
+        if course_mm < PAS_VIS_MM:
+            print(f"  Abandon : il faut au moins {PAS_VIS_MM + MARGE_GALET_MM:g} mm "
+                  f"(1 tour de vis + garde de {MARGE_GALET_MM:g} mm).")
+            return
+        pas_max = int(course_mm / PAS_VIS_MM * pas_tour)
+        print(f"  Aller-retour au plus {course_mm:.1f} mm ({pas_max} pas), garde de {MARGE_GALET_MM:g} mm.")
+        mot = "TRANSLATION"
+        question = (f"Le driver {args.driver} porte-t-il le moteur de TRANSLATION, chariot au milieu, "
+                    "main sur l'AU ? Taper TRANSLATION pour continuer :")
+    else:
+        mot = "ROTATION"
+        question = (f"Le driver {args.driver} est-il branché sur le moteur de ROTATION, mains hors du "
+                    "mandrin ? Taper ROTATION pour continuer :")
+    if demander(question) != mot.lower():
         print("  Abandon : aucune impulsion émise.")
         return
     if demander(f"Les DIP SW5-SW8 du driver donnent-ils {pas_tour} pas/tr ? [o/n]") != "o":
         print("  Abandon : relancer avec --pas-par-tour égal au réglage des DIP.")
         return
-    print("  Faire un repère visible sur le mandrin et un repère fixe en face.")
+    if translation:
+        print("  Faire un repère fin sur le chariot et un repère fixe en face (ou un comparateur).")
+    else:
+        print("  Faire un repère visible sur le mandrin et un repère fixe en face.")
     res = Resultats("b", COLONNES_B, args.simulation)
     print(f"  Résultats : {res.chemin}")
 
@@ -719,28 +857,70 @@ def partie_b(m: Materiel, args, arret: threading.Event) -> None:
         if larg < LARGEUR_MIN_US:
             print(f"  Refusé : impulsion de {larg:.2f} µs < {LARGEUR_MIN_US} µs (fiche).")
             continue
-        periodes, tours = profil_tours_entiers(v0, f_cible, args.rampe_s, args.palier_s,
-                                               pas_tour, args.tours)
-        duree_th = sum(periodes)
-        print(f"  {f_cible:.0f} pas/s = {f_cible / pas_tour:.3f} tr/s = {f_cible * 360 / pas_tour:.1f} °/s ;"
-              f" {tours} tours ({len(periodes)} pas), ≈ {duree_th:.1f} s. Ctrl+C = arrêt immédiat.")
+        if translation:
+            periodes = profil_borne(v0, f_cible, args.rampe_s, args.palier_s, pas_max)
+            if periodes is None:
+                print(f"  Refusé : les rampes de {args.rampe_s:g} s dépassent la place libre. "
+                      "Fréquence plus basse, ou --rampe-s plus court.")
+                continue
+            tours = round(len(periodes) / pas_tour, 2)
+            duree_th = 2 * sum(periodes)
+            print(f"  {f_cible:.0f} pas/s = {f_cible / pas_tour * PAS_VIS_MM:.3f} mm/s ; aller puis retour de"
+                  f" {len(periodes) / pas_tour * PAS_VIS_MM:.2f} mm ({len(periodes)} pas), ≈ {duree_th:.1f} s."
+                  " Ctrl+C = arrêt immédiat.")
+        else:
+            periodes, tours = profil_tours_entiers(v0, f_cible, args.rampe_s, args.palier_s,
+                                                   pas_tour, args.tours)
+            duree_th = sum(periodes)
+            print(f"  {f_cible:.0f} pas/s = {f_cible / pas_tour:.3f} tr/s = {f_cible * 360 / pas_tour:.1f} °/s ;"
+                  f" {tours} tours ({len(periodes)} pas), ≈ {duree_th:.1f} s. Ctrl+C = arrêt immédiat.")
         if demander("Lancer ? [o/n]") != "o":
             continue
-        t0 = time.perf_counter()
-        retard = ""
-        if args.methode == "tx_pulse":
-            emettre_tx_pulse(m, driver["pul"], segments_tx(periodes), args.largeur_us, arret)
-            pas_emis = ""          # inconnu sans bouclage : tx_pulse ne compte rien
-        else:
+
+        def emettre(stop: threading.Event):
+            if args.methode == "tx_pulse":
+                emettre_tx_pulse(m, driver["pul"], segments_tx(periodes), args.largeur_us, stop)
+                return "", 0.0     # inconnu sans bouclage : tx_pulse ne compte rien
             fronts, r = emettre_thread(m, driver["pul"], periodes, larg * 1e-6,
-                                       avec_sleep=(args.methode == "thread_v3"), arret=arret)
-            pas_emis, retard = len(fronts), round(r * 1e6, 1)
+                                       avec_sleep=(args.methode == "thread_v3"), arret=stop)
+            return len(fronts), r
+
+        t0 = time.perf_counter()
+        galet_vu = ""
+        if translation:
+            pas_emis, retard_s = [], 0.0
+            for sens in (args.dir, 1 - args.dir):           # aller, puis retour
+                m.ecrire_dir(driver["bit_dir"], sens)
+                time.sleep(DIR_AVANT_PAS_S)
+                with Surveillance(m, galets, arret) as surv:
+                    n, r = emettre(surv.stop)
+                pas_emis.append(n)
+                retard_s = max(retard_s, r)
+                if surv.vus or surv.erreur:
+                    galet_vu = ", ".join(surv.vus) or f"lecture I2C perdue ({surv.erreur})"
+                    break
+                if arret.is_set():
+                    break
+                time.sleep(0.3)
+            m.ecrire_dir(driver["bit_dir"], args.dir)
+            pas_emis = "/".join(str(p) for p in pas_emis)
+            retard = round(retard_s * 1e6, 1) if args.methode != "tx_pulse" else ""
+        else:
+            n, r = emettre(arret)
+            pas_emis, retard = n, (round(r * 1e6, 1) if args.methode != "tx_pulse" else "")
         duree = time.perf_counter() - t0
-        repere = demander("Le repère est-il revenu exactement en place ? [o/n/?]")
+        if galet_vu:
+            print(f"\n  ARRÊT : galet actionné ({galet_vu}). Impulsions coupées, pas de retour automatique.")
+            print("  Le chariot était trop près, ou la place libre est mal mesurée. Fin de la partie B :")
+            print("  ramener le chariot au milieu (moteurs libérés à la sortie) et relancer.")
+        texte_repere = ("Le chariot est-il revenu exactement à son repère ? [o/n/?]" if translation
+                        else "Le repère est-il revenu exactement en place ? [o/n/?]")
+        repere = "galet" if galet_vu else demander(texte_repere)
         bruit = demander("Bruit anormal, vibration ou décrochage entendu ? [o/n]")
         remarque = input("  Remarque (Entrée = aucune) : ").strip()
         res.ajouter({
-            "heure": time.strftime("%H:%M:%S"), "methode": args.methode, "driver": args.driver,
+            "heure": time.strftime("%H:%M:%S"), "axe": args.axe, "methode": args.methode,
+            "driver": args.driver, "galet_vu": galet_vu,
             "pas_par_tour": pas_tour, "f_cible": f_cible,
             "tours_par_s": round(f_cible / pas_tour, 4),
             "deg_par_s": round(f_cible * 360 / pas_tour, 2),
@@ -749,6 +929,8 @@ def partie_b(m: Materiel, args, arret: threading.Event) -> None:
             "pas_demandes": len(periodes), "pas_emis": pas_emis, "duree_s": round(duree, 3),
             "retard_max_us": retard, "repere_en_place": repere, "bruit_ou_decrochage": bruit,
             "remarque": remarque})
+        if galet_vu:
+            break
         if repere != "o":
             print("  Pas perdus probables : garder ce palier comme limite haute.")
     print(f"\n  CSV : {res.chemin}")
@@ -775,14 +957,16 @@ def lire_arguments(argv=None):
     a.add_argument("--bouclage", type=int, default=None,
                    help="GPIO BCM d'entrée relié par un fil à la broche PUL (optionnel)")
 
-    b = sous.add_parser("b", help="avec moteur, rotation M2 seulement")
+    b = sous.add_parser("b", help="avec moteur : translation (aller-retour borné) ou rotation")
     b.add_argument("--simulation", action="store_true", default=argparse.SUPPRESS)
+    b.add_argument("--axe", choices=("translation", "rotation"), default="translation",
+                   help="moteur essayé (défaut translation, 14/12)")
     b.add_argument("--driver", type=int, choices=sorted(DRIVERS), required=True,
-                   help="driver du moteur de ROTATION M2 (à vérifier au câblage)")
+                   help="driver du moteur essayé (essai 2 : 1 = rotation, 2 = translation)")
     b.add_argument("--pas-par-tour", type=int, default=PAS_PAR_TOUR_DEFAUT,
                    help="réglage des DIP SW5-SW8 (défaut 6400, réglage du 14/12)")
     b.add_argument("--methode", choices=METHODES, default="thread_v3")
-    b.add_argument("--tours", type=int, default=5, help="nombre de tours entiers minimum par palier")
+    b.add_argument("--tours", type=int, default=5, help="rotation : tours entiers minimum par palier")
     b.add_argument("--rampe-s", type=float, default=DUREE_RAMPE_S, help="durée de chaque rampe, s")
     b.add_argument("--palier-s", type=float, default=3.0, help="durée visée du palier, s")
     b.add_argument("--dir", type=int, choices=(0, 1), default=0, help="niveau de DIR")
@@ -799,15 +983,22 @@ def arguments_au_menu() -> list[str]:
         return r or defaut
     print("=" * 64)
     print("  ESSAI 1 : FRÉQUENCE DES IMPULSIONS PUL")
-    print("  Partie B : faire d'abord l'essai 2 (quel driver porte la ROTATION).")
+    print("  Partie B : faire d'abord l'essai 2 (quel driver porte quel moteur, galets).")
     print("=" * 64)
     print("   a. Partie A : sans moteur (moteurs libres), mesure de ce que la RPi sait émettre")
-    print("   b. Partie B : avec le moteur de ROTATION seulement, paliers croissants")
+    print("   b. Partie B : avec moteur, paliers croissants (translation en aller-retour, ou rotation)")
     partie = ""
     while partie not in ("a", "b"):
         partie = question("Partie", "a").lower()
     argv = [partie]
-    argv += ["--driver", question("Numéro du driver (1 ou 2)", driver_rotation_config() if partie == "b" else "1")]
+    if partie == "b":
+        axe = ""
+        while axe not in ("t", "r"):
+            axe = question("Moteur : t = translation, r = rotation", "t").lower()
+        axe = "translation" if axe == "t" else "rotation"
+        argv += ["--axe", axe, "--driver", question("Numéro du driver (1 ou 2)", driver_config(axe))]
+    else:
+        argv += ["--driver", question("Numéro du driver (1 ou 2)", driver_config("translation"))]
     if partie == "b":
         argv += ["--pas-par-tour", question("Pas par tour réglés sur les DIP du driver", str(PAS_PAR_TOUR_DEFAUT))]
     if question("Simulation (PC, sans matériel) ? o/n", "n").lower() == "o":

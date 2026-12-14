@@ -63,12 +63,14 @@ Options utiles :
 
 À relever (le CSV le contient) : pour chaque méthode, la plus haute fréquence où `f_obtenue` ≈ `f_demandee`, gigue faible, `impulsions_manquees` = 0.
 
-### Partie B : avec moteur, ROTATION M2 seulement
-**La translation M1 est interdite dans ce script** (pas de butée mécanique après les fins de course). Débrancher le moteur M1 ou laisser son driver hors tension.
-La rotation M2 est infinie, sans capteur, avec raccord tournant : pas de risque de choc. Mandrin vide.
+### Partie B : avec moteur, translation ou rotation
+**Translation** (défaut depuis le 14/12, driver 2) : pas de butée mécanique après les galets. L'essai demande la place libre jusqu'au galet le plus proche ; chaque palier fait un ALLER puis un RETOUR du même nombre de pas, au plus cette place moins 2 mm. Les galets d'origine et de fin (lus dans `config.py`) sont surveillés toutes les 2 ms : un galet actionné coupe les impulsions, sans retour. Main sur l'AU.
+
+**Rotation** (driver 1) : infinie, sans capteur, avec raccord tournant. Mandrin vide.
 
 ```
-python3 essai_01_frequence_impulsions.py b --driver 2
+python3 essai_01_frequence_impulsions.py b --axe translation --driver 2
+python3 essai_01_frequence_impulsions.py b --axe rotation --driver 1
 ```
 (`--driver` = le driver de M2, obligatoire.)
 1. Taper `ROTATION` pour confirmer le driver, puis `o` si les DIP donnent bien le nombre de pas/tr (`--pas-par-tour`, défaut 6400).

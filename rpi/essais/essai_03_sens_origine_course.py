@@ -17,6 +17,9 @@ Parties (menu) :
   4. Course, capteur intermédiaire, distance d'arrêt : depuis l'origine, avance lente
      jusqu'au galet de fin ; mesure où les galets sont vus et la distance parcourue
      après la détection. Puis nouvelle prise d'origine.
+  5. Tout, translation seulement : 2, 3, 4 (14/12, demande de Julien : la rotation a un
+     défaut mécanique ; elle reste disponible au choix 1 seul).
+Le moteur de rotation est seulement excité (tenu), comme en production : il ne tourne pas.
 À la fin : lignes à reporter dans config.py (jamais écrites automatiquement).
 """
 
@@ -218,12 +221,14 @@ def main(argv=None) -> int:
         ce.info(f"Translation : {cfg.PAS_PAR_TOUR[T]} pas/tr, vis {cfg.PAS_VIS_MM} mm "
                 f"= {cfg.pas_par_mm():.1f} pas/mm ; vitesse max {cfg.vitesse_max_mm_s():.2f} mm/s.")
         ce.info("Vérifier que les DIP des DM860H donnent bien ces pas par tour.")
+        ce.info(f"Translation sur le driver {cfg.DRIVER_DE_L_AXE[T]}, rotation sur le driver "
+                f"{cfg.DRIVER_DE_L_AXE[R]} (essai 2). La rotation est tenue, elle ne tourne pas, sauf choix 1.")
         while True:
             choix = ce.menu("Menu", [("1", "Sens de la rotation"), ("2", "Sens de la translation"),
                                      ("3", "Prise d'origine"), ("4", "Course et distance d'arrêt"),
-                                     ("5", "Tout, dans l'ordre")])
+                                     ("5", "Tout, translation seulement (2, 3, 4)")])
             try:
-                if choix in ("1", "5"):
+                if choix == "1":
                     partie_rotation(axes, rapport)
                 if choix in ("2", "5"):
                     if not partie_sens_translation(axes, rapport) and choix == "5":

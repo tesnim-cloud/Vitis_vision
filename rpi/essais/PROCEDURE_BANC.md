@@ -8,7 +8,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - **Lame** : jamais la main dans la zone de coupe quand l'air est branché.
 - **Galets de fin de course : câbler en NF si possible** (contact fermé au repos). En NO, un fil coupé passe pour « galet pas touché » : le chariot peut aller au choc (relecture du 14/12). Le code accepte les deux (`"contact": "NF"` dans config.py, relevé par l'essai 2).
 - `DEGAGEMENT_MAX_MM` (5 mm [H]) doit rester **plus petit** que la place libre mesurée après chaque galet.
-- L'essai 1 partie B fait plusieurs tours de moteur sans surveiller les galets : le faire **après** l'essai 2, sur le driver identifié comme ROTATION.
+- L'essai 1 partie B se fait **après** l'essai 2. Depuis le 14/12, il se fait sur la **translation** (driver 2) : aller-retour borné par la place libre mesurée, galets surveillés. La rotation reste possible (défaut mécanique au 14/12).
 - Le contact de l'AU n'est **pas câblé** (14/12). Tant que l'AU coupe aussi la RPi, il ne sert à rien : la RPi s'éteint. Après tout AU : relancer le programme, puis refaire l'origine (ordre 1).
 - À la mise sous tension, tant que le programme n'a pas démarré, les drivers sont **excités** (pull-down de la carte, memoire/10) : normal.
 
@@ -29,10 +29,11 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 3. Drivers : chariot loin des galets ; 1/8 de tour par driver (800 pas à 6400 pas/tr, ~4 s) ; dire quel moteur a tourné. Rien ne tourne : test de maintien (ENA seul, l'arbre devient dur ?) pour séparer PUL / DIR d'ENA / 48 V / câble.
 **Reporter** les lignes proposées dans `vitis_rpi/config.py` (CAPTEURS_TRANSLATION, EV_BIT, DRIVER_DE_L_AXE), relancer `python3 -m vitis_rpi.main --verifier`.
 
-## 3. Essai 1 : vitesse maximale des impulsions (rotation seulement)
+## 3. Essai 1 : vitesse maximale des impulsions
 `python3 essais/essai_01_frequence_impulsions.py`
 - Partie A (sans moteur) : la RPi mesure ce qu'elle sait émettre.
-- Partie B (moteur de **rotation**) : paliers croissants, repère sur le mandrin ; noter la plus haute fréquence sans perte de pas.
+- Partie B, **translation** (défaut depuis le 14/12, driver 2) : chariot au milieu, mesurer la place jusqu'au galet le plus proche. Chaque palier fait un aller puis un retour du même nombre de pas, au plus la place libre moins 2 mm. Galet actionné = arrêt immédiat, sans retour. Repère fin sur le chariot (ou comparateur) ; noter la plus haute fréquence où le chariot revient exactement au repère.
+- Partie B, rotation (driver 1) : paliers croissants, repère sur le mandrin.
 **Reporter** dans config.py : `FREQUENCE_PAS_MAX_SPS` (avec une marge, par exemple 80 % de la limite trouvée [H]) et `METHODE_IMPULSIONS`.
 
 ## 4. Essai 3 : sens, origine, course, distance d'arrêt

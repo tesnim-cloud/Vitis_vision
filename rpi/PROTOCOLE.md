@@ -146,7 +146,7 @@ La RPi relit sa dernière position enregistrée et la destination de l'ordre en 
   "angle_deg": 270.0,
   "mandrin": "serre",
   "lame": "haute",
-  "capteurs": {"fdc_origine": false, "fdc_fin": false, "intermediaire": true},
+  "capteurs": {"fdc_origine": false, "fdc_fin": false, "intermediaire": true},   // fdc_fin = galet de COUPE (renommé côté RPi le 15/12, nom gardé dans le protocole v1)
   "ordre_en_cours": null,
   "defauts": [],
   "heure_rpi": "...",

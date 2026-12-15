@@ -36,6 +36,8 @@ CHOIX = [
      [PY, "essais/essai_03_origine_course.py"]),
     ("4", "Essai 4 : distances entre les galets (translation)",
      [PY, "essais/essai_04_distances_capteurs.py"]),
+    ("5", "Essai 5 : validation de la translation (origine, course, galets, sans réglage)",
+     [PY, "essais/essai_05_validation_translation.py"]),
     ("v", "Vérifier config.py (liste de ce qui reste à relever)",
      [PY, "-m", "vitis_rpi.main", "--verifier"]),
     ("p", "Programme de la machine (écoute 192.168.10.2, pour le PC vision)",

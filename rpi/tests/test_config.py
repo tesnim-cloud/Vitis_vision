@@ -21,7 +21,7 @@ class ConfigLivree(unittest.TestCase):
         self.assertEqual(cfg.DRIVERS_PCB[2], {"pul_gpio": 27, "bit_dir": 6, "bit_ena": 1})
         # Relevés par essai_02 le 14/12 : origine GPB3, fin GPB2, intermédiaire GPB4, NF.
         self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_origine"]["bit"], 3)
-        self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_fin"]["bit"], 2)
+        self.assertEqual(cfg.CAPTEURS_TRANSLATION["fdc_coupe"]["bit"], 2)
         self.assertEqual(cfg.CAPTEURS_TRANSLATION["intermediaire"]["bit"], 4)
         self.assertTrue(all(c["contact"] == "NF" for c in cfg.CAPTEURS_TRANSLATION.values()))
         self.assertEqual(cfg.EV_BIT, {"mandrin": 3, "coupe": 2})   # essai_02 du 14/12
@@ -44,7 +44,7 @@ class ConfigLivree(unittest.TestCase):
             cfg.verifier_config()
 
     def test_course_mesuree(self):
-        # Essai 3 du 15/12 : galet de fin vu à 268,99 mm.
+        # Essai 3 du 15/12 : galet de coupe vu à 268,99 mm.
         self.assertEqual(cfg.COURSE_NOMINALE_MM, 269.0)
         self.assertEqual(cfg.limites_translation(), (1.0, 268.0))
 
@@ -105,12 +105,12 @@ class ErreursDetectees(unittest.TestCase):
 
     def test_capteur_bit_non_cable(self):
         capteurs = {k: dict(v) for k, v in cfg.CAPTEURS_TRANSLATION.items()}
-        capteurs["fdc_fin"]["bit"] = 7
-        self._refuse("CAPTEURS_TRANSLATION", capteurs, "fdc_fin")
+        capteurs["fdc_coupe"]["bit"] = 7
+        self._refuse("CAPTEURS_TRANSLATION", capteurs, "fdc_coupe")
 
     def test_deux_capteurs_meme_entree(self):
         capteurs = {k: dict(v) for k, v in cfg.CAPTEURS_TRANSLATION.items()}
-        capteurs["fdc_fin"]["bit"] = capteurs["fdc_origine"]["bit"]
+        capteurs["fdc_coupe"]["bit"] = capteurs["fdc_origine"]["bit"]
         self._refuse("CAPTEURS_TRANSLATION", capteurs, "même entrée")
 
     def test_contact_inconnu(self):

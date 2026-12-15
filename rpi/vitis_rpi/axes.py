@@ -362,7 +362,7 @@ class Axes:
         with self._mouvement_exclusif():
             self._exciter_moteurs()
             etats = self._lire_confirme()
-            if etats[cfg.CAPTEUR_ORIGINE] and etats[cfg.CAPTEUR_FIN]:
+            if etats[cfg.CAPTEUR_ORIGINE] and etats[cfg.CAPTEUR_COUPE]:
                 self._perdre_origine("deux fins de course actionnés")
                 raise ErreurAxe("E22", "les deux fins de course sont actionnés",
                                 origine_perdue=True, details={"capteurs": etats})
@@ -581,10 +581,10 @@ class Axes:
         compte_inter = 0
         prochaine_progression = time.monotonic() + cfg.PERIODE_PROGRESSION_S
         lectures_apres_fin = 0
-        fin_a_quitter: bool | None = None           # MODE_CHERCHER : galet de fin actionné au départ
+        fin_a_quitter: bool | None = None           # MODE_CHERCHER : galet de coupe actionné au départ
         compte_fin_relache = 0
-        devant = cfg.CAPTEUR_FIN if sens > 0 else cfg.CAPTEUR_ORIGINE
-        derriere = cfg.CAPTEUR_ORIGINE if sens > 0 else cfg.CAPTEUR_FIN
+        devant = cfg.CAPTEUR_COUPE if sens > 0 else cfg.CAPTEUR_ORIGINE
+        derriere = cfg.CAPTEUR_ORIGINE if sens > 0 else cfg.CAPTEUR_COUPE
         derriere_au_depart: bool | None = None      # MODE_TRAJET : état du galet opposé au départ
         try:
             while True:
@@ -608,7 +608,7 @@ class Axes:
                     for nom in cfg.CAPTEURS:
                         compte[nom] = compte[nom] + 1 if etats[nom] else 0
                     vu = {nom: compte[nom] >= n_vus for nom in cfg.CAPTEURS}
-                    if vu[cfg.CAPTEUR_ORIGINE] and vu[cfg.CAPTEUR_FIN]:
+                    if vu[cfg.CAPTEUR_ORIGINE] and vu[cfg.CAPTEUR_COUPE]:
                         erreur = ErreurAxe("E22", "les deux fins de course sont actionnés",
                                            origine_perdue=True, details={"capteurs": etats})
                         break
@@ -627,21 +627,21 @@ class Axes:
                                                origine_perdue=True, details={"capteurs": etats})
                             break
                     if mode == MODE_CHERCHER and fin_a_quitter is None:
-                        # Chariot sur le galet de fin au départ (après un E20 par
+                        # Chariot sur le galet de coupe au départ (après un E20 par
                         # exemple) : la recherche vers − doit le relâcher.
-                        fin_a_quitter = etats[cfg.CAPTEUR_FIN]
+                        fin_a_quitter = etats[cfg.CAPTEUR_COUPE]
                     if mode == MODE_CHERCHER and fin_a_quitter:
-                        compte_fin_relache = 0 if etats[cfg.CAPTEUR_FIN] else compte_fin_relache + 1
+                        compte_fin_relache = 0 if etats[cfg.CAPTEUR_COUPE] else compte_fin_relache + 1
                         if compte_fin_relache >= n_vus:
                             fin_a_quitter = False
-                            _log.info("origine : galet de fin relâché")
+                            _log.info("origine : galet de coupe relâché")
                         elif gen.pas > cfg.DEGAGEMENT_MAX_MM * cfg.pas_par_mm():
-                            erreur = ErreurAxe("E22", "galet de fin encore actionné après "
+                            erreur = ErreurAxe("E22", "galet de coupe encore actionné après "
                                                       f"{cfg.DEGAGEMENT_MAX_MM} mm vers l'origine "
                                                       "(sens du moteur inversé ou capteur collé ?)",
                                                origine_perdue=True, details={"capteurs": etats})
                             break
-                    elif mode in (MODE_CHERCHER, MODE_DEGAGER) and vu[cfg.CAPTEUR_FIN]:
+                    elif mode in (MODE_CHERCHER, MODE_DEGAGER) and vu[cfg.CAPTEUR_COUPE]:
                         erreur = ErreurAxe("E22", "fin de course de fin vu pendant la prise d'origine "
                                                   "(sens du moteur ou capteurs inversés ?)",
                                            origine_perdue=True, details={"capteurs": etats})
@@ -687,7 +687,7 @@ class Axes:
                                                duree_s=0.0, retard_max_s=0.0, pas_exacts=False)
             self._fin_mouvement(axe, sens, res.pas)
 
-        # Règle de Julien (15/12) : les galets d'origine et de fin ne sont JAMAIS dépassés.
+        # Règle de Julien (15/12) : les galets d'origine et de coupe ne sont JAMAIS dépassés.
         # Arrêté sur l'un d'eux : il doit encore être actionné moteur arrêté. Sinon le chariot
         # est passé au-delà (arrêt trop long, vitesse trop haute) : défaut.
         sur_galet = None

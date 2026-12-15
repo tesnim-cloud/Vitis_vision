@@ -3,7 +3,7 @@
 essai_03_origine_course.py : prise d'origine, course, capteur intermédiaire, distance d'arrêt.
 
 Translation = driver 2 (config.py, 14/12). À faire APRÈS l'essai 1 (sens + reporté dans
-config.py). Sans menu : origine, puis course jusqu'au galet de fin, puis origine.
+config.py). Sans menu : origine, puis course jusqu'au galet de coupe, puis origine.
 Utilise le vrai code des axes (vitis_rpi/axes.py) : mêmes sécurités que la production
 (galets surveillés, budget de pas, arrêt sûr). --simulation : déroulé sur PC.
 DANGER : pas de butée mécanique après les fins de course. Main sur l'AU.
@@ -59,7 +59,7 @@ def partie_origine(axes: Axes, rapport: ce.Rapport) -> bool:
     ce.info(f"Recherche du galet d'origine à {cfg.VITESSE_ORIGINE_RECHERCHE_MM_S:g} mm/s, recul, "
             f"passe lente à {cfg.VITESSE_ORIGINE_LENTE_MM_S:g} mm/s (elle fixe le 0), puis arrêt à "
             f"{cfg.MARGE_LIMITE_LOGICIELLE_MM} mm. Main sur l'AU.")
-    ce.info("Si le chariot part vers le galet de FIN : appuyer sur l'AU, sens à corriger (essai 1).")
+    ce.info("Si le chariot part vers le galet de COUPE : appuyer sur l'AU, sens à corriger (essai 1).")
     if not ce.taper_mot("Prêt ?", "ORIGINE"):
         return False
     try:
@@ -76,9 +76,9 @@ def partie_course(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     if not axes.origine_faite:
         ce.info("Faire d'abord la prise d'origine.")
         return
-    ce.info("Le chariot va avancer jusqu'au galet de FIN et s'arrêter dessus.")
-    ce.info("Mesurer AVANT, à la main, la place libre entre le galet de fin et le choc mécanique.")
-    marge = ce.nombre("Place libre après le galet de fin (mm, mesurée)", None, 0.0, 1000.0)
+    ce.info("Le chariot va avancer jusqu'au galet de COUPE et s'arrêter dessus.")
+    ce.info("Mesurer AVANT, à la main, la place libre entre le galet de coupe et le choc mécanique.")
+    marge = ce.nombre("Place libre après le galet de coupe (mm, mesurée)", None, 0.0, 1000.0)
     v_max = cfg.vitesse_max_mm_s()
     d = 2 * cfg.DUREE_SEGMENT_TRAIN_S
     ce.info(f"tx_pulse : arrêt jusqu'à vitesse x {d:g} s après le galet (à 5 mm/s : {5 * d:.2f} mm, "
@@ -86,7 +86,7 @@ def partie_course(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
             f"{cfg.FREQUENCE_LECTURE_ENTREES_HZ} près.")
     v = ce.nombre("Vitesse d'approche (mm/s ; commencer lent)", min(cfg.VITESSE_ORIGINE_RAPIDE_MM_S, v_max),
                   cfg.VITESSE_ORIGINE_LENTE_MM_S, v_max)
-    if not ce.taper_mot(f"Avance jusqu'au galet de fin à {v:g} mm/s, main sur l'AU ?", "COURSE"):
+    if not ce.taper_mot(f"Avance jusqu'au galet de coupe à {v:g} mm/s, main sur l'AU ?", "COURSE"):
         return
     ppm = cfg.pas_par_mm()
     depart_mm = axes.position_mm() or 0.0
@@ -101,18 +101,18 @@ def partie_course(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
         except ErreurAxe as e:
             erreur = e
     total = gen.pas
-    vu_fin = espion.premier(cfg.CAPTEUR_FIN)
+    vu_fin = espion.premier(cfg.CAPTEUR_COUPE)
     if erreur is None or erreur.code != "E20" or vu_fin is None:
-        rapport.mesure(False, f"galet de fin non atteint proprement : {erreur.code if erreur else 'pas d’erreur'} "
+        rapport.mesure(False, f"galet de coupe non atteint proprement : {erreur.code if erreur else 'pas d’erreur'} "
                               f"{erreur or ''} (COURSE_MAX_RECHERCHE_MM = {cfg.COURSE_MAX_RECHERCHE_MM})")
         return
     course = depart_mm + vu_fin / ppm
     arret = (total - vu_fin) / ppm
-    rapport.mesure(True, f"galet de fin vu à {course:.2f} mm de l'origine")
+    rapport.mesure(True, f"galet de coupe vu à {course:.2f} mm de l'origine")
     rapport.mesure(arret < marge, f"distance d'arrêt après détection à {v:g} mm/s : {arret:.3f} mm "
                                   f"(place libre {marge:g} mm)")
     rapport.ecrire(f"MESURE : vitesse={v} mm/s course_galet_fin={course:.3f} mm arret={arret:.3f} mm")
-    rapport.proposer_config(f"COURSE_NOMINALE_MM = {course:.1f}   # galet de fin vu (essai_03)")
+    rapport.proposer_config(f"COURSE_NOMINALE_MM = {course:.1f}   # galet de coupe vu (essai_03)")
     inter = espion.premier(cfg.CAPTEUR_INTERMEDIAIRE, True)
     inter_off = espion.premier(cfg.CAPTEUR_INTERMEDIAIRE, False)
     if inter is not None:

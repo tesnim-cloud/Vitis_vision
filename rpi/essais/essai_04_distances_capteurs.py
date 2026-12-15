@@ -3,7 +3,7 @@
 essai_04_distances_capteurs.py : distances entre les trois capteurs de translation.
 
 Demande de Julien (14/12/2026) : mesurer la distance relative entre chaque capteur
-(galet d'origine, capteur intermédiaire, galet de fin), et sa répétabilité.
+(galet d'origine, capteur intermédiaire, galet de coupe), et sa répétabilité.
 
 Translation = driver 2 (config.py, 14/12). À faire APRÈS l'essai 3,
 parties 1 à 3 (sens de la translation juste, prise d'origine qui marche).
@@ -14,10 +14,10 @@ pas, arrêt sûr, position enregistrée avant chaque mouvement.
 Déroulé :
   1. Prise d'origine (ordre 1 de production) : 0 = galet d'origine.
   2. N allers-retours à vitesse constante et lente :
-       aller  : origine → galet de FIN (arrêt dessus, comme en production : E20) ;
-       retour : galet de fin → galet d'ORIGINE (arrêt dessus, E20).
+       aller  : origine → galet de COUPE (arrêt dessus, comme en production : E20) ;
+       retour : galet de coupe → galet d'ORIGINE (arrêt dessus, E20).
      À chaque passage, l'essai note en pas où chaque capteur s'actionne et se relâche.
-  3. Bilan : distances origine ↔ intermédiaire ↔ fin, dans les deux sens, avec
+  3. Bilan : distances origine ↔ intermédiaire ↔ coupe, dans les deux sens, avec
      moyenne, mini, maxi et dispersion ; hystérésis de chaque capteur ; distance
      d'arrêt après chaque galet. Puis nouvelle prise d'origine.
 
@@ -44,8 +44,8 @@ from vitis_rpi.axes import MODE_TRAJET, Axes, ErreurAxe, lire_capteurs_bruts
 from vitis_rpi.materiel import autre_programme_actif, creer_materiel
 
 T = cfg.AXE_TRANSLATION
-O, I, F = cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_INTERMEDIAIRE, cfg.CAPTEUR_FIN
-NOMS = {O: "origine", I: "intermédiaire", F: "fin"}
+O, I, F = cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_INTERMEDIAIRE, cfg.CAPTEUR_COUPE
+NOMS = {O: "origine", I: "intermédiaire", F: "coupe"}
 ALLERS_RETOURS_DEFAUT = 3
 VITESSE_MESURE_MM_S = 5.0     # choix de l'essai (15/12) : galet situé à v / FREQUENCE_LECTURE_ENTREES_HZ près
 
@@ -131,9 +131,9 @@ def bilan(passages_aller: list[dict], passages_retour: list[dict], rapport: ce.R
     lignes = [
         ("aller  : intermédiaire actionné", serie(passages_aller, I, True)),
         ("aller  : intermédiaire relâché", serie(passages_aller, I, False)),
-        ("aller  : fin actionné", serie(passages_aller, F, True)),
+        ("aller  : coupe actionné", serie(passages_aller, F, True)),
         ("aller  : origine relâché", serie(passages_aller, O, False)),
-        ("retour : fin relâché", serie(passages_retour, F, False)),
+        ("retour : coupe relâché", serie(passages_retour, F, False)),
         ("retour : intermédiaire actionné", serie(passages_retour, I, True)),
         ("retour : intermédiaire relâché", serie(passages_retour, I, False)),
         ("retour : origine actionné", serie(passages_retour, O, True)),
@@ -160,10 +160,10 @@ def bilan(passages_aller: list[dict], passages_retour: list[dict], rapport: ce.R
             course.append(xf - xo)
     distances = {
         "origine → intermédiaire (aller, relâché origine → actionné inter.)": ecarts(passages_aller, (O, False), (I, True)),
-        "intermédiaire → fin (aller, actionnements)": ecarts(passages_aller, (I, True), (F, True)),
+        "intermédiaire → coupe (aller, actionnements)": ecarts(passages_aller, (I, True), (F, True)),
         "origine → intermédiaire (retour, actionnements)": ecarts(passages_retour, (O, True), (I, True)),
-        "intermédiaire → fin (retour, relâché fin → actionné inter.)": [-x for x in ecarts(passages_retour, (F, False), (I, True))],
-        "course : origine actionné (retour n) → fin actionné (aller n)": course,
+        "intermédiaire → coupe (retour, relâché coupe → actionné inter.)": [-x for x in ecarts(passages_retour, (F, False), (I, True))],
+        "course : origine actionné (retour n) → coupe actionné (aller n)": course,
     }
     for libelle, valeurs in distances.items():
         rapport.mesure(None, f"{libelle} : {stats(valeurs)}")
@@ -177,7 +177,7 @@ def bilan(passages_aller: list[dict], passages_retour: list[dict], rapport: ce.R
                              "(largeur de la zone où il est actionné + jeu)")
     fa, fr = serie(passages_aller, F, True), serie(passages_retour, F, False)
     if fa and fr:
-        rapport.mesure(None, f"fin : actionné {statistics.fmean(fa):.3f} mm, relâché au retour "
+        rapport.mesure(None, f"coupe : actionné {statistics.fmean(fa):.3f} mm, relâché au retour "
                              f"{statistics.fmean(fr):.3f} mm, écart {statistics.fmean(fa) - statistics.fmean(fr):+.3f} mm")
     oa, orr = serie(passages_aller, O, False), serie(passages_retour, O, True)
     if oa and orr:
@@ -188,7 +188,7 @@ def bilan(passages_aller: list[dict], passages_retour: list[dict], rapport: ce.R
     arret_fin = [p["arret"] / ppm for p in passages_aller]
     arret_or = [p["arret"] / ppm for p in passages_retour]
     if arret_fin:
-        rapport.mesure(max(arret_fin) < marge_fin, f"après le galet de fin : {stats(arret_fin)} "
+        rapport.mesure(max(arret_fin) < marge_fin, f"après le galet de coupe : {stats(arret_fin)} "
                                                     f"(place libre {marge_fin:g} mm)")
     if arret_or:
         rapport.mesure(max(arret_or) < marge_origine, f"après le galet d'origine : {stats(arret_or)} "
@@ -197,7 +197,7 @@ def bilan(passages_aller: list[dict], passages_retour: list[dict], rapport: ce.R
     # Lignes de config proposées.
     if fa:
         course = statistics.fmean(fa)
-        rapport.proposer_config(f"COURSE_NOMINALE_MM = {course:.1f}   # galet de fin vu à l'aller (essai_04)")
+        rapport.proposer_config(f"COURSE_NOMINALE_MM = {course:.1f}   # galet de coupe vu à l'aller (essai_04)")
         rapport.proposer_config(f"COURSE_MAX_RECHERCHE_MM = {course * 1.1:.0f}   # course + 10 %")
     if ia or ir:
         toutes = ia + ir
@@ -212,7 +212,7 @@ def bilan(passages_aller: list[dict], passages_retour: list[dict], rapport: ce.R
 def mesurer(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     ce.etape("1. PRÉPARATION")
     ce.info("Mesurer AVANT, à la main, la place libre entre chaque galet et le choc mécanique.")
-    marge_fin = ce.nombre("Place libre après le galet de FIN (mm)", None, 0.0, 1000.0)
+    marge_fin = ce.nombre("Place libre après le galet de COUPE (mm)", None, 0.0, 1000.0)
     marge_origine = ce.nombre("Place libre après le galet d'ORIGINE (mm)", None, 0.0, 1000.0)
     v_max = cfg.vitesse_max_mm_s()
     ce.info(f"Précision d'une position de galet : vitesse / lecture des galets "
@@ -249,7 +249,7 @@ def mesurer(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     allers, retours = [], []
     try:
         for i in range(1, n + 1):
-            ce.info(f"Aller {i}/{n} vers le galet de fin…")
+            ce.info(f"Aller {i}/{n} vers le galet de coupe…")
             p = passage(axes, espion, +1, v_sps, position)
             position = p["fin_pas"]
             allers.append(p)

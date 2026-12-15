@@ -2,6 +2,12 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (16:40) : galet COUPE, surcourse, essai 5
+- [D] Julien : le galet de fin s'appelle **COUPE**. Code : `CAPTEUR_COUPE = "fdc_coupe"` ; le protocole v1 et le fichier de Tesnim gardent `"fdc_fin"` (traduit dans `materiel_tesnim.lire_capteurs`) : à renommer avec Tesnim.
+- [C] Surcourse des galets d'origine et de coupe : environ 10 mm (Julien, à la main) → `SURCOURSE_GALET_MM = 10.0` ; arrêt à la vitesse max ≤ moitié [H].
+- [D] Essai 2 au comparateur fixe abandonné (Julien) ; `PAS_VIS_MM = 8.0` gardé.
+- Essai 5 (validation de la translation) ajouté.
+
 ## 15/12/2026 (16:20) : une seule copie du serveur, lancement par service.sh
 - [D] Julien : une seule copie du serveur dans tout le dépôt, celle de Tesnim. La RPi lit `machine/vitis_machine/protocole/rpi_serveur_julien.py` dans son dossier ; `rpi/tesnim/rpi_serveur_julien.py` est supprimé. Le dépôt doit donc être cloné en entier sur la RPi.
 - [D] Julien : on garde le protocole le plus à jour et le plus proche du projet. Les 3 `PROTOCOLE.md` sont identiques ; la référence reste `rpi/PROTOCOLE.md` (l'original, Julien). Les copies de Tesnim (`machine/vitis_machine/protocole/`, `machine/vitis_machine/rpi/`) sont à elle.

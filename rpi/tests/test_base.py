@@ -132,7 +132,7 @@ class TestBase(DossierTemporaire):
         super().tearDown()
 
     def test_cycle_d_un_ordre(self):
-        capteurs = {"fdc_origine": False, "fdc_fin": False, "intermediaire": True}
+        capteurs = {"fdc_origine": False, "fdc_coupe": False, "intermediaire": True}
         self.base.nouvel_ordre("S1", 17, 2, {"position_mm": 120.0, "vitesse_mm_s": 1.0},
                                position_mm=10.0, angle_deg=0.0, capteurs=capteurs)
         self.assertEqual(self.base.retrouver_ordre("S1", 17)["statut"], b.STATUT_RECU)

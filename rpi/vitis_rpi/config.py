@@ -30,9 +30,11 @@ AXE_ROTATION = "rotation"         # M2, sur le chariot, sans capteur (D 09/12)
 AXES = (AXE_TRANSLATION, AXE_ROTATION)
 
 CAPTEUR_ORIGINE = "fdc_origine"          # noms repris de P § 7 (champ "capteurs")
-CAPTEUR_FIN = "fdc_fin"
+# Galet du bout côté lame : « fin » renommé « coupe » (Julien, 15/12). Le protocole v1 et le
+# fichier de Tesnim l'appellent encore "fdc_fin" : traduit dans materiel_tesnim.lire_capteurs.
+CAPTEUR_COUPE = "fdc_coupe"
 CAPTEUR_INTERMEDIAIRE = "intermediaire"
-CAPTEURS = (CAPTEUR_ORIGINE, CAPTEUR_FIN, CAPTEUR_INTERMEDIAIRE)
+CAPTEURS = (CAPTEUR_ORIGINE, CAPTEUR_COUPE, CAPTEUR_INTERMEDIAIRE)
 
 EV_MANDRIN = "mandrin"
 EV_COUPE = "coupe"
@@ -187,15 +189,20 @@ ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 # 7,4 à 7,8 mm par tour (26,12 mm pour 3,33 tours ; 9,89 mm pour 1,33 tour).
 # 8 mm = pas de 2 mm x 4 filets (vis du type Tr8x8). Confirmé le 15/12 (essai 2, pied à
 # coulisse tenu à la main) : 5 tours = 39,27 mm (7,85 mm/tr) ; -10 mm = 9,91 mm (-0,9 %).
-# À AFFINER : comparateur sur support fixe, grande distance (essai 2).
+# Comparateur sur support fixe : abandonné (Julien, 15/12) ; 8 mm gardé.
 PAS_VIS_MM = 8.0
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
 # translation (ordres 2 et 3) est refusée (E11) tant qu'elle n'est pas écrite ici.
-# Essai 3 du 15/12 à 10 mm/s : galet de fin vu à 268,78 mm (avant la correction des saccades,
+# Essai 3 du 15/12 à 10 mm/s : galet de coupe vu à 268,78 mm (avant la correction des saccades,
 # à 0,5 mm près), puis 268,99 mm (après, à 0,01 mm près). Galet à roulette : position vue
 # selon le sens d'arrivée ; ici toujours en allant vers la fin (Julien, 15/12).
 COURSE_NOMINALE_MM = 269.0
+
+# Surcourse des galets d'origine et de coupe : place encore libre après leur actionnement
+# (Julien, 15/12, à la main : environ 10 mm des deux côtés). Un arrêt sur galet doit rester
+# loin en deçà : au plus la moitié [H] (vitesse max x 2 paliers tx_pulse, contrôlé plus bas).
+SURCOURSE_GALET_MM = 10.0
 
 # Limites logicielles : cible autorisée dans [MARGE, course − MARGE]. [H] À VÉRIFIER.
 MARGE_LIMITE_LOGICIELLE_MM = 1.0
@@ -264,7 +271,7 @@ ANGLE_MAX_PAR_ORDRE_DEG = 3600.0         # [H] borne d'un ordre 4 (10 tours)
 # NF : actionné = niveau 1, fil coupé = vu actionné = arrêt (le plus sûr).
 CAPTEURS_TRANSLATION = {
     CAPTEUR_ORIGINE: {"mcp": 0x26, "port": "B", "bit": 3, "contact": "NF"},
-    CAPTEUR_FIN: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NF"},
+    CAPTEUR_COUPE: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NF"},
     CAPTEUR_INTERMEDIAIRE: {"mcp": 0x26, "port": "B", "bit": 4, "contact": "NF"},
 }
 
@@ -328,7 +335,6 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 
 A_VERIFIER = {
     "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
-    "PAS_VIS_MM": "essai_02 : affiner 8 mm/tr au comparateur fixe, sur grande distance (15/12 : 7,85 à 7,93 à la main)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 (vitesses) : \"train\" (tx_pulse) sans à-coups au moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 (vitesses) : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
@@ -557,6 +563,12 @@ def verifier_config() -> None:
     # Impulsion haute plus courte qu'une demi-période à la fréquence maximale (V3 l. 697).
     if MOTEUR_LARGEUR_IMPULSION_US * 1e-6 >= 0.5 / FREQUENCE_PAS_MAX_SPS:
         erreurs.append("MOTEUR_LARGEUR_IMPULSION_US trop grand pour FREQUENCE_PAS_MAX_SPS")
+
+    # ── Galets jamais dépassés (Julien, 15/12) : arrêt à la vitesse max ≤ moitié de la surcourse
+    arret_max_mm = vmax_mm * 2 * DUREE_SEGMENT_TRAIN_S
+    if arret_max_mm > SURCOURSE_GALET_MM / 2:
+        erreurs.append(f"arrêt sur galet jusqu'à {arret_max_mm:.2f} mm à {vmax_mm:.1f} mm/s : plus que la "
+                       f"moitié de SURCOURSE_GALET_MM ({SURCOURSE_GALET_MM} mm). Baisser FREQUENCE_PAS_MAX_SPS")
 
     # ── Géométrie de la translation
     if COURSE_NOMINALE_MM is not None:

@@ -12,6 +12,7 @@ Résultats : `resultats/`, un rapport texte horodaté par lancement ; les lignes
 | `essai_02_precision_mm.py` | étalonnage de la translation : déplacement commandé contre mesuré ; galets non lus | à chaque mouvement : distance (+/-, ou en tours : `3t`), vitesse, puis la distance réelle mesurée (ou les tours comptés) |
 | `essai_03_origine_course.py` | prise d'origine, course, capteur intermédiaire, distance d'arrêt | confirmations, place après le galet de fin, vitesse |
 | `essai_04_distances_capteurs.py` | positions des galets dans les deux sens, plusieurs allers-retours | places libres, vitesse, nombre d'allers-retours |
+| `essai_05_validation_translation.py` | essais 3 et 4 en un lancement : origine chronométrée, 3 allers-retours à 5 mm/s, course comparée à config.py, galets jamais dépassés (15/12) | aucun (taper VALIDATION) |
 | `banc_moteurs.py` | accès direct aux moteurs pour les essais 1 et 2 (pas un essai) | |
 | `commun_essais.py` | affichage, saisie, rapport (pas un essai) | |
 

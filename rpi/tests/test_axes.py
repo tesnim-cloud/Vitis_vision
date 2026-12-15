@@ -121,17 +121,17 @@ class TestLectureCapteurs(BaseAxes):
     def test_polarite_no(self):
         self.creer(cablage_test(position_initiale_mm=-0.1))
         etats = ax.lire_capteurs_bruts(self.sim)
-        self.assertEqual(etats, {cfg.CAPTEUR_ORIGINE: True, cfg.CAPTEUR_FIN: False,
+        self.assertEqual(etats, {cfg.CAPTEUR_ORIGINE: True, cfg.CAPTEUR_COUPE: False,
                                  cfg.CAPTEUR_INTERMEDIAIRE: False})
 
     def test_polarite_nf(self):
         capteurs = {k: dict(v) for k, v in cfg.CAPTEURS_TRANSLATION.items()}
-        capteurs[cfg.CAPTEUR_FIN]["contact"] = "NF"
+        capteurs[cfg.CAPTEUR_COUPE]["contact"] = "NF"
         with mock.patch.object(cfg, "CAPTEURS_TRANSLATION", capteurs):
             self.creer(cablage_test(capteurs={k: dict(v) for k, v in capteurs.items()},
                                     position_initiale_mm=30.5))
             etats = ax.lire_capteurs_bruts(self.sim)
-        self.assertTrue(etats[cfg.CAPTEUR_FIN])
+        self.assertTrue(etats[cfg.CAPTEUR_COUPE])
         self.assertFalse(etats[cfg.CAPTEUR_ORIGINE])
 
 
@@ -248,7 +248,7 @@ class TestOrigine(BaseAxes):
     def test_deux_fins_de_course(self):
         self.creer()
         self.sim.forcer_capteur(cfg.CAPTEUR_ORIGINE, True)
-        self.sim.forcer_capteur(cfg.CAPTEUR_FIN, True)
+        self.sim.forcer_capteur(cfg.CAPTEUR_COUPE, True)
         with self.assertRaises(ax.ErreurAxe) as e:
             self.axes.origine()
         self.assertEqual(e.exception.code, "E22")
@@ -494,7 +494,7 @@ class TestFinsDeCourse(BaseAxes):
         def lire_depasse():
             etats = dict(lire())
             if not gen.en_marche:
-                etats[cfg.CAPTEUR_FIN] = False       # le chariot est passé au-delà du galet
+                etats[cfg.CAPTEUR_COUPE] = False       # le chariot est passé au-delà du galet
             return etats
         self.axes._lire_capteurs = lire_depasse
         with self.assertRaises(ax.ErreurAxe) as e:

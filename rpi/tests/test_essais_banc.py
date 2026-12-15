@@ -84,14 +84,27 @@ class TestEssai04(_Base):
             return float(re.search(rf"CONFIG PROPOSÉE : {nom} = ([0-9.]+)", t).group(1))
         self.assertAlmostEqual(propose("COURSE_NOMINALE_MM"), 300.0, delta=0.2)
         self.assertAlmostEqual(propose("POSITION_INTERMEDIAIRE_MM"), 150.0, delta=0.2)
-        self.assertIn("intermédiaire → fin (aller, actionnements) : moy 15", t)
+        self.assertIn("intermédiaire → coupe (aller, actionnements) : moy 15", t)
         self.assertNotIn("[ECHEC]", t)
         self.assertFalse(self.m.sortie_de_course)
+
+    def test_validation_essai_05(self):
+        # Essai 5 (15/12) : origine, allers-retours, bilan, origine finale, sans réglage.
+        e5 = importlib.import_module("essai_05_validation_translation")
+        with reponses("VALIDATION"), mock.patch.object(cfg, "DUREE_SEGMENT_TRAIN_S", 0.005), \
+                mock.patch.object(e5, "ORIGINE_MAX_S", 600.0):
+            e5.valider(self.axes, self.espion, self.rapport, v=10.0, n=1)
+        t = self.texte()
+        self.assertNotIn("[ECHEC]", t)
+        self.assertIn("course revue", t)
+        self.assertIn("aucun galet dépassé", t)
+        self.assertIn("origine (fin)", t)
+        self.assertTrue(self.axes.origine_faite)
 
     def test_place_libre_trop_petite_signalee(self):
         with reponses("0.001", "0.001", "30", "1", "ORIGINE", "DISTANCES", "n"):
             self.e4.mesurer(self.axes, self.espion, self.rapport)
-        self.assertIn("[ECHEC] après le galet de fin", self.texte())
+        self.assertIn("[ECHEC] après le galet de coupe", self.texte())
 
 
 if __name__ == "__main__":
@@ -146,7 +159,7 @@ class TestBanc(_BaseBanc):
         self.assertEqual(self.bm.nom_driver(2), "driver 2 (translation)")
         g = self.bm.galets_config()
         self.assertEqual(g[cfg.CAPTEUR_ORIGINE], (0x26, "B", 3, "NF"))
-        self.assertEqual(g[cfg.CAPTEUR_FIN], (0x26, "B", 2, "NF"))
+        self.assertEqual(g[cfg.CAPTEUR_COUPE], (0x26, "B", 2, "NF"))
 
     def test_profil_pas_exact(self):
         for pas in (1, 7, 100, 5000, 40000):
@@ -170,12 +183,12 @@ class TestBanc(_BaseBanc):
 
         def galets(_g):
             n["k"] += 1
-            return [] if n["k"] < 2 else [cfg.CAPTEUR_FIN]
+            return [] if n["k"] < 2 else [cfg.CAPTEUR_COUPE]
         banc.m.galets_actionnes = galets
         with mock.patch.object(self.bm, "emettre_tx_pulse",
                                lambda _m, _b, _s, _l, stop: stop.wait(1.0)):
             mv = banc.deplacer_mm(0, 5.0, 1.0)
-        self.assertEqual(mv.galet, cfg.CAPTEUR_FIN)
+        self.assertEqual(mv.galet, cfg.CAPTEUR_COUPE)
         self.assertTrue(mv.interrompu)
 
 

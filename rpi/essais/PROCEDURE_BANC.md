@@ -59,10 +59,18 @@ Sans menu : prise d'origine, puis avance jusqu'au galet de fin (mesurer **avant*
 
 ## 6. Essai 4 : distances entre les galets (lanceur, choix 4)
 Après l'essai 3.
-1. Mesurer à la main la place libre après chaque galet (fin et origine).
+1. Mesurer à la main la place libre après chaque galet (coupe et origine ; 15/12 : environ 10 mm, `SURCOURSE_GALET_MM`).
 2. Prise d'origine, puis N allers-retours lents entre les galets (3 par défaut). Le chariot s'arrête sur chaque galet, comme en production.
-3. Bilan : origine ↔ intermédiaire ↔ fin dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
+3. Bilan : origine ↔ intermédiaire ↔ coupe dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
 **Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `TOLERANCE_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Durée : 2 × N × course / vitesse (à 5 mm/s, vitesse proposée, environ 2 min par aller-retour sur 270 mm).
+
+## 6 bis. Essai 5 : validation de la translation (lanceur, choix 5)
+Les essais 3 et 4 en un seul lancement, sans réglage (15/12). Fermer le programme de Tesnim, puis taper `VALIDATION`.
+1. Origine chronométrée (objectif 90 s [H]).
+2. 3 allers-retours à 5 mm/s entre le galet d'origine et le galet de **coupe** (ancien « fin », renommé le 15/12).
+3. Bilan : course comparée à `COURSE_NOMINALE_MM` (± 0,5 mm [H]), intermédiaire dans les deux sens (galet à roulette : position selon le sens), arrêt après chaque galet au plus `SURCOURSE_GALET_MM` / 2 et galet encore actionné (**origine et coupe jamais dépassés**), origine revue au retour.
+4. Origine finale. Durée : environ 8 min.
+**Reporter** : les lignes « CONFIG PROPOSÉE » (intermédiaire, tolérance, course si l'écart est en échec).
 
 ## 7. Électrovannes : temps réels
 Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --adresse 0.0.0.0` ou sur 192.168.10.2) : ordres 5, 6, 7. Chronométrer la fermeture des mors et la course de la lame ; reporter `TEMPS_MANOEUVRE_MANDRIN_S`, `TEMPS_COUPE_S` si les valeurs de la V3 ne suffisent pas.

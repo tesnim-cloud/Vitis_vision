@@ -46,12 +46,26 @@ Règles (protocole v1, `protocole/PROTOCOLE.md`) :
 | 9 | Retour au chargement | RPi | ordre 2 | position = `POS_CHARGEMENT_MM` |
 | 10 | Desserrer | RPi | ordre 6 | `mandrin = desserre` |
 
-## Lancer
-**RPi** (dans `rpi/`, voir `rpi/README.md`) : `python3 -m vitis_rpi.main`
-**PC** (Ubuntu, dans `pc/`) :
+## Installation une fois (depuis le mini PC, sans toucher la RPi)
+Dans un terminal du mini PC (Ubuntu) :
 ```
-cd pc/VitisIHM && dotnet build -c Release && cd ..      # une fois, puis après chaque changement du C#
-./lancer_vitis.sh                                        # = python3 methodes/main.py 41968012 --cam2 42057811
+ssh-keygen -t ed25519                     # Entrée à chaque question (une seule fois sur ce PC)
+ssh-copy-id bebl@192.168.10.2             # mot de passe de bebl sur la RPi, une dernière fois
+ssh -t bebl@192.168.10.2 "cd /home/bebl/Desktop/Vitis_vision && git pull && cd rpi && sudo cp vitis-rpi.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now vitis-rpi.service"
+```
+Ensuite le programme de la RPi démarre tout seul à chaque allumage de la RPi.
+**Course de la translation** : tant que `COURSE_NOMINALE_MM` vaut `None` dans `rpi/vitis_rpi/config.py` de la RPi, toute
+translation est refusée (E11, sécurité de Julien). Elle se mesure une fois avec l'essai 3, lancé depuis le mini PC :
+```
+ssh -t bebl@192.168.10.2 "sudo systemctl stop vitis-rpi.service; cd /home/bebl/Desktop/Vitis_vision/rpi && python3 essais/essai_03_origine_course.py"
+ssh -t bebl@192.168.10.2 "nano /home/bebl/Desktop/Vitis_vision/rpi/vitis_rpi/config.py"      # reporter les valeurs affichées
+ssh -t bebl@192.168.10.2 "sudo systemctl start vitis-rpi.service"
+```
+
+## Lancer (chaque jour, mini PC seulement)
+```
+cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changement du C#
+./lancer_vitis.sh                                        # caméras + IHM + RPi (redémarre le service RPi s'il ne répond pas)
 ./lancer_vitis.sh --sans-rpi                             # vision seule
 ```
 

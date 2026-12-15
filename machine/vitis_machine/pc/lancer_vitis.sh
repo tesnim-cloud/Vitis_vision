@@ -1,10 +1,34 @@
 #!/bin/bash
-# lancer_vitis.sh — démarre TOUT le poste PC (Ubuntu) : 2 caméras + IHM tactile + pilotage de la RPi.
+# lancer_vitis.sh — démarre TOUT depuis le mini PC : 2 caméras + IHM tactile + pilotage de la RPi.
+# On ne touche jamais la RPi : son programme tourne en service (démarré à l'allumage, voir ../README.md
+# « Installation une fois ») ; s'il ne répond pas, ce script le redémarre à distance (SSH).
 #   CAM_COUPE  = caméra « coupe »  (vue de côté : nœud, ligne de coupe, face PRÉDITE)
 #   CAM_OBLONG = caméra « oblong » (en face de la face coupée : surface, grand D, petit D RÉELS)
 # N° DE SÉRIE Basler (ne change jamais). Si les images sont inversées : échanger les 2 valeurs.
 # Options en plus : --sans-rpi (vision seule) · --rpi 192.168.10.2 (autre adresse)
 CAM_COUPE=41968012
 CAM_OBLONG=42057811
+RPI=192.168.10.2                 # adresse de la RPi sur le câble Ethernet
+RPI_USER=bebl                    # compte de la RPi
+
+rpi_repond() { timeout 2 bash -c "</dev/tcp/$RPI/5005" 2>/dev/null; }   # le port 5005 répond-il ?
+
+if [[ " $* " != *" --sans-rpi "* ]]; then
+  if ! rpi_repond; then
+    echo "RPi : programme pas joignable sur $RPI:5005 -> redémarrage du service à distance"
+    echo "      (mot de passe de $RPI_USER sur la RPi si demandé)"
+    ssh -t -o ConnectTimeout=5 "$RPI_USER@$RPI" "sudo systemctl restart vitis-rpi.service" \
+      || echo "!! SSH impossible : câble ? RPi allumée ? (voir README, « Installation une fois »)"
+    for i in 1 2 3 4 5 6 7 8 9 10; do rpi_repond && break; sleep 1; done
+    if rpi_repond; then echo "RPi : programme démarré"; else
+      echo "!! RPi toujours pas joignable : journal sur la RPi :"
+      ssh -o ConnectTimeout=5 "$RPI_USER@$RPI" "journalctl -u vitis-rpi.service -n 15 --no-pager" 2>/dev/null
+      echo "   Le programme PC démarre quand même et se connectera dès que la RPi répond."
+    fi
+  else
+    echo "RPi : programme joignable ($RPI:5005)"
+  fi
+fi
+
 cd "$(dirname "$0")/methodes" || exit 1
 exec python3 main.py "$CAM_COUPE" --cam2 "$CAM_OBLONG" "$@"

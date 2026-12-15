@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("VitisIHM")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fadc8937fb8da669774dd307993a97bd205abda2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2f5327b422d7a6c3644cd93109008ab18881397a")]
 [assembly: System.Reflection.AssemblyProductAttribute("VitisIHM")]
 [assembly: System.Reflection.AssemblyTitleAttribute("VitisIHM")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

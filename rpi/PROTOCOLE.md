@@ -189,7 +189,7 @@ La RPi relit sa dernière position enregistrée et la destination de l'ordre en 
 ## 9. Limites de la v1 (connues, acceptées pour le 14/12)
 - **Pas de synchronisation fine** image ↔ mouvement : TCP sous Linux n'est pas temps réel. La vision prend ses images après `DONE` (branche immobile). Pas de rotation continue avec angle diffusé.
 - **Pas d'angle absolu** de rotation : le PC retrouve le meilleur angle par la vision à chaque branche.
-- **Vitesse de translation** faible tant que l'essai 1 (fréquence des impulsions) n'est pas fait sur la RPi (0,31 mm/s au plus haut essai de la V3 avec la vis de 1,5 mm, `memoire/11` § 6).
+- **Vitesse de translation** faible tant que l'essai 1 (fréquence des impulsions) n'est pas fait sur la RPi (1 324 pas/s au plus haut essai de la V3, soit 0,41 mm/s avec la vis de 2 mm, D 15/12).
 - **Pas de cycle complet dans la RPi** : le cycle est dans le programme du PC.
 - **Un seul client** : l'IHM, un script d'essai et le programme du cycle ne peuvent pas parler à la RPi en même temps.
 

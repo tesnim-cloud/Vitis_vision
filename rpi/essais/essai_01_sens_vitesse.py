@@ -9,9 +9,7 @@ Déroulé :
      galet le plus proche (mesurée).
   2. SENS : petit mouvement avec DIR = 0 (1/4 de tour moteur ou 90° du mandrin), on dit dans
      quel sens, retour.
-  3. ÉTALONNAGE (translation) : 1 tour moteur exact, on mesure l'avance du chariot (pied à
-     coulisse). Les vitesses en mm/s qui suivent utilisent cette mesure.
-  4. VITESSES : aller-retour court à chaque vitesse ; on répond o (propre), s (saccade,
+  3. VITESSES : aller-retour court à chaque vitesse ; on répond o (propre), s (saccade,
      bruit) ou d (décroché). Entrée = vitesse suivante proposée ; f = fin.
 À la fin : lignes à reporter dans config.py (jamais écrites automatiquement).
 Émission : lgpio.tx_pulse (banc_moteurs.py). --simulation : faux matériel (PC).
@@ -29,9 +27,7 @@ import commun_essais as ce     # noqa: E402
 
 SENS_TOUR = 0.25                         # choix de l'essai : 1/4 de tour moteur, quel que soit le pas
 SENS_TOURS_S = 0.25                      # lent, visible
-ETALON_TOURS = 1                         # étalonnage : 1 tour moteur exact
-ETALON_TOURS_S = 0.25                    # lent (4 s)
-PLACE_MIN_MM = 12.0                      # choix de l'essai : place pour 1 tour si l'avance va jusqu'à 10 mm
+PLACE_MIN_MM = 12.0                      # choix de l'essai : marge si le chariot va plus loin que prévu (memoire/05 B20)
 SENS_DEG, SENS_DEG_S = 90.0, 45.0
 VITESSES_MM_S = (1, 2, 3, 4, 5, 6, 8, 10, 12, 15)   # paliers proposés (choix de l'essai)
 VITESSES_TR_MIN = (10, 30, 60, 90, 120, 180, 240, 300)
@@ -69,7 +65,6 @@ def sens(banc: bm.Banc, axe: str, rapport: ce.Rapport) -> bool:
         return False
     if T:
         tours(banc, axe, 1, SENS_TOUR, SENS_TOURS_S)
-        banc.dir_plus = 0 if r == "e" else 1      # sens + = s'éloigner de l'origine
         rapport.mesure(True, f"translation (driver {banc.numero_driver(axe)}) : DIR = 0 "
                              f"{'ÉLOIGNE du' if r == 'e' else 'RAPPROCHE du'} galet d'origine")
         rapport.proposer_config(f"DIR_SENS_POSITIF[AXE_TRANSLATION] = {0 if r == 'e' else 1}"
@@ -90,38 +85,8 @@ def tours(banc: bm.Banc, axe: str, niveau_dir: int, nb: float, tours_s: float) -
     return banc.deplacer(axe, niveau_dir, round(nb * ppt), tours_s * ppt)
 
 
-def etalonnage(banc: bm.Banc, rapport: ce.Rapport) -> bool:
-    """1 tour moteur en s'éloignant de l'origine, l'opérateur mesure l'avance."""
-    ce.etape("2. ÉTALONNAGE")
-    T = banc.T
-    plus = getattr(banc, "dir_plus", int(banc.cfg.DIR_SENS_POSITIF[T]))   # réponse de l'étape 1
-    ppt = banc.pas_par_tour(T)
-    ce.info(f"Le moteur va faire {ETALON_TOURS} tour exact ({ETALON_TOURS * ppt} pas) en s'ÉLOIGNANT de l'origine (DIR {plus}).")
-    ce.info(f"config.py suppose {banc.cfg.PAS_VIS_MM:g} mm par tour. Pied à coulisse ou comparateur sur le chariot.")
-    ce.demander("Repère ou mesure à 0, puis Entrée", "")
-    mv = tours(banc, T, plus, ETALON_TOURS, ETALON_TOURS_S)
-    if mv.galet:
-        rapport.mesure(False, f"galet actionné ({mv.galet}) : ramener le chariot au milieu")
-        return False
-    if mv.pas_relus is not None:
-        ce.info(f"Pas envoyés : {mv.pas_demandes}, relus sur le fil : {mv.pas_relus}.")
-    mesure = ce.nombre(f"Avance MESURÉE du chariot pour {ETALON_TOURS} tour (mm)", None, 0.05, 100.0)
-    mm_tour = mesure / ETALON_TOURS
-    tours(banc, T, 1 - plus, ETALON_TOURS, ETALON_TOURS_S)
-    banc.mm_par_tour = mm_tour
-    ecart = (mm_tour / banc.cfg.PAS_VIS_MM - 1) * 100
-    rapport.mesure(abs(ecart) < 1, f"avance = {mm_tour:.3f} mm par tour moteur ({ecart:+.1f} % par rapport à "
-                                   f"{banc.cfg.PAS_VIS_MM:g} mm) ; {ppt / mm_tour:.1f} pas/mm")
-    rapport.ecrire(f"MESURE : etalonnage pas={ETALON_TOURS * ppt} avance_mm={mesure}")
-    if mm_tour > 1.2 * banc.cfg.PAS_VIS_MM:
-        ce.info("Avance bien plus grande que le pas : vis à plusieurs filets, ou autre vis (à vérifier sur la vis).")
-    rapport.proposer_config(f"PAS_VIS_MM = {mm_tour:.3f}   # avance par tour moteur, étalonnage essai 1 (affiner : essai 2)")
-    ce.info("La suite de l'essai utilise cette avance.")
-    return True
-
-
 def vitesses(banc: bm.Banc, axe: str, course_mm: float | None, rapport: ce.Rapport) -> None:
-    ce.etape("3. VITESSES")
+    ce.etape("2. VITESSES")
     T = axe == banc.T
     unite = "mm/s" if T else "tr/min"
     proposees = list(VITESSES_MM_S if T else VITESSES_TR_MIN)
@@ -197,7 +162,7 @@ def main(argv=None) -> int:
             ce.info("Mandrin vide, mains hors du mandrin.")
         banc.exciter(axe)
         rapport.ecrire(f"axe={axe} driver={banc.numero_driver(axe)} place_libre_mm={course}")
-        if sens(banc, axe, rapport) and (axe != banc.T or etalonnage(banc, rapport)):
+        if sens(banc, axe, rapport):
             vitesses(banc, axe, course, rapport)
     except ce.Quitter:
         ce.info("Fin demandée.")

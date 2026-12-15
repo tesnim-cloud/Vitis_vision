@@ -130,7 +130,7 @@ Incohérences et points relevés par N1, N2 et N3 : 05 A3 (complété), B10 (com
 - PCB Clean and Protech des prototypes (brochage de départ : `10`).
 - EV : les mêmes que les prototypes, 24 V CC ; lecture [H] 1 bobine, relais à 0 = état sûr (05 C13).
 - Pas de relais caméra.
-- Translation : vis de pas 1,5 mm ; course à définir ; précision visée 0,1 mm.
+- Translation : vis de pas 2 mm (D 15/12 ; 1,5 mm avant) ; course à définir ; précision visée 0,1 mm.
 
 ### Calcul translation (09/12, à partir des valeurs V3)
 | Réglage | mm / pas | Vitesse à 1 324 pas/s (plus haute fréquence essayée en V3) |

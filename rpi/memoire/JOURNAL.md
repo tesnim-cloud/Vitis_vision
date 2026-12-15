@@ -2,6 +2,12 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 13:20 : réponses de Julien, vérification du code
+Julien : vis de 2 mm (fiche Amazon) ; aucun interrupteur touché ; oublier la mesure de 1,49 mm et tout reprendre avec l'essai 2 ; garder le mode mm à côté du mode tours ; vérifier tous les autres codes. Fait : étalonnage retiré de l'essai 1 ; code relu (tout passe par `cfg.pas_par_mm()`, le fichier de Tesnim reçoit nos réglages par `reglages_tesnim.py`) ; géométries fictives des tests et de la simulation passées à 200 pas/tr (toujours 100 pas/mm) ; commentaires de vitesse à 0,41 mm/s.
+
+## 15/12/2026 13:00 : essai 2, vis de 2 mm
+Julien : essai 2, -5 mm à 5 mm/s = 26,12 mm mesurés, -2 mm à 1 mm/s = 9,89 mm ; « ça bouge n'importe comment » ; info : la vis a un pas de 2 mm. Demande de passer à 2 mm partout, de mettre les essais à jour et de poser les questions avant le commit. Fait (non commité) : `PAS_VIS_MM = 2.0` (config, docs, tests) ; essai 2 en mode tours (3t) ; analyse : encore environ 4 fois trop loin avec 2 mm (B20).
+
 ## 15/12/2026 12:30 : drivers revérifiés
 Julien : les 2 drivers sont correctement réglés (revérifiés). Noté dans `memoire/12_DRIVER_DM860T.md`.
 

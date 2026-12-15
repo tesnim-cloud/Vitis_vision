@@ -9,7 +9,7 @@ Résultats : `resultats/`, un rapport texte horodaté par lancement ; les lignes
 |---|---|---|
 | `essai_00_verification_systeme.py` | le système est-il prêt ? (aucun mouvement) | aucune |
 | `essai_01_sens_vitesse.py` | sens de DIR = 0 puis vitesses croissantes, sur un moteur | t / r ; place libre (translation) ; à chaque mouvement : sens, puis o / s / d |
-| `essai_02_precision_mm.py` | déplacement commandé contre mesuré, translation ; galets non lus | à chaque mouvement : distance (+/-), vitesse, puis la distance réelle mesurée |
+| `essai_02_precision_mm.py` | étalonnage de la translation : déplacement commandé contre mesuré ; galets non lus | à chaque mouvement : distance (+/-, ou en tours : `3t`), vitesse, puis la distance réelle mesurée (ou les tours comptés) |
 | `essai_03_origine_course.py` | prise d'origine, course, capteur intermédiaire, distance d'arrêt | confirmations, place après le galet de fin, vitesse |
 | `essai_04_distances_capteurs.py` | positions des galets dans les deux sens, plusieurs allers-retours | places libres, vitesse, nombre d'allers-retours |
 | `banc_moteurs.py` | accès direct aux moteurs pour les essais 1 et 2 (pas un essai) | |

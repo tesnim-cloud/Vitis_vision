@@ -7,6 +7,9 @@ Translation seulement (driver 2, config.py). Simple, à la demande de Julien (15
   à chaque mouvement, on tape la distance (+ = s'éloigner de l'origine, - = s'en
   rapprocher) et la vitesse ; le chariot bouge ; on tape la distance RÉELLE mesurée
   (pied à coulisse, comparateur, réglet). Entrée reprend la dernière valeur. f = fin.
+Mode TOURS (diagnostic) : taper par exemple 3t ou -3t = 3 tours moteur exacts ; on compte
+  les tours sur un repère posé sur le coupleur. Sépare l'électrique (impulsions -> tours)
+  de la mécanique (tours -> mm).
 Les galets ne sont PAS lus : rien n'arrête le chariot. Vérifier la place avant chaque
 mouvement, main sur l'AU (pas de butée après les galets).
 Bilan : écart de chaque mouvement, écart proportionnel (avance par tour réelle) et
@@ -64,6 +67,26 @@ def lire_nombre(question: str, defaut: float, mini: float, maxi: float) -> float
         return v
 
 
+def lire_deplacement(defaut: str) -> tuple[float, bool] | None:
+    """(valeur, en_tours) ; 3t = 3 tours moteur ; None si f (fin)."""
+    while True:
+        r = ce.demander("Déplacement en mm, ou en tours avec t (ex. -3t) "
+                        "(+ = s'éloigner, - = se rapprocher de l'origine) (f = fin)", defaut).lower()
+        if r == "f":
+            return None
+        tours = r.endswith("t")
+        try:
+            v = float(r.rstrip("t").replace(",", "."))
+        except ValueError:
+            ce.info("Nombre attendu (ou nombre suivi de t).")
+            continue
+        maxi = DISTANCE_MAX_MM / 2 if tours else DISTANCE_MAX_MM   # [H] tours : vis de 2 mm au plus
+        if not 0.01 <= abs(v) <= maxi:
+            ce.info(f"Entre 0.01 et {maxi:g}.")
+            continue
+        return v, tours
+
+
 def texte_pas(mv: bm.Mouvement) -> str:
     if mv.pas_relus is None:
         return f"{mv.pas_demandes} pas envoyés"
@@ -71,8 +94,12 @@ def texte_pas(mv: bm.Mouvement) -> str:
     return f"{mv.pas_demandes} pas envoyés, {mv.pas_relus} relus ({ok})"
 
 
-def bilan(rapport: ce.Rapport, mesures: list[dict], pas_vis: float) -> None:
+def bilan(rapport: ce.Rapport, mesures: list[dict], pas_vis: float, tours: list[dict] | None = None) -> None:
     ce.etape("BILAN")
+    for x in tours or []:
+        rapport.mesure(abs(x["comptes"] - abs(x["n"])) < 0.05,
+                       f"{x['n']:+g} tours à {x['v']:g} mm/s ({x['sps']:.0f} pas/s) : {x['comptes']:g} tours comptés "
+                       f"(x {x['comptes'] / abs(x['n']):.2f})")
     if not mesures:
         rapport.mesure(None, "aucune mesure")
         return
@@ -103,6 +130,7 @@ def main(argv=None) -> int:
     rapport = ce.Rapport("essai_02", simulation)
     code = 0
     mesures: list[dict] = []
+    tours_comptes: list[dict] = []
     pas_vis = None
     try:
         banc.ouvrir()
@@ -115,13 +143,16 @@ def main(argv=None) -> int:
         ce.info("Galets NON lus : rien n'arrête le chariot. Vérifier la place, main sur l'AU.")
         banc.exciter(T)
         rapport.ecrire(f"driver={banc.numero_driver(T)} dir_plus={plus} pas_vis={pas_vis}")
-        dist, vit = DISTANCE_DEFAUT_MM, VITESSE_DEFAUT_MM_S
+        dist, vit = f"{DISTANCE_DEFAUT_MM:g}", VITESSE_DEFAUT_MM_S
+        n_mv = 0
         while True:
-            ce.etape(f"Mouvement {len(mesures) + 1}")
-            d = lire_nombre("Déplacement en mm (+ = s'éloigner, - = se rapprocher de l'origine)",
-                            dist, 0.01, DISTANCE_MAX_MM)
-            if d is None:
+            n_mv += 1
+            ce.etape(f"Mouvement {n_mv}")
+            lu = lire_deplacement(dist)
+            if lu is None:
                 break
+            val, en_tours = lu
+            d = val * banc.cfg.PAS_VIS_MM if en_tours else val     # mm (théoriques en mode tours)
             v = lire_nombre("Vitesse en mm/s", vit, 0.01, 100.0)
             if v is None:
                 break
@@ -131,11 +162,26 @@ def main(argv=None) -> int:
             if largeur < bm.LARGEUR_MIN_US:
                 ce.info(f"Refusé : {sps:.0f} pas/s, impulsion de {largeur:.2f} µs < {bm.LARGEUR_MIN_US} µs.")
                 continue
-            dist, vit = d, v
-            pas = max(1, round(abs(d) * ppm))
-            ce.info(f"{d:+g} mm à {v:g} mm/s : {pas} pas à {sps:.0f} pas/s.")
+            dist, vit = f"{val:g}" + ("t" if en_tours else ""), v
+            pas = max(1, round(abs(val) * banc.pas_par_tour(T))) if en_tours else max(1, round(abs(d) * ppm))
+            if en_tours:
+                ce.info(f"{val:+g} tours (= {d:+g} mm théoriques) à {v:g} mm/s : {pas} pas à {sps:.0f} pas/s.")
+            else:
+                ce.info(f"{d:+g} mm à {v:g} mm/s : {pas} pas à {sps:.0f} pas/s.")
             mv = banc.deplacer(T, plus if d > 0 else 1 - plus, pas, sps, galets=False)
             ce.info(f"{texte_pas(mv)} en {mv.duree_s:.1f} s.")
+            if en_tours:
+                r = ce.demander("Tours COMPTÉS sur le repère du coupleur (Entrée = pas compté)", "")
+                try:
+                    c = abs(float(r.replace(",", "."))) if r else None
+                except ValueError:
+                    c = None
+                    ce.info("Nombre attendu : mouvement non compté.")
+                if c is not None:
+                    tours_comptes.append({"n": val, "v": v, "sps": sps, "comptes": c})
+                    rapport.mesure(abs(c - abs(val)) < 0.05, f"{val:+g} tours à {v:g} mm/s : {c:g} tours comptés")
+                    rapport.ecrire(f"MESURE : tours={val} vitesse={v} pas_s={sps:.0f} comptes={c}")
+                continue
             r = ce.demander("Distance RÉELLE mesurée en mm (Entrée = pas mesurée)", "")
             if not r:
                 rapport.ecrire(f"MESURE : commande={d} vitesse={v} pas={pas} mesure=aucune")
@@ -165,7 +211,7 @@ def main(argv=None) -> int:
             ce.info("ATTENTION : état sûr non confirmé. Appuyer sur l'AU.")
             code = 1
     if pas_vis is not None:
-        bilan(rapport, mesures, pas_vis)
+        bilan(rapport, mesures, pas_vis, tours_comptes)
     rapport.conclure()
     ce.attendre_fin_fenetre()
     return code

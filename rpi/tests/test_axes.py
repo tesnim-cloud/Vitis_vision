@@ -25,7 +25,7 @@ from vitis_rpi.simulation import CablageSimule, MaterielSimule
 
 # Réglages FICTIFS des tests (voir l'en-tête).
 REGLAGES_TEST = {
-    "PAS_PAR_TOUR": {cfg.AXE_TRANSLATION: 150, cfg.AXE_ROTATION: 360},   # 100 pas/mm, 1 pas/°
+    "PAS_PAR_TOUR": {cfg.AXE_TRANSLATION: 200, cfg.AXE_ROTATION: 360},   # 100 pas/mm (vis 2 mm), 1 pas/°
     "FREQUENCE_PAS_MAX_SPS": 4000,
     "COURSE_NOMINALE_MM": 30.0,
     "POSITION_INTERMEDIAIRE_MM": 15.0,

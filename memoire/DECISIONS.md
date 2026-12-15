@@ -2,6 +2,17 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (13:20) : réponses de Julien, on repart de zéro
+- [D] Vis de 2 mm de pas : fiche Amazon de la vis (source donnée par Julien).
+- [D] Aucun interrupteur des drivers touché pendant la revérification.
+- [D] Mesure d'étalonnage de 1,49 mm écartée : on recommence depuis le début avec l'essai 2 (distance, sens, vitesse). Étalonnage retiré de l'essai 1.
+- [D] Essai 2 : le mode mm reste, le mode tours s'ajoute.
+
+## 15/12/2026 (13:00) : vis de 2 mm
+- [D] Pas de la vis de translation = **2 mm** (info reçue par Julien), au lieu de 1,5 mm (D 09/12). `PAS_VIS_MM = 2.0`.
+- [C] Essai 2 (vis encore à 1,5 mm dans le code) : -5 mm commandés = 26,12 mm mesurés ; -2 mm = 9,89 mm. Même avec 2 mm, le chariot va environ 4 fois trop loin (point B20).
+- [D] Essai 2 : mode tours ajouté (3t = 3 tours moteur exacts, tours comptés sur un repère du coupleur) pour séparer l'électrique de la mécanique.
+
 ## 15/12/2026 (12:30) : drivers revérifiés
 - [D] Les 2 DM860T sont correctement réglés (Julien a revérifié).
 

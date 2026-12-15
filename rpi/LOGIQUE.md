@@ -8,7 +8,7 @@ Inspiration (sans copie) : `Vitis-Optima/indus_V3/LOGIQUE.md`. Statuts : [D] dé
 - La RPi exécute des **ordres** du PC (0 à 10, `PROTOCOLE.md` § 5). Le PC mène le cycle [D 10/12].
 - Trois couches : pilotage technique (`materiel`, `impulsions`, `axes`, `actionneurs`), service d'ordres (`executeur`), transport (`serveur`). Chacune se teste seule.
 - Un seul processus, des fils, des files `queue.Queue` (`PROTOCOLE.md` § 12).
-- Matériel : translation sur le driver 2 (vis 1,5 mm, 3 galets), rotation sur le driver 1 (sans capteur, infinie), EV mandrin et coupe (1 bobine), contact de KM1 (optionnel, pas câblé au 10/12).
+- Matériel : translation sur le driver 2 (vis de 2 mm, D 15/12 ; 3 galets), rotation sur le driver 1 (sans capteur, infinie), EV mandrin et coupe (1 bobine), contact de KM1 (optionnel, pas câblé au 10/12).
 - **Pas de butée mécanique après les fins de course** [D 09/12] : la translation est l'axe dangereux. Tout ce document en découle.
 
 ## 2. Fils et files

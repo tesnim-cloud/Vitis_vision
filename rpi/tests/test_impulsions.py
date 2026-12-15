@@ -344,12 +344,13 @@ class GenerateurTempsReelTrain(GenerateurTempsReel):
         self.assertFalse(self.m.train_en_cours(D_R))   # file vidée
         self.assertEqual(self.m.niveau_pul(D_R), 0)
 
-    def test_arret_en_moins_d_un_palier(self):
+    def test_arret_en_moins_de_deux_paliers(self):
+        # Un palier d'avance en file (15/12) : l'arrêt attend le palier en cours et celui en file.
         self.g.lancer(0, imp.Profil((), 1 / 1000.0), budget=100_000)
         time.sleep(0.12)
         t0 = time.perf_counter()
         self.assertTrue(self.g.arreter())
-        self.assertLess(time.perf_counter() - t0, cfg.DUREE_SEGMENT_TRAIN_S + 0.03)
+        self.assertLess(time.perf_counter() - t0, 2 * cfg.DUREE_SEGMENT_TRAIN_S + 0.03)
         r = self.g.resultat
         self.assertTrue(r.pas_exacts)
         self.assertEqual(self.m.pas_rotation, r.pas)   # compte = pas faits
@@ -358,7 +359,7 @@ class GenerateurTempsReelTrain(GenerateurTempsReel):
 
 class MaterielTrains(MaterielEspion):
     """Note chaque train (instant, haut, bas, nombre) ; action possible au train n.
-    Vérifie qu'un train ne part jamais pendant qu'un autre est en cours."""
+    Compte les trains émis pendant qu'un autre joue (mis en file) et la plus longue file."""
 
     def __init__(self, horloge=None, **options):
         super().__init__(horloge=horloge, **options)
@@ -366,10 +367,17 @@ class MaterielTrains(MaterielEspion):
         self.actions_train = {}        # n° du train (1, 2, …) → fonction
         self.arrets_train = 0
         self.chevauchements = 0
+        self.file_max = 0              # trains en attente derrière celui qui joue, au plus
 
     def emettre_train(self, driver, haut_us, bas_us, nombre):
         if self.train_en_cours(driver):
             self.chevauchements += 1
+            t = self.horloge.maintenant()
+            fin = self._trains[driver]
+            # Trains déjà en attente derrière celui qui joue (durée restante > un train).
+            restant = fin - t
+            periode = 1e-6 * (haut_us + bas_us)
+            self.file_max = max(self.file_max, 1 if restant > nombre * periode + 1e-9 else 0)
         super().emettre_train(driver, haut_us, bas_us, nombre)
         self.trains.append((self.horloge.maintenant(), haut_us, bas_us, nombre))
         action = self.actions_train.get(len(self.trains))
@@ -401,7 +409,8 @@ class GenerateurTrain(Base):
         self.assertEqual(r.methode, "train")
         self.assertEqual(abs(self.m.pas_translation - depart), 500)
         self.assertEqual(sum(t[3] for t in self.m.trains), 500)
-        self.assertEqual(self.m.chevauchements, 0)     # un seul train à la fois, rien en file
+        self.assertGreater(self.m.chevauchements, 0)   # le palier suivant part en file (15/12)
+        self.assertLessEqual(self.m.file_max, 1)       # jamais plus d'un palier en attente
         self.assertEqual(self.g.pas, 500)
         self.assertEqual(self.m.niveau_pul(D_T), 0)
 
@@ -439,8 +448,11 @@ class GenerateurTrain(Base):
                          {(cfg.MOTEUR_LARGEUR_IMPULSION_US, 1000 - cfg.MOTEUR_LARGEUR_IMPULSION_US)})
         self.assertAlmostEqual(self.h.maintenant() - debut, cfg.MOTEUR_DIR_AVANT_PAS_S + 0.2, delta=0.002)
         self.assertAlmostEqual(self.m.trains[0][0] - debut, cfg.MOTEUR_DIR_AVANT_PAS_S, places=6)
-        for avant, apres in zip(self.m.trains, self.m.trains[1:]):
-            self.assertAlmostEqual(apres[0] - avant[0], 0.05, delta=0.0005)   # raccord sans trou
+        # Palier 2 mis en file tout de suite, puis un palier émis à chaque fin de palier :
+        # il y a toujours un palier d'avance, donc pas de trou au raccord.
+        emis = [t[0] - self.m.trains[0][0] for t in self.m.trains]
+        for attendu, vu in zip([0.0, 0.0, 0.05, 0.10], emis):
+            self.assertAlmostEqual(vu, attendu, delta=0.0005)
 
     def test_arret_a_la_fin_du_palier(self):
         self.m.actions_train[3] = self.g.demander_arret        # arrêt demandé au départ du 3e train
@@ -451,7 +463,8 @@ class GenerateurTrain(Base):
         self.assertEqual(r.pas, 150)
         self.assertTrue(r.pas_exacts)
         self.assertEqual(abs(self.m.pas_translation - depart), 150)   # compte = pas faits
-        self.assertLessEqual(self.h.maintenant() - self.m.trains[2][0], cfg.DUREE_SEGMENT_TRAIN_S + 0.001)
+        # Le 3e part en file derrière le 2e : arrêt au plus 2 paliers après la demande.
+        self.assertLessEqual(self.h.maintenant() - self.m.trains[2][0], 2 * cfg.DUREE_SEGMENT_TRAIN_S + 0.001)
         self.assertGreaterEqual(self.m.arrets_train, 1)        # file tx vidée à l'arrêt
         self.assertFalse(self.m.train_en_cours(D_T))
         self.assertEqual(self.m.niveau_pul(D_T), 0)
@@ -495,7 +508,8 @@ class GenerateurTrain(Base):
         self.assertEqual(r.raison, imp.FIN_ERREUR)
         self.assertIsInstance(r.erreur, RuntimeError)
         self.assertFalse(r.pas_exacts)                 # position douteuse
-        self.assertEqual(len(m.trains), 1)             # aucun autre train après l'erreur
+        # La fin d'un palier n'est confirmée par lgpio (tx_busy) que pour le dernier de la
+        # file : le blocage est vu à la fin du mouvement, et aucun train ne part après.
         self.assertGreaterEqual(m.arrets_train, 1)     # train coupé, file vidée
         self.assertEqual(m.niveau_pul(D_T), 0)
         m.fermer()

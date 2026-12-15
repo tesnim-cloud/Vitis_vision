@@ -39,7 +39,7 @@ class Espion:
 
     def __call__(self) -> dict:
         etats = lire_capteurs_bruts(self.materiel)
-        pas = self.axes.generateurs[T].pas
+        pas = self.axes.generateurs[T].pas_estimes   # palier en cours compris (tx_pulse)
         if self.precedent is not None:
             for nom, valeur in etats.items():
                 if valeur != self.precedent[nom]:
@@ -80,8 +80,10 @@ def partie_course(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     ce.info("Mesurer AVANT, à la main, la place libre entre le galet de fin et le choc mécanique.")
     marge = ce.nombre("Place libre après le galet de fin (mm, mesurée)", None, 0.0, 1000.0)
     v_max = cfg.vitesse_max_mm_s()
-    ce.info(f"tx_pulse : arrêt jusqu'à vitesse x {cfg.DUREE_SEGMENT_TRAIN_S:g} s après le galet "
-            f"(à 5 mm/s : {5 * cfg.DUREE_SEGMENT_TRAIN_S:.2f} mm) ; course plus juste en lent.")
+    d = 2 * cfg.DUREE_SEGMENT_TRAIN_S
+    ce.info(f"tx_pulse : arrêt jusqu'à vitesse x {d:g} s après le galet (à 5 mm/s : {5 * d:.2f} mm, "
+            f"à 10 mm/s : {10 * d:.2f} mm). Position du galet : à vitesse / "
+            f"{cfg.FREQUENCE_LECTURE_ENTREES_HZ} près.")
     v = ce.nombre("Vitesse d'approche (mm/s ; commencer lent)", min(cfg.VITESSE_ORIGINE_RAPIDE_MM_S, v_max),
                   cfg.VITESSE_ORIGINE_LENTE_MM_S, v_max)
     if not ce.taper_mot(f"Avance jusqu'au galet de fin à {v:g} mm/s, main sur l'AU ?", "COURSE"):

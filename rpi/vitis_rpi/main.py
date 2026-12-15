@@ -3,7 +3,7 @@
 main.py : programme principal de la RPi (lancé par systemd ou à la main).
 
 Décision de Julien (14/12/2026) : le programme de la RPi est le fichier de Tesnim
-(rpi/tesnim/rpi_serveur_julien.py), pris tel quel, jamais modifié. Ce main fait
+(machine/vitis_machine/protocole/rpi_serveur_julien.py, lu dans son dossier), pris tel quel, jamais modifié. Ce main fait
 seulement ce que son fichier ne fait pas :
   1. vérifier config.py et qu'aucun autre programme ne pilote le PCB ;
   2. charger son fichier et lui imposer les réglages de config.py (reglages_tesnim.py) ;
@@ -11,7 +11,7 @@ seulement ce que son fichier ne fait pas :
      (materiel_tesnim.py : ses 7 fonctions « A FAIRE (Julien) ») ;
   4. lancer son Serveur dans un fil, puis attendre ;
   5. à l'arrêt, dans tous les cas : impulsions arrêtées, relais à 0, moteurs libres.
-Nouvelle version de Tesnim : remplacer la copie dans rpi/tesnim/, relancer les tests.
+Nouvelle version de Tesnim : git pull ; --verifier dit si elle colle (rpi/tesnim/README.md).
 
 Lancement (depuis le dossier rpi/) :
     python3 -m vitis_rpi.main                  # machine réelle, écoute sur ADRESSE_ECOUTE
@@ -148,7 +148,9 @@ def main(argv=None, fin: threading.Event | None = None) -> int:
         print(f"FICHIER DE TESNIM INCOMPATIBLE : {erreur}", file=sys.stderr)
         return SORTIE_CONFIG
     if args.verifier:
-        print(f"config.py : correct. Fichier de Tesnim : compatible ({reglages_tesnim.empreinte()}).")
+        note = reglages_tesnim.version_essayee() or "NOUVELLE VERSION, pas encore essayée"
+        print(f"config.py : correct. Fichier de Tesnim : compatible ({reglages_tesnim.empreinte()}, {note}).")
+        print(f"  {reglages_tesnim.FICHIER_TESNIM}")
         print("À vérifier au banc :")
         for ligne in cfg.resume_a_verifier():
             print(f"  - {ligne}")
@@ -168,8 +170,11 @@ def main(argv=None, fin: threading.Event | None = None) -> int:
     journal.configurer_journal(chemins["journal"])
     journal.journaliser_demarrage(VERSION, simulation)
     log = journal.obtenir("main")
-    log.info("fichier de Tesnim : %s (empreinte %s)", reglages_tesnim.FICHIER_TESNIM.name,
+    log.info("fichier de Tesnim : %s (empreinte %s)", reglages_tesnim.FICHIER_TESNIM,
              reglages_tesnim.empreinte())
+    if reglages_tesnim.version_essayee() is None:
+        log.warning("fichier de Tesnim : nouvelle version, pas encore essayée par Julien "
+                    "(contrat respecté, le programme tourne)")
     for nom, ancien in anciens.items():
         nouveau = getattr(tesnim, nom)
         if ancien != nouveau:

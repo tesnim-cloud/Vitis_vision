@@ -27,7 +27,6 @@ from vitis_rpi.simulation import REGLAGES_SIMULATEUR, CablageSimule, MaterielSim
 sys.path.insert(0, str(_commun.RACINE_RPI / "client_pc"))
 import vitis_client as vc  # noqa: E402
 
-SOURCE_TESNIM = _commun.RACINE_RPI.parent / "machine" / "vision_machine_ihm" / "rpi_serveur_julien.py"
 CLIENT_TESNIM = _commun.RACINE_RPI.parent / "machine" / "vision_machine_ihm" / "rpi_v1.py"
 
 
@@ -44,11 +43,25 @@ def port_libre() -> int:
 
 
 class Contrat(unittest.TestCase):
-    def test_copie_et_source(self):
-        if not SOURCE_TESNIM.is_file():
-            self.skipTest("fichier de Tesnim absent de machine/")
-        if SOURCE_TESNIM.read_bytes() != rt.FICHIER_TESNIM.read_bytes():
-            self.skipTest("NOUVELLE VERSION du fichier de Tesnim dans machine/ : copier dans rpi/tesnim/")
+    def test_une_seule_copie_la_sienne(self):
+        """Le serveur est lu dans son dossier ; aucune copie dans rpi/ (hors old/)."""
+        self.assertTrue(rt.FICHIER_TESNIM.is_file(), rt.FICHIER_TESNIM)
+        self.assertEqual(rt.FICHIER_TESNIM.parent.name, "protocole")
+        copies = [p for p in _commun.RACINE_RPI.rglob("rpi_serveur_julien.py") if "old" not in p.parts]
+        self.assertEqual(copies, [])
+
+    def test_empreinte_sans_fins_de_ligne(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            lf, crlf = Path(d) / "lf.py", Path(d) / "crlf.py"
+            lf.write_bytes(b"a = 1\nb = 2\n")
+            crlf.write_bytes(b"a = 1\r\nb = 2\r\n")
+            self.assertEqual(rt.empreinte(lf), rt.empreinte(crlf))
+
+    def test_version_actuelle_deja_essayee(self):
+        if rt.version_essayee() is None:
+            self.skipTest(f"NOUVELLE VERSION du fichier de Tesnim ({rt.empreinte()}) : la relire, "
+                          "puis l'ajouter à VERSIONS_ESSAYEES")
 
     def test_memes_fonctions_et_parametres(self):
         tesnim = rt.charger()

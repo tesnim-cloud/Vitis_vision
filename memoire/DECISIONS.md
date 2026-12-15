@@ -2,6 +2,13 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (16:20) : une seule copie du serveur, lancement par service.sh
+- [D] Julien : une seule copie du serveur dans tout le dépôt, celle de Tesnim. La RPi lit `machine/vitis_machine/protocole/rpi_serveur_julien.py` dans son dossier ; `rpi/tesnim/rpi_serveur_julien.py` est supprimé. Le dépôt doit donc être cloné en entier sur la RPi.
+- [D] Julien : on garde le protocole le plus à jour et le plus proche du projet. Les 3 `PROTOCOLE.md` sont identiques ; la référence reste `rpi/PROTOCOLE.md` (l'original, Julien). Les copies de Tesnim (`machine/vitis_machine/protocole/`, `machine/vitis_machine/rpi/`) sont à elle.
+- [D] Julien : ici on ne gère que la RPi ; le PC est l'affaire de Tesnim.
+- [H] Lancement : `rpi/service.sh` (installer, maj, etat, arreter, demarrer). `maj` vérifie le contrat avant de redémarrer, sinon l'ancienne version continue. Service : relances sans limite (`StartLimitIntervalSec=0`), relance aussi sur le code 3 (essai qui tient le PCB) ; pas sur le code 2. Une version de Tesnim non essayée démarre si le contrat est respecté, avec un avertissement au journal (`VERSIONS_ESSAYEES`). Empreinte sans fins de ligne.
+- [?] Tesnim prévoit de faire tourner la RPi sur sa copie `machine/vitis_machine/rpi/` (son README du 15/12 au soir). À trancher par Julien.
+
 ## 15/12/2026 (16:00) : origine en 2 passes chez nous
 - [D] Julien (15/12) : l'écart n° 8 (origine en une passe chez Tesnim) est traité côté RPi, sans attendre sa version. Question 1 de `rpi/memoire/QUESTIONS.md` réglée.
 - [H] `ServiceVitis._origine` : recherche, dégagement + recul, passe lente, mêmes réglages que `axes.py`. Recul par pas de `RECUL_ORIGINE_MM` : son matériel ne s'arrête pas au relâchement d'un galet. Sortie du capteur à 1,0 mm (sa valeur). Durée max de l'ordre 1 : pire cas des 2 passes × 1,2 + 10 s (sa marge). À vérifier au banc : répétabilité ≤ 0,05 mm.

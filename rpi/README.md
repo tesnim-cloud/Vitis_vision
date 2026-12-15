@@ -18,7 +18,8 @@ rpi/
 │   ├── materiel.py        accès réel (I2C, MCP23017, GPIO)    simulation.py  faux matériel
 │   ├── impulsions.py  axes.py                                  pas des moteurs, galets (essais)
 │   └── journal.py  base.py                                      journaux, état
-├── tesnim/                COPIE EXACTE du fichier de Tesnim (jamais modifiée) : voir tesnim/README.md
+├── tesnim/README.md       où est le fichier de Tesnim, versions essayées (aucune copie ici)
+├── service.sh             installer / mettre à jour / arrêter le service (systemd)
 ├── client_pc/             vitis_client.py (maintenance, tests), simulateur_rpi.py
 ├── old/                   code remplacé le 14/12 (exécuteur, serveur, actionneurs, ancien main)
 ├── essais/                essais guidés sur la machine (essai_00 à 04) + PROCEDURE_BANC.md
@@ -29,14 +30,14 @@ rpi/
 Hors git (créés sur la RPi) : `donnees/`, `logs/`, `essais/resultats/`.
 
 ## Comment le programme est bâti (D 14/12/2026)
-Le programme de la RPi est le fichier de Tesnim (`tesnim/rpi_serveur_julien.py`), écrit d'après le protocole et les demandes de Julien, pris **tel quel**. Il contient le réseau et les règles des ordres ; sa classe `Materiel` est vide. Julien fournit :
+Le programme de la RPi est le fichier de Tesnim (`machine/vitis_machine/protocole/rpi_serveur_julien.py`, **une seule copie dans le dépôt, la sienne**, lue directement dans son dossier, D 15/12/2026), écrit d'après le protocole et les demandes de Julien, pris **tel quel**. Il contient le réseau et les règles des ordres ; sa classe `Materiel` est vide. Julien fournit :
 | Fichier | Rôle |
 |---|---|
 | `vitis_rpi/materiel_tesnim.py` | les 7 fonctions de son `Materiel`, sur `materiel.py` et `impulsions.py` |
 | `vitis_rpi/reglages_tesnim.py` | ses réglages remplacés au lancement par ceux de `config.py` (ses valeurs par défaut sont à vérifier) ; refus de démarrer si son fichier change de contrat ; course non mesurée : translations refusées (E11), origine permise (sous-classe de son `Service`, son fichier intact) |
 | `vitis_rpi/main.py` | ce que son fichier ne fait pas : vérifications, ouverture du PCB, son serveur dans un fil, arrêt sûr (relais à 0, moteurs libres) sur Ctrl+C, SIGTERM, SIGHUP et dans un `finally` ; `vitis-rpi.service` le lance, `ExecStopPost` relance `securite.py` après tout arrêt |
 | `vitis_rpi/reglages_tesnim.py` (suite) | contournements de la relecture N2 (`memoire/RELECTURE_SERVEUR_TESNIM.md`), par sous-classes `ServiceVitis` et `ServeurVitis` : message mal formé → ERR sans tuer la lecture ; liaison fermée pendant un ordre → arrêt E24 ; socket fermé après 2 × 3 s de silence ; durées sur l'horloge monotone ; mandrin « inconnu » pendant sa manœuvre ; départ et cible notés avant chaque mouvement ; cible sous le jeu en descendant refusée ; un EVT par défaut ; vrai code d'un arrêt ; nombres finis et durées bornées ; réponse rangée sous la session de l'ordre |
-Nouvelle version de Tesnim : `tesnim/README.md` (copier, `--verifier`, tests).
+Nouvelle version de Tesnim : `git pull` puis `sh service.sh maj` (vérifie le contrat, redémarre seulement si c'est bon). Voir `tesnim/README.md`.
 
 ## Installation sur la RPi (une fois)
 Accès : Raspberry Pi Connect en mode bureau (souris, explorateur, terminal, Geany) et VS Code. Commandes à taper dans un terminal de la RPi. **À vérifier** sur la RPi installée par Tesnim (utilisateur, nom de la connexion réseau).
@@ -81,14 +82,15 @@ Arrêt : `q` + Entrée, ou fermer la fenêtre. Toute sortie remet relais à 0 et
 Codes de sortie : 0 normal, 1 erreur, 2 config.py incorrect ou fichier de Tesnim incompatible, 3 un autre programme pilote le PCB, 4 adresse d'écoute indisponible.
 
 ## Service au démarrage
-Adapter `User`, `WorkingDirectory` et `ExecStart` dans `vitis-rpi.service` (utilisateur `bebl`, clone dans `/home/bebl/Desktop/Vitis_vision`, relevés le 14/12), puis :
+Le dépôt doit être cloné **en entier** (le fichier de Tesnim est dans `machine/`). Depuis `rpi/` :
 ```
-sudo cp vitis-rpi.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now vitis-rpi.service
+sh service.sh installer    # une fois : démarre à chaque allumage, et tout de suite
+sh service.sh maj          # après chaque git pull : vérifie, puis redémarre (sinon garde l'ancien)
+sh service.sh etat         # tourne ? 20 dernières lignes du journal
 journalctl -u vitis-rpi.service -f
 ```
-Service et essais ne tournent jamais ensemble : `sudo systemctl stop vitis-rpi.service` avant un essai. Le service de la V3 (`vitis-optima.service`) ne doit pas exister ou doit être désactivé (essai 0).
+Robustesse : relance toutes les 5 s sans limite (réseau absent au démarrage, I2C, essai qui occupe le PCB) ; pas de relance si `config.py` est faux ou le fichier de Tesnim incompatible (code 2, le journal dit pourquoi) ; après tout arrêt, `securite.py` remet relais et moteurs en sécurité (sauf si un essai tient le PCB).
+Service et essais ne tournent jamais ensemble : `sh service.sh arreter` avant un essai, `sh service.sh demarrer` après (le service revient aussi seul s'il était en relance). Le service de la V3 (`vitis-optima.service`) ne doit pas exister ou doit être désactivé (essai 0).
 
 ## Données
 - `logs/vitis_rpi.log` : journal tournant (au démarrage : liste des réglages « à vérifier »).

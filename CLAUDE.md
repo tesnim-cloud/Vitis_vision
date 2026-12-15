@@ -29,7 +29,7 @@ Cycle mené par le PC : translation vers la caméra 1, analyse en rotation, tran
 Chaque dossier de Julien et `memoire/` a son `CLAUDE.md` court. Les dossiers de Tesnim ont des `LISEZMOI.md` / `README.md` (pas de CLAUDE.md). `.gitignore` racine (Tesnim, 15/12) : `__pycache__`, `bin/`, `obj/` jamais commités.
 
 ## Programme de la RPi (D 14/12/2026)
-- Base : le fichier de Tesnim `machine/vision_machine_ihm/rpi_serveur_julien.py` (réseau + service des ordres), **copié tel quel** dans `rpi/tesnim/` et **jamais modifié**. Nouvelle version : `rpi/tesnim/README.md`.
+- Base : le fichier de Tesnim `machine/vitis_machine/protocole/rpi_serveur_julien.py` (réseau + service des ordres), **une seule copie dans le dépôt, la sienne** (D 15/12/2026), lue directement dans son dossier, **jamais modifiée**. Nouvelle version : `rpi/tesnim/README.md`. Lancement sur la RPi : `rpi/service.sh` (systemd).
 - Julien fournit autour : `rpi/vitis_rpi/materiel_tesnim.py` (ses 7 fonctions matériel), `reglages_tesnim.py` (réglages de `config.py` imposés, écarts de sa version contournés), `main.py` (lancement, arrêt sûr), `impulsions.py` (tx_pulse), `config.py` (seul fichier de réglage). Code remplacé : `rpi/old/`.
 - Écarts de son fichier avec le protocole : `rpi/memoire/RELECTURE_SERVEUR_TESNIM.md` (message prêt pour Tesnim à la fin).
 - Interface : `rpi/PROTOCOLE.md` (v1, référence). Banc : `rpi/essais/` et `PROCEDURE_BANC.md`. État : `rpi/memoire/AVANCEMENT.md`, dernier rapport `rpi/memoire/RAPPORT_*.md`.
@@ -50,7 +50,7 @@ Le dépôt est partagé : chaque personne ne modifie que ses dossiers.
 
 ## Règles (sessions de Julien)
 - **Règle n° 1 (09/12/2026)** : tout fichier technique (code, scripts, essais) va dans `rpi/` ; `memoire/` reste modifiable ; jamais rien dans les dossiers de Tesnim.
-- `rpi/tesnim/rpi_serveur_julien.py` n'est jamais modifié : on s'adapte autour.
+- Le fichier de Tesnim (`machine/vitis_machine/protocole/rpi_serveur_julien.py`) n'est jamais modifié ni copié : on s'adapte autour.
 - Schéma **généré** par `schema_elec/outils/vitis_schema.py` ; jamais de .xrs modifié à la main ; ne jamais toucher `schema_elec/schema/modele/SCHEMA_ELEC_VITIS.xrs`. Dernier brouillon : `schema_elec/schema/generes/brouillon/VITIS_2026-12-15_v2.xrs`.
 - Contrôle par calcul : `sh schema_elec/outils/controles/tout.sh <essai.xrs> JJ/MM/AAAA`, tout à 0. Pas d'aperçu image. Pas de note encadrée sur les folios.
 - Tests de la RPi (PC, faux matériel) : `python -m unittest discover -s rpi/tests` depuis la racine ; pas de commit si un test échoue.
@@ -60,5 +60,5 @@ Le dépôt est partagé : chaque personne ne modifie que ses dossiers.
 
 ## Chemins utiles
 - PC de Julien : `C:\Users\Julien\Desktop\Vitis_vision`.
-- RPi : utilisateur `bebl`, `/home/bebl/Vitis_vision` (clone partiel : `rpi/` et `memoire/`), accès par Raspberry Pi Connect, jamais d'écran branché.
+- RPi : utilisateur `bebl`, `/home/bebl/Desktop/Vitis_vision` (clone complet, nécessaire : le serveur est dans `machine/`), accès par Raspberry Pi Connect, jamais d'écran branché.
 - PC vision (Ubuntu) : `~/Desktop/vitis/Vitis_vision`.

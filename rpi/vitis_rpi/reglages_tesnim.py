@@ -34,8 +34,18 @@ from vitis_rpi import config as cfg
 from vitis_rpi import journal
 from vitis_rpi.materiel_tesnim import FONCTIONS_DU_CONTRAT
 
-FICHIER_TESNIM = cfg.RACINE_RPI / "tesnim" / "rpi_serveur_julien.py"
+# UNE seule copie du serveur dans le dépôt : celle de Tesnim (D Julien 15/12/2026).
+# Lue directement dans son dossier, jamais copiée ni modifiée côté RPi.
+FICHIER_TESNIM = cfg.RACINE_RPI.parent / "machine" / "vitis_machine" / "protocole" / "rpi_serveur_julien.py"
 NOM_MODULE = "rpi_serveur_julien"
+
+# Versions de son fichier déjà essayées avec ce programme (empreinte → note).
+# Une autre version démarre quand même si le contrat est respecté (son travail
+# n'est pas bloqué) ; le journal le signale pour que Julien la relise.
+VERSIONS_ESSAYEES = {
+    "45191a16ec44": "v1, 14/12/2026 (commit 98458d9)",
+    "785bf72c6eab": "v2, 15/12/2026 (commit eaa0141) : borne de vitesse corrigée",
+}
 
 
 class ErreurContrat(Exception):
@@ -43,10 +53,10 @@ class ErreurContrat(Exception):
 
 
 def charger(chemin: Path | None = None):
-    """Importe le fichier de Tesnim (copie de rpi/tesnim/). Ne lance rien."""
+    """Importe le fichier de Tesnim, dans son dossier. Ne lance rien."""
     chemin = chemin or FICHIER_TESNIM
     if not chemin.is_file():
-        raise ErreurContrat(f"fichier de Tesnim absent : {chemin}")
+        raise ErreurContrat(f"fichier de Tesnim absent : {chemin} (dépôt cloné en entier ? git pull ?)")
     spec = importlib.util.spec_from_file_location(NOM_MODULE, chemin)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -54,9 +64,15 @@ def charger(chemin: Path | None = None):
 
 
 def empreinte(chemin: Path | None = None) -> str:
-    """SHA-256 (12 premiers caractères) : dit au journal quelle version tourne."""
+    """SHA-256 (12 premiers caractères) : dit au journal quelle version tourne.
+    Fins de ligne ramenées à LF : même empreinte sur Windows (CRLF) et sur la RPi (LF)."""
     chemin = chemin or FICHIER_TESNIM
-    return hashlib.sha256(chemin.read_bytes()).hexdigest()[:12]
+    return hashlib.sha256(chemin.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12]
+
+
+def version_essayee(chemin: Path | None = None) -> str | None:
+    """Note de la version si elle a déjà été essayée, sinon None."""
+    return VERSIONS_ESSAYEES.get(empreinte(chemin))
 
 
 def course_mm() -> float:

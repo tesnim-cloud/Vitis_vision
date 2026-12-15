@@ -9,7 +9,7 @@ La RPi est une boîte à outils fiable : tu lui envoies un ordre numéroté (all
 ## 2. Ce qui marche aujourd'hui (14/12/2026)
 | Quoi | État |
 |---|---|
-| Programme de la RPi | **ton fichier** `rpi_serveur_julien.py`, copié tel quel dans `rpi/tesnim/` (D 14/12), avec le matériel et les réglages de Julien autour |
+| Programme de la RPi | **ton fichier** `machine/vitis_machine/protocole/rpi_serveur_julien.py`, lu directement dans ton dossier (une seule copie, la tienne : D 15/12), avec le matériel et les réglages de Julien autour |
 | Ton client `rpi_v1.py` | dialogue complet testé contre ce programme en simulation (test automatique `test_dialogue_rpi_v1`) |
 | Simulateur de la RPi `client_pc/simulateur_rpi.py` | lance ce même programme sur faux matériel (réglages FICTIFS : seuls les messages et les erreurs comptent) |
 | Programme sur la vraie RPi | écrit, **jamais lancé sur la machine** : il faut d'abord les essais 0 à 3 |
@@ -23,7 +23,7 @@ python rpi/client_pc/simulateur_rpi.py          # terminal 1 : la RPi simulée, 
 Puis ton programme avec ton client `rpi_v1.py` : `ClientRPi("127.0.0.1")`.
 
 ## 3 bis. Une nouvelle version de ton fichier `rpi_serveur_julien.py`
-Dis-le à Julien. Il copie ton fichier dans `rpi/tesnim/` sans le changer et lance les tests (`rpi/tesnim/README.md`). Si un nom qu'il utilise a changé (réglages, fonctions de `Materiel`, de `Service` ou de `Serveur`), le programme refuse de démarrer et dit lequel : rien ne tourne à moitié.
+Pousse-la dans `machine/vitis_machine/protocole/rpi_serveur_julien.py` et dis-le à Julien : sur la RPi, `git pull` puis `sh service.sh maj` la prennent (pas de copie). Si un nom qu'il utilise a changé (réglages, fonctions de `Materiel`, de `Service` ou de `Serveur`), le programme refuse de démarrer et dit lequel : rien ne tourne à moitié.
 Ce que Julien ajoute autour de ton fichier (sans le toucher), en attendant ta version corrigée : liste dans `rpi/memoire/RELECTURE_SERVEUR_TESNIM.md` (déconnexion pendant un mouvement, message mal formé, mandrin après ARRÊT, socket gardé, horloge monotone, etc.).
 
 ## 4. Intégrer le client dans ton code

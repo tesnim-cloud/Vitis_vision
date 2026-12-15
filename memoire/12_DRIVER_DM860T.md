@@ -20,6 +20,8 @@ Notice : [`rpi/docs/DM860T_V3.0.pdf`](../rpi/docs/DM860T_V3.0.pdf) (révision 3.
 | Masse | environ 510 g | 2.2 |
 
 ## Interrupteurs DIP (SW1 à SW10) et sélecteur S2
+Réglages des 2 drivers revérifiés par Julien le 15/12 : corrects et identiques.
+
 | Réglage | Interrupteurs | Machine vision 1 (Julien) |
 |---|---|---|
 | Courant | SW1-SW3 | **4,86 A efficace = 5,83 A crête** : SW1 off, SW2 on, SW3 off (14/12) |

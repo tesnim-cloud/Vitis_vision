@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 12:30 : drivers revérifiés
+Julien : les 2 drivers sont correctement réglés (revérifiés). Noté dans `memoire/12_DRIVER_DM860T.md`.
+
 ## 15/12/2026 12:15 : étalonnage, essai 2 simplifié
 Julien : `v` OK ; étalonnage essai 1 : 1 tour = 1,49 mm au pied à coulisse (1,5 confirmé, à vérifier sur plus grande distance). Demande un essai de translation essentiel : distance + sens + vitesse, mouvement, puis la distance réelle mesurée ; sans les capteurs. Fait : essai 2 réécrit (galets non lus, Entrée reprend la valeur précédente, bilan proportionnel / constant, propose `PAS_VIS_MM`). Arrêts sur le galet de ce matin : point ouvert B20.
 

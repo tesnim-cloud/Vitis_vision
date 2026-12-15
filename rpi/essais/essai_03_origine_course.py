@@ -56,7 +56,8 @@ class Espion:
 
 def partie_origine(axes: Axes, rapport: ce.Rapport) -> bool:
     ce.etape("1. PRISE D'ORIGINE")
-    ce.info("Recherche LENTE du galet d'origine, recul, passe lente, puis arrêt à "
+    ce.info(f"Recherche du galet d'origine à {cfg.VITESSE_ORIGINE_RECHERCHE_MM_S:g} mm/s, recul, "
+            f"passe lente à {cfg.VITESSE_ORIGINE_LENTE_MM_S:g} mm/s (elle fixe le 0), puis arrêt à "
             f"{cfg.MARGE_LIMITE_LOGICIELLE_MM} mm. Main sur l'AU.")
     ce.info("Si le chariot part vers le galet de FIN : appuyer sur l'AU, sens à corriger (essai 1).")
     if not ce.taper_mot("Prêt ?", "ORIGINE"):

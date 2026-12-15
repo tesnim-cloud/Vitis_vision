@@ -1,8 +1,9 @@
 # Questions ouvertes : RPi
 
 Au plus 4, numérotées. Une question réglée part dans `JOURNAL.md` et `EXIGENCES.md` (et `memoire/DECISIONS.md`).
-Mis à jour le 14/12/2026 à 12:45. Réglées depuis le 10/12 : mode manuel (outil `rpi/outils/maintenance.py`), drivers (driver 1 = M1, driver 2 = M2), protocole (écrit côté RPi, v1 du 10/12), galets câblés (14/12), service (`bebl`, `/home/bebl/Vitis_vision`, normalement).
+Mis à jour le 15/12/2026 à 06:30 (tâche de nuit N6). Réglée depuis le 14/12 : galets câblés en NF [C 14/12 17:00]. Défauts gardés sans question : déplacements manuels de l'IHM ±50 mm et ±90° ; essai 2 sans fil de bouclage ; ACK des ordres 0 et 8 laissé tel quel (`RAPPORT_2026-12-15.md` § 6).
 
-1. Galets câblés en NO ou en NF ? *Défaut : l'essai 2 le relève ; NF recommandé (fil coupé = arrêt).*
-2. Déplacements manuels de l'IHM de Tesnim : ±50 mm et ±90° au plus, d'accord ? *Défaut : d'accord ; la RPi borne de toute façon par la course mesurée.* (`machine/vision_machine_ihm/config.py`)
-3. Essai 1 : GPIO 22 libre pour un fil de bouclage, ou oscilloscope disponible ? *Défaut : sans bouclage, mesure au repère visuel.*
+1. Origine : le fichier de Tesnim la fait en une seule passe (relecture, écart n° 8). On ajoute chez nous passe rapide, recul, passe lente (`ServiceVitis._origine`), ou on attend sa prochaine version ? *Défaut : on attend ; à 0,31 mm/s l'écart est d'au plus 0,016 mm en « train ».*
+2. Essais 3 et 4 : on les laisse en « fil » (galet au pas près, mais saccades dès ~1100 pas/s), ou on les passe en « train » avec une approche lente ? *Défaut : « fil ».*
+3. Schéma v2 : la prise du PC vision est-elle coupée par l'AU elle aussi ? *Défaut dessiné : non (`memoire/05` B16).*
+4. Schéma v2 : M1 = rotation et M2 = translation, comme leurs drivers ? *Défaut dessiné : oui, l'inverse de la v1 (`memoire/05` B17).*

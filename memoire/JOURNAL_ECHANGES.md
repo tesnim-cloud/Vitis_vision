@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 (06:30) : nuit du 14 au 15/12, 6 tâches faites (tâche de nuit N6)
+Plan demandé par Julien le 14/12 à 18:00. N1 : commit du travail du jour (`2ae5a80`). N2 : relecture du fichier de Tesnim contre le protocole v1, 24 écarts dont 3 critiques, message prêt pour elle, non envoyé (`c4bcfeb`). N3 : 12 écarts contournés autour de son fichier, sans le modifier (`7380737`). N4 : le programme émet les pas par `tx_pulse`, un palier d'au plus 0,05 s [H] à la fois (`891a856`) ; à vérifier au banc (essai 1 partie B). N5 : schéma v2 en brouillon, l'AU coupe tout (`cd88b24`) ; un contrôle non à 0 (symboles CUSTOM : dossier absent de WinRelais sur ce PC, 05 C21). N6 : `rpi/memoire/RAPPORT_2026-12-15.md`, `AVANCEMENT.md`, `QUESTIONS.md` (4 questions : origine en une passe, essais 3 et 4 en « fil » ou « train », prise du PC coupée par l'AU, M1 / M2), 05 (C17 mis à jour, C22 ajouté). 254 tests verts sur PC, faux matériel. Rien tourné sur la vraie RPi. **Rien poussé**, ni pull ni fetch.
+
 ## 15/12/2026 (01:00) : schéma v2 (tâche de nuit N5)
 Demandé par Julien le 14/12 à 18:00 (plan de nuit). Fait dans `vitis_schema.py` : l'AU coupe tout, RPi comprise (QF4, QF5 sous KM1 ; contact aux. de KM1, X12.21-22, W9 retirés) ; voyants retirés, QF7 gardé ; EV = YV1 coupe, YV2 mandrin, 1 bobine ; U1 = rotation, U2 = translation, moteurs renommés avec leur driver. Brouillon `VITIS_2026-12-15_v2.xrs` : contrôles à 0, sauf « symboles CUSTOM » (dossier CUSTOM absent de WinRelais sur ce PC). Mémoire : 02, 03, 04 (spécification v2), 05 (B4, C2, C13, C14 sortis ; B16, B17, C21 ajoutés ; C20), 06, DECISIONS. Questions dans `rpi/memoire/SUIVI_NUIT_2026-12-14.md`. Rien poussé.
 

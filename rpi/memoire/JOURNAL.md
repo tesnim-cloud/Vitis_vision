@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 (06:30) : rapport de la nuit (tâche de nuit N6)
+Les 6 tâches de la nuit sont faites (N5, schéma v2 : dans `memoire/JOURNAL_ECHANGES.md`). Rapport : `RAPPORT_2026-12-15.md` (tâches, tests, écarts du fichier de Tesnim et message prêt, reste au banc, 4 questions). `AVANCEMENT.md` et `QUESTIONS.md` refaits. 254 tests verts. Rien tourné sur la vraie RPi, rien poussé.
+
 ## 14/12/2026 (23:50) : le programme émet les pas par tx_pulse (tâche de nuit N4)
 Méthode « train » de `impulsions.py` refaite pour la production : la rampe devient un escalier de paliers (5 % d'écart de vitesse au plus, vitesse la plus basse du palier), un train `lgpio.tx_pulse` par palier, d'au plus 0,05 s [H], un seul à la fois (rien en file). Arrêt : le palier en cours finit, le suivant ne part pas ; compteur avancé à la fin de chaque palier, donc exact ; budget de pas respecté ; file vidée à l'arrêt. Pas lent (période > 0,05 s) : une impulsion puis attente surveillée. Train coupé de force (lgpio bloqué, fil qui ne rend pas la main) : compte estimé, `pas_exacts = False`, et `materiel_tesnim.impulsions()` lève une erreur (position douteuse). `config.py` : `METHODE_IMPULSIONS = "train"`, gardé dans `A_VERIFIER` (essai 1 partie B) ; `METHODE_IMPULSIONS_AXES = "fil"` pour `axes.py` (essais 3 et 4 : galet au pas près). Faux matériel : un train reste « en cours » pendant sa durée. 254 tests verts. Non vérifié : tout sur la RPi (raccord entre paliers, régularité au moteur). Questions 3 et 4 du suivi de nuit.
 

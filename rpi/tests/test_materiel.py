@@ -138,6 +138,18 @@ class Ouverture(Base):
         self.assertEqual(self.lg.reservees, attendues)
         self.assertTrue(all(self.lg.niveaux[b] == 0 for b in attendues))
 
+    def test_gpio_deja_pris(self):
+        # 15/12 (essai 4) : lgpio lève « GPIO busy » ; message clair en OSError.
+        lg = FauxLgpio()
+        def occupe(_puce, broche, niveau=0):
+            raise RuntimeError("GPIO busy")
+        lg.gpio_claim_output = occupe
+        m = Materiel(smbus_cls=FauxSMBus, lgpio_mod=lg)
+        with self.assertRaises(OSError) as ctx:
+            m.ouvrir()
+        self.assertIn("déjà pris", str(ctx.exception))
+        m.fermer()
+
     def test_puce_introuvable(self):
         m = Materiel(smbus_cls=FauxSMBus, lgpio_mod=FauxLgpio(libelle="autre"))
         with self.assertRaises(RuntimeError):

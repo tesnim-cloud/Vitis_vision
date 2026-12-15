@@ -189,9 +189,10 @@ PAS_VIS_MM = 8.0
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
 # translation (ordres 2 et 3) est refusée (E11) tant qu'elle n'est pas écrite ici.
-# Essai 3 du 15/12 à 10 mm/s : galet de fin vu à 268,78 mm (confirmé par Julien). Mesure avant la correction des saccades, galet situé à 0,5 mm près.
-# À AFFINER : refaire l'essai 3 à 5 mm/s.
-COURSE_NOMINALE_MM = 268.8
+# Essai 3 du 15/12 à 10 mm/s : galet de fin vu à 268,78 mm (avant la correction des saccades,
+# à 0,5 mm près), puis 268,99 mm (après, à 0,01 mm près). Galet à roulette : position vue
+# selon le sens d'arrivée ; ici toujours en allant vers la fin (Julien, 15/12).
+COURSE_NOMINALE_MM = 269.0
 
 # Limites logicielles : cible autorisée dans [MARGE, course − MARGE]. [H] À VÉRIFIER.
 MARGE_LIMITE_LOGICIELLE_MM = 1.0
@@ -326,7 +327,7 @@ A_VERIFIER = {
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 (vitesses) : \"train\" (tx_pulse) sans à-coups au moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 (vitesses) : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
-    "COURSE_NOMINALE_MM": "essai_03 à 5 mm/s : affiner 268,8 mm (mesuré à 10 mm/s le 15/12)",
+    "COURSE_NOMINALE_MM": "essai_03 à 5 mm/s : 269,0 mm mesuré à 10 mm/s le 15/12 ; confirmer à 5 mm/s",
     "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",

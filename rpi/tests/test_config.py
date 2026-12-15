@@ -44,9 +44,9 @@ class ConfigLivree(unittest.TestCase):
             cfg.verifier_config()
 
     def test_course_mesuree(self):
-        # Essai 3 du 15/12 : galet de fin vu à 268,78 mm.
-        self.assertEqual(cfg.COURSE_NOMINALE_MM, 268.8)
-        self.assertEqual(cfg.limites_translation(), (1.0, 267.8))
+        # Essai 3 du 15/12 : galet de fin vu à 268,99 mm.
+        self.assertEqual(cfg.COURSE_NOMINALE_MM, 269.0)
+        self.assertEqual(cfg.limites_translation(), (1.0, 268.0))
 
     def test_resume_a_verifier(self):
         lignes = cfg.resume_a_verifier()

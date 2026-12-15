@@ -2,6 +2,12 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (13:45) : avance de 8 mm par tour
+- [C] Essai 2 en mode tours : 6400 pas = 1 tour, 51 200 pas = 8 tours. Les impulsions et le driver sont bons.
+- [C] -10 mm commandés (32 000 pas = 5 tours) : le chariot va bien plus loin que 10 mm (Julien). Mesures précédentes : 7,4 à 7,8 mm par tour.
+- [H] Avance = 8 mm par tour : pas du filet de 2 mm x 4 filets (vis du type Tr8x8). `PAS_VIS_MM = 8.0`, à confirmer par l'essai 2 (mode tours, puis mm mesurés).
+- [C] La vitesse ne change pas la course : le nombre de pas ne dépend que de la distance (vérifié dans le code).
+
 ## 15/12/2026 (13:20) : réponses de Julien, on repart de zéro
 - [D] Vis de 2 mm de pas : fiche Amazon de la vis (source donnée par Julien).
 - [D] Aucun interrupteur des drivers touché pendant la revérification.

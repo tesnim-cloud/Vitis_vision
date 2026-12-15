@@ -29,7 +29,7 @@ Mise à jour : 10/12/2026.
 | # | Exigence | Statut | Source |
 |---|---|---|---|
 | E14 | 2 drivers DM860H. M1 translation, M2 rotation, M2 monté sur le chariot. | [D] | D 09/12 |
-| E15 | M1 : vis trapézoïdale, pas 2 mm (D 15/12 ; 1,5 mm avant). Course : à définir. Jeu à mesurer ; approche toujours dans le même sens. | [D] vis ; [H] approche | D 09/12 ; 05 C17 |
+| E15 | M1 : vis trapézoïdale, pas du filet 2 mm (D 15/12 ; 1,5 mm avant) ; avance mesurée d'environ 8 mm par tour (vis à plusieurs filets [H], 15/12). Course : à définir. Jeu à mesurer ; approche toujours dans le même sens. | [D] vis ; [H] approche | D 09/12 ; 05 C17 |
 | E16 | M2 : rotation infinie dans les deux sens, sans capteur, sans réducteur ; raccord tournant pneumatique. Pas d'angle absolu nécessaire (analyse sur 260°, angle d'insertion inconnu). | [D] | D 09/12 |
 | E17 | Précision d'abord (0,1 mm visé sur M1), vitesse ensuite. Fréquence maximale des impulsions sur RPi 5 : à mesurer. | [D] ; [?] fréquence | D 09/12 ; 05 C17 |
 

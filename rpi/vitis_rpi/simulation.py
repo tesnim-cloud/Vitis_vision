@@ -434,7 +434,7 @@ class MaterielSimule(InterfaceMateriel):
 # de 300 mm, 100 pas/mm, vitesses rapides, pour que la simulation soit utilisable.
 # Ce ne sont PAS les valeurs de la machine (essais 1 et 3).
 REGLAGES_SIMULATEUR = {
-    "PAS_PAR_TOUR": {cfg.AXE_TRANSLATION: 200, cfg.AXE_ROTATION: 3600},   # 100 pas/mm (vis 2 mm), 10 pas/°
+    "PAS_PAR_TOUR": {cfg.AXE_TRANSLATION: 800, cfg.AXE_ROTATION: 3600},   # 100 pas/mm (8 mm/tr), 10 pas/°
     "FREQUENCE_PAS_MAX_SPS": 4000,
     "COURSE_NOMINALE_MM": 300.0,
     "POSITION_INTERMEDIAIRE_MM": 150.0,

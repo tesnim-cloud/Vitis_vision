@@ -148,7 +148,7 @@ class TestBanc(_BaseBanc):
         banc.ouvrir()
         self.addCleanup(banc.fermer)
         mv = banc.deplacer_mm(0, 10.0, 1.0)
-        self.assertEqual(mv.pas_demandes, round(10 * 6400 / 2.0))
+        self.assertEqual(mv.pas_demandes, round(10 * 6400 / 8.0))
         self.assertEqual(sum(self.pas_sur(27)), mv.pas_demandes)     # PUL du driver 2
         self.assertEqual(self.pas_sur(17), [])                       # rotation intacte
         self.assertEqual(mv.galet, "")
@@ -176,9 +176,9 @@ class TestEssai01SensVitesse(_BaseBanc):
         t = self.jouer(e1, ["t", "40", "", "e", "", "o", "", "s", "f"])
         self.assertIn("DIR = 0 ÉLOIGNE du galet d'origine", t)
         self.assertIn("DIR_SENS_POSITIF[AXE_TRANSLATION] = 0", t)
-        self.assertIn("FREQUENCE_PAS_MAX_SPS = 2560", t)            # 80 % de 3200 (1 mm/s, vis 2 mm)
-        # 1/4 tour aller-retour, puis 2 vitesses x 20 mm aller-retour à 3200 pas/mm
-        self.assertEqual(sum(self.pas_sur(27)), 2 * 1600 + 2 * 2 * 64000)
+        self.assertIn("FREQUENCE_PAS_MAX_SPS = 640", t)             # 80 % de 800 (1 mm/s, 8 mm/tr)
+        # 1/4 tour aller-retour, puis 2 vitesses x 20 mm aller-retour à 800 pas/mm
+        self.assertEqual(sum(self.pas_sur(27)), 2 * 1600 + 2 * 2 * 16000)
         self.assertIn('METHODE_IMPULSIONS = "train"', t)
         self.assertEqual(set(self.pas_sur(17)), set())
 
@@ -201,25 +201,26 @@ class TestEssai02Precision(_BaseBanc):
         e2 = importlib.import_module("essai_02_precision_mm")
         with mock.patch.object(e2.bm.Banc, "galets_actionnes", side_effect=AssertionError("galets lus")):
             t = self.jouer(e2, ["20", "2", "20.03", "-5", "", "4.99", "f"])
-        self.assertIn("+20 mm à 2 mm/s : 64000 pas à 6400 pas/s", t)
-        self.assertIn("-5 mm à 2 mm/s : 16000 pas", t)
+        self.assertIn("+20 mm à 2 mm/s : 16000 pas à 1600 pas/s", t)
+        self.assertIn("-5 mm à 2 mm/s : 4000 pas", t)
         self.assertIn("mesuré 20.030 mm, écart +30 µm", t)
         self.assertIn("écart proportionnel : +0.27 %", t)
-        self.assertIn("PAS_VIS_MM = 2.0053", t)
-        self.assertEqual(sum(self.pas_sur(27)), 64000 + 16000)
+        self.assertIn("PAS_VIS_MM = 8.0213", t)
+        self.assertEqual(sum(self.pas_sur(27)), 16000 + 4000)
 
     def test_mouvement_non_mesure(self):
         e2 = importlib.import_module("essai_02_precision_mm")
         t = self.jouer(e2, ["", "", "", "f"])
-        self.assertIn("+10 mm à 1 mm/s : 32000 pas", t)
+        self.assertIn("+10 mm à 1 mm/s : 8000 pas", t)
         self.assertIn("aucune mesure", t)
 
     def test_mode_tours(self):
         e2 = importlib.import_module("essai_02_precision_mm")
-        t = self.jouer(e2, ["3t", "1", "3", "-2t", "", "8", "f"])
-        self.assertIn("+3 tours (= +6 mm théoriques) à 1 mm/s : 19200 pas à 3200 pas/s", t)
-        self.assertIn("-2 tours à 1 mm/s (3200 pas/s) : 8 tours comptés (x 4.00)", t)
-        self.assertEqual(sum(self.pas_sur(27)), 19200 + 12800)
+        t = self.jouer(e2, ["3t", "1", "3", "", "-2t", "", "8", "", "-5t", "", "5", "37.5", "f"])
+        self.assertIn("+3 tours (= +24 mm théoriques) à 1 mm/s : 19200 pas à 800 pas/s", t)
+        self.assertIn("-2 tours à 1 mm/s (800 pas/s) : 8 tours comptés (x 4.00)", t)
+        self.assertIn("Avance mesurée : 7.500 mm par tour moteur", t)
+        self.assertEqual(sum(self.pas_sur(27)), 19200 + 12800 + 32000)
 
     def test_droite(self):
         e2 = importlib.import_module("essai_02_precision_mm")

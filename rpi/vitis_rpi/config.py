@@ -144,7 +144,7 @@ PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 
 # Fréquence de pas la plus haute ESSAYÉE en V3 : 1 324 pas/s (CHANGEMENTS_V3.md l. 72).
 # Plafond provisoire de toutes les vitesses, à remplacer par le résultat de l'essai 1.
-# À 6400 pas/tr et vis de 2 mm : 1 324 pas/s = 0,41 mm/s seulement (translation lente
+# À 6400 pas/tr et 8 mm par tour : 1 324 pas/s = 1,65 mm/s (translation lente
 # tant que l'essai 1 n'a pas relevé ce plafond).
 FREQUENCE_PAS_MAX_SPS = 1324
 
@@ -162,7 +162,7 @@ METHODE_IMPULSIONS = "train"
 # l'arrêt arrive jusqu'à DUREE_SEGMENT_TRAIN_S plus tard (vitesse × 0,05 s de plus).
 METHODE_IMPULSIONS_AXES = "fil"
 # [H] Durée maxi d'un palier (un train) = retard maxi d'un arrêt en méthode "train".
-# 0,05 s : à 1 324 pas/s, au plus 66 pas (0,021 mm à 6400 pas/tr, vis de 2 mm).
+# 0,05 s : à 1 324 pas/s, au plus 66 pas (0,083 mm à 6400 pas/tr, 8 mm par tour).
 DUREE_SEGMENT_TRAIN_S = 0.05
 # [H] Écart de vitesse maxi dans un palier d'une rampe (5 %, comme essais/banc_moteurs.py).
 ECART_PALIER_TRAIN = 0.05
@@ -174,10 +174,13 @@ ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 #  TRANSLATION M1
 # ═══════════════════════════════════════════════════════════════════════════
 
-# AVANCE du chariot par tour moteur (= pas x nombre de filets si la vis a plusieurs filets).
-# D 15/12 (Julien) : pas de la vis = 2 mm (avant : 1,5 mm, D 09/12).
-# Mesures du 15/12 encore incohérentes (essai 2 : 4 à 5 fois trop loin) : voir memoire/05 B20.
-PAS_VIS_MM = 2.0   # vis trapézoïdale, D 15/12
+# AVANCE du chariot par tour moteur (mm). Ce n'est PAS le pas du filet si la vis a plusieurs
+# filets : avance = pas x nombre de filets.
+# D 15/12 (Julien, fiche Amazon) : pas du filet = 2 mm. Mesuré le 15/12 (essai 2) : le moteur
+# fait bien ses tours (6400 pas = 1 tour, 51200 = 8 tours), mais le chariot avance d'environ
+# 7,4 à 7,8 mm par tour (26,12 mm pour 3,33 tours ; 9,89 mm pour 1,33 tour).
+# [H] 8 mm = pas de 2 mm x 4 filets (vis du type Tr8x8). À CONFIRMER : essai 2, mode tours + mm.
+PAS_VIS_MM = 8.0
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
 # translation (ordres 2 et 3) est refusée (E11) tant qu'elle n'est pas écrite ici.
@@ -192,7 +195,7 @@ MARGE_LIMITE_LOGICIELLE_MM = 1.0
 POSITION_INTERMEDIAIRE_MM = None
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
 
-# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS ≈ 0,41 mm/s à 6400 pas/tr, vis 2 mm).
+# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS ≈ 1,65 mm/s à 6400 pas/tr, 8 mm/tr).
 # Abaissées le 14/12 (6400 pas/tr sur la translation) ; à remonter après l'essai 1.
 VITESSE_TRANSLATION_DEFAUT_MM_S = 0.3    # [H] ordre 2 / 3 sans vitesse. À VÉRIFIER
 VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.03  # [H] départ de la rampe. À VÉRIFIER
@@ -309,7 +312,7 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 
 A_VERIFIER = {
     "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
-    "PAS_VIS_MM": "essai_02 : 2 mm (D 15/12) à confirmer ; tours comptés sur le coupleur puis mm mesurés",
+    "PAS_VIS_MM": "essai_02 mode tours + mm : avance par tour, 8 mm [H] (pas de 2 mm x 4 filets ?)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 partie B : \"train\" (tx_pulse) propre avec le moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 partie B : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",

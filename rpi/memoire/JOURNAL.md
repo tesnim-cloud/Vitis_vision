@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 13:45 : avance de la vis = 8 mm par tour
+Julien : en mode tours, 1 tour et 8 tours justes ; -10 mm vont bien plus loin que 10 mm ; driver en ON ON OFF ON (6400). Demande de vérifier la conversion et que la vitesse ne change pas la course. Analyse : conversion et pas justes ; la vitesse n'intervient pas dans le nombre de pas ; la vis avance d'environ 8 mm par tour (pas 2 mm x 4 filets [H]). Fait : `PAS_VIS_MM = 8.0` partout ; le mode tours demande aussi les mm mesurés et donne l'avance par tour.
+
 ## 15/12/2026 13:20 : réponses de Julien, vérification du code
 Julien : vis de 2 mm (fiche Amazon) ; aucun interrupteur touché ; oublier la mesure de 1,49 mm et tout reprendre avec l'essai 2 ; garder le mode mm à côté du mode tours ; vérifier tous les autres codes. Fait : étalonnage retiré de l'essai 1 ; code relu (tout passe par `cfg.pas_par_mm()`, le fichier de Tesnim reçoit nos réglages par `reglages_tesnim.py`) ; géométries fictives des tests et de la simulation passées à 200 pas/tr (toujours 100 pas/mm) ; commentaires de vitesse à 0,41 mm/s.
 

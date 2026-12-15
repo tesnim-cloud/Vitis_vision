@@ -32,6 +32,7 @@ import commun_essais as ce     # noqa: E402
 DISTANCE_DEFAUT_MM = 10.0                # choix de l'essai (première proposition)
 VITESSE_DEFAUT_MM_S = 1.0                # choix de l'essai : lent
 DISTANCE_MAX_MM = 400.0                  # garde-fou de saisie (course réelle à mesurer)
+TOURS_MAX = 50                           # garde-fou de saisie en mode tours (choix de l'essai)
 
 
 def droite(points: list[tuple[float, float]]) -> tuple[float, float] | None:
@@ -80,7 +81,7 @@ def lire_deplacement(defaut: str) -> tuple[float, bool] | None:
         except ValueError:
             ce.info("Nombre attendu (ou nombre suivi de t).")
             continue
-        maxi = DISTANCE_MAX_MM / 2 if tours else DISTANCE_MAX_MM   # [H] tours : vis de 2 mm au plus
+        maxi = TOURS_MAX if tours else DISTANCE_MAX_MM
         if not 0.01 <= abs(v) <= maxi:
             ce.info(f"Entre 0.01 et {maxi:g}.")
             continue
@@ -181,6 +182,16 @@ def main(argv=None) -> int:
                     tours_comptes.append({"n": val, "v": v, "sps": sps, "comptes": c})
                     rapport.mesure(abs(c - abs(val)) < 0.05, f"{val:+g} tours à {v:g} mm/s : {c:g} tours comptés")
                     rapport.ecrire(f"MESURE : tours={val} vitesse={v} pas_s={sps:.0f} comptes={c}")
+                r = ce.demander("Et la distance mesurée en mm (Entrée = pas mesurée)", "")
+                try:
+                    m = abs(float(r.replace(",", "."))) if r else None
+                except ValueError:
+                    m = None
+                    ce.info("Nombre attendu : distance non comptée.")
+                if m:
+                    ce.info(f"Avance mesurée : {m / abs(val):.3f} mm par tour moteur (config.py : {pas_vis:g}).")
+                    mesures.append({"d": d, "v": v, "pas": pas, "mesure": m, "relus": mv.pas_relus})
+                    rapport.ecrire(f"MESURE : tours={val} vitesse={v} pas={pas} mesure_mm={m}")
                 continue
             r = ce.demander("Distance RÉELLE mesurée en mm (Entrée = pas mesurée)", "")
             if not r:

@@ -17,7 +17,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - [ ] Service arrêté : `sudo systemctl stop vitis-rpi.service` (s'il est installé).
 - [x] **Plaque des moteurs** (14/12, Julien) : 2 × StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, **5,0 A** par phase.
 - [x] **Réglage des DM860T (StepperOnline, notice `rpi/docs/DM860T_V3.0.pdf`)** (14/12, Julien, les deux pareils) : **4,86 A efficace (RMS)** sur le tableau SW1-SW3 (précisé par Julien le 14/12) ; **6400 pas/tr** sur les deux (`PAS_PAR_TOUR` de config.py mis à jour). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement).
-- **Conséquence** : à 6400 pas/tr et 1 324 pas/s (plafond provisoire), la translation va à **0,41 mm/s** au plus (vis de 2 mm, D 15/12). Les vitesses de translation de config.py sont abaissées (0,3 mm/s, origine lente 0,05 mm/s) jusqu'à l'essai 1 (les essais 1 et 2 n'en dépendent pas : `banc_moteurs.py`). Une prise d'origine sur 300 mm peut durer plus de 12 min : c'est normal à ce stade.
+- **Conséquence** : à 6400 pas/tr et 1 324 pas/s (plafond provisoire), la translation va à **1,65 mm/s** au plus (8 mm par tour [H], 15/12). Les vitesses de translation de config.py sont abaissées (0,3 mm/s, origine lente 0,05 mm/s) jusqu'à l'essai 1 (les essais 1 et 2 n'en dépendent pas : `banc_moteurs.py`). À 0,3 mm/s, une prise d'origine sur 300 mm dure plus de 15 min : c'est normal à ce stade.
 
 ## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
@@ -45,11 +45,11 @@ Drivers 3 à 8, relais GPA4 à GPA7 et autres entrées : inutilisés. Contact de
 Pourquoi `tx_pulse` (saccades du fil Python) : [README.md](README.md).
 
 ## 4. Essai 2 : déplacement commandé / mesuré (lanceur, choix 2)
-Translation. Simplifié le 15/12 à la demande de Julien. **C'est l'étalonnage de la translation** (vis de 2 mm, D 15/12 ; tout recommencer ici, memoire/05 B20). **Les galets ne sont pas lus** : rien n'arrête le chariot, vérifier la place avant chaque mouvement, main sur l'AU.
+Translation. Simplifié le 15/12 à la demande de Julien. **C'est l'étalonnage de la translation** (pas du filet 2 mm, avance mesurée d'environ 8 mm par tour : vis à plusieurs filets [H] ; memoire/05 B20). **Les galets ne sont pas lus** : rien n'arrête le chariot, vérifier la place avant chaque mouvement, main sur l'AU.
 1. Taper le déplacement en mm : `+` = s'éloigner de l'origine, `-` = s'en rapprocher (Entrée = le même que le précédent).
 2. Taper la vitesse en mm/s (Entrée = la même). Le chariot bouge aussitôt. Le programme affiche les pas envoyés et la durée.
 3. Taper la distance **réelle** mesurée (pied à coulisse, comparateur, réglet). Entrée = pas mesurée. `f` = fin.
-   **Mode tours** (diagnostic) : taper `3t` ou `-3t` = 3 tours moteur exacts ; poser un repère sur le coupleur et taper le nombre de tours **comptés**. Sépare l'électrique (impulsions → tours) de la mécanique (tours → mm). Essai conseillé : `+1t` et `-1t` à 1 mm/s, puis à 5 mm/s.
+   **Mode tours** (diagnostic) : taper `3t` ou `-3t` = 3 tours moteur exacts ; poser un repère sur le coupleur et taper le nombre de tours **comptés**. Ensuite, taper aussi la distance mesurée en mm : le programme en déduit l'**avance par tour** et propose `PAS_VIS_MM`. Essai conseillé : `-5t` à 1 mm/s, mesurer, puis `+5t`.
 4. Bilan : écart de chaque mouvement, écart **proportionnel** (avance réelle par tour) et écart **constant** (jeu de la vis, coupleur, démarrage). Jeu à l'inversion : faire `+D` puis `-D` et mesurer le retour.
 **Reporter** : `PAS_VIS_MM` si l'écart proportionnel dépasse 0,2 % ; `DEPASSEMENT_APPROCHE_MM` (2 × jeu à l'inversion [H]).
 

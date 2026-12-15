@@ -4,7 +4,7 @@
 banc_moteurs.py : accès direct aux deux moteurs pour les essais 1 et 2 (pas un essai).
 
 Machine vision 1 (14/12, config.py) : driver 2 = TRANSLATION (PUL GPIO 27), driver 1 =
-ROTATION (PUL GPIO 17). Les deux DM860T (StepperOnline) : 6400 pas/tr, 4,86 A efficace. Vis de 2 mm (D 15/12, config.py).
+ROTATION (PUL GPIO 17). Les deux DM860T (StepperOnline) : 6400 pas/tr, 4,86 A efficace. Avance de la vis : PAS_VIS_MM de config.py (8 mm par tour [H], 15/12).
 
 Émission des pas : lgpio.tx_pulse (cadencé en C par lgpio). Essai 1 partie A du 14/12 :
 le fil Python de la V3 n'atteint pas 1324 pas/s et saccade ; tx_pulse donne la fréquence
@@ -106,7 +106,7 @@ PAS_PAR_TOUR_DEFAUT = 6400                # D 14/12 : les deux DM860T réglés �
 # Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860T à 4,86 A efficace.
 VITESSE_DEMARRAGE_DEG_S = 1.0             # config.py l. 354 (« à ajuster » en V3)
 DUREE_RAMPE_S = 2.0                       # config.py l. 355
-PAS_VIS_MM = 2.0                          # vis de la translation (D 15/12 ; config.py fait foi)
+PAS_VIS_MM = 8.0                          # avance par tour [H] (config.py fait foi)
 
 # Registres MCP23017, BANK = 0 (libs/materiel.py l. 36-40)
 _IODIRA, _IOCON, _GPPUA, _OLATA = 0x00, 0x0A, 0x0C, 0x14

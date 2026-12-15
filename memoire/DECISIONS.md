@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (17:00) : mouvements et mandrin
+- [D] Julien : translation et rotation permises mandrin serré ou desserré (une seule à la fois, déjà garanti). Aucun changement de code.
+
 ## 15/12/2026 (16:50) : zone de coupe
 - [D] Julien : ordre 7 COUPE accepté seulement entre le capteur intermédiaire et le galet de COUPE, ou sur ce galet. Sinon E15 HORS_ZONE_COUPE (nouveau code du protocole). Intermédiaire inconnu : refus [H] (sauf sur le galet de coupe).
 - [D] Translation et rotation jamais ensemble (déjà : un seul ordre à la fois).

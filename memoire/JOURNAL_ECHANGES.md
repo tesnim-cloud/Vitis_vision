@@ -2,6 +2,12 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 (17:00) : mouvements mandrin desserré (Julien)
+Julien : translation et rotation permises mandrin serré ou desserré ; jamais les deux en même temps (déjà garanti : un ordre à la fois). Rien à changer dans le code.
+
+## 15/12/2026 (vers 17:05) : tout est-il à jour ? Tesnim peut-elle travailler ? (Julien)
+Tour du dépôt : à jour avec GitHub ; `--verifier` compatible (v2 `785bf72c6eab`) ; 275 tests verts (dont le travail non commité de l'autre session sur les règles des EV). Tesnim peut travailler en simulation et sur son PC. Point bloquant pour la machine : son README (`machine/vitis_machine/README.md`) installe le service depuis sa copie `machine/vitis_machine/rpi/` (plus ancienne : sans origine 2 passes, sans arrêt aux galets `eb43944`, sans `service.sh`), où elle ajoute aussi des essais (`essai_relais_ev.py`, « mandrin qui ne serre pas »). Ce qui tourne réellement sur la RPi n'est pas connu d'ici. À mettre à jour : `GUIDE_TESNIM.md` § 2 (périmé), `config.py` (ses 3 valeurs de l'essai 3, capteur intermédiaire absent). Question posée à Julien sur la copie exécutée.
+
 ## 15/12/2026 (vers 16:45) : les ordres conviennent-ils au projet ? (Julien)
 Avis demandé sur les ordres 0 à 10 et le fichier de Tesnim. Constat : son cycle PC (`machine/vitis_machine/pc/methodes/main.py`) utilise 1, 2, 5, 6, 7, 10, plus 0, 8, 9 et 3, 4 en déplacement manuel ; la rotation n'est pas utilisée dans le cycle aujourd'hui ; l'ordre 10 remet seulement le compteur d'angle à 0 (pas de capteur, conforme au protocole). Avis : protocole adapté, à ne pas changer maintenant ; améliorations côté RPi seulement (zone de coupe pour l'ordre 7, en cours dans une autre session, à écrire aussi dans `PROTOCOLE.md`) ; un ordre de rotation continue seulement si la vision le demande un jour (v2). Aucune décision.
 

@@ -1,5 +1,5 @@
 {
- "_lisez_moi": "Saisie Vitis (machine vision 1). Données hors schéma, saisies à la main : plaque, rails, bornes, câbles. Modèle de structure : saisie_TTK_exemple.json (copie de TTK). 01/12/2026 (nuit n° 2, N10) : borniers et câbles repris du schéma généré (f10 à f22) ; types, références, longueurs, rails : « à définir » (matériel non reçu, memoire/05_POINTS_OUVERTS.md).",
+ "_lisez_moi": "Saisie Vitis (machine vision 1). Données hors schéma, saisies à la main : plaque, rails, bornes, câbles. Modèle de structure : saisie_TTK_exemple.json (copie de TTK). 01/12/2026 (nuit n° 2, N10) : borniers et câbles repris du schéma généré (f10 à f22) ; types, références, longueurs, rails : « à définir » (matériel non reçu, memoire/05_POINTS_OUVERTS.md). 15/12/2026 (N5, brouillon v2) : voyant -H2 (X11.21-22), contact aux. de -KM1 (X12.21-22) et câble W9 retirés ; -M1 = rotation mandrin, -M2 = translation.",
  "document": {
   "titre": "Implantation armoire +A1",
   "machine": "Machine vision 1 - Vitis Optima",
@@ -33,28 +33,12 @@
      ]
     },
     {
-     "cable": "",
-     "fonction": "Voyant de porte -H2",
-     "bornes": [
-      "X11.21",
-      "X11.22"
-     ]
-    },
-    {
      "cable": "W2",
      "fonction": "Arrêt d'urgence -S1 (pupitre +P1)",
      "bornes": [
       "X12.11",
       "X12.12",
       "X12.13"
-     ]
-    },
-    {
-     "cable": "W9",
-     "fonction": "Contact aux. -KM1 vers RPi (option)",
-     "bornes": [
-      "X12.21",
-      "X12.22"
      ]
     },
     {
@@ -165,7 +149,7 @@
   },
   {
    "repere": "W3",
-   "fonction": "Moteur -M1 (translation)",
+   "fonction": "Moteur -M1 (rotation mandrin)",
    "origine": "+A1 X20.11 à X20.15",
    "destination": "+M -M1",
    "type": "à définir",
@@ -178,7 +162,7 @@
   },
   {
    "repere": "W4",
-   "fonction": "Moteur -M2 (rotation mandrin)",
+   "fonction": "Moteur -M2 (translation)",
    "origine": "+A1 X20.21 à X20.25",
    "destination": "+M -M2",
    "type": "à définir",
@@ -240,19 +224,6 @@
    "longueur": "à définir",
    "statut": "dessiné (N10)",
    "folio": "22"
-  },
-  {
-   "repere": "W9",
-   "fonction": "Etat puissance vers RPi (option)",
-   "origine": "+A1 X12.21 / X12.22",
-   "destination": "K1 RPi / PCB (hors armoire)",
-   "type": "à définir",
-   "reference": "",
-   "conducteurs": "2 conducteurs",
-   "blindage": "non blindé",
-   "longueur": "à définir",
-   "statut": "dessiné (N10)",
-   "folio": "12"
   }
  ],
  "conducteurs": {},

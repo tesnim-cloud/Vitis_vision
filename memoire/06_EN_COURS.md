@@ -2,6 +2,11 @@
 
 ## Version actuelle
 - Aucune release.
+- Brouillon **v2** (15/12, nuit du 14 au 15/12, N5, demandé par Julien le 14/12 à 18:00) : `schema_elec/schema/generes/brouillon/VITIS_2026-12-15_v2.xrs` + `_verification.md`.
+  - Changements : l'AU coupe tout, RPi comprise (QF4 5 V et QF5 prise RPi sous KM1, f10 ; XD1 sur f22 ; contact aux. de KM1, X12.21-22 et W9 retirés) ; voyants H1 / H2 et X11.21-22 retirés, QF7 gardé (« commande (arrêt d'urgence) ») ; EV = YV1 coupe, YV2 mandrin, 1 bobine 24 V CC (textes et nomenclature, toujours non dessinées) ; U1 = rotation, U2 = translation, M1 = mandrin, M2 = translation [H].
+  - 12 folios : 01, 02, 03, 10, 11, 12, 20, 21, 22, 70, 80, 90 ; 51 symboles, 165 fils, 20 renvois, 32 bornes, 8 câbles.
+  - Contrôles (`tout.sh`, 15/12/2026) : 0 problème, 0 erreur au verifier (23 attentions voulues : 22 fils en attente + KM1 sur 2 éléments ; 9 infos), 0 chevauchement, cadres 0, textes 0, bornes 0. Équipotentielles relues par calcul (QF2 à QF5 sous KM1 ; QF6, QF7 avant KM1).
+  - **Écart : « symboles CUSTOM » = 3 problèmes**, tous « absente » : sur ce PC (dépôt sur le Bureau), le dossier `CUSTOM` de la librairie WinRelais n'existe pas. Générée avec une librairie d'essai (standard du PC + CUSTOM du dépôt, inchangé depuis le dernier commit) ; avec elle le script redonne la v1 à l'identique (date à part). À refaire sur le PC habituel, ou copier les 3 `.xsy` (05 C21).
 - Brouillon **v1** (01/12, nuit n° 2, N12, non demandé par Julien) : `schema_elec/schema/generes/brouillon/VITIS_2026-12-01_v1.xrs` + `_verification.md`.
   - 12 folios : 01, 02, 03, 10, 11, 12, 20, 21, 22, 70, 80, 90 ; 58 symboles, 181 fils, 18 renvois, 36 bornes, 9 câbles. f60 absent (PCB inconnu).
   - Contrôles (`tout.sh`, 01/12/2026) : 0 problème, 0 erreur au verifier (25 attentions voulues : 24 fils en attente + KM1 sur 3 éléments ; 9 infos), 0 chevauchement, cadres 0, textes 0, bornes 0, CUSTOM 0. Identique à l'essai de N11 corrigé.
@@ -12,6 +17,7 @@
   - Contrôles (`tout.sh`) : 0 problème, 0 erreur au verifier (1 info : pas de numéros de fil), 0 chevauchement, cadres 0, textes 0, bornes 0, symboles CUSTOM 0.
 
 ## Travail en cours
+- Nuit du 14 au 15/12, N5 (15/12, 01:00) : brouillon v2 généré. Reste : réponses de Julien (prise PC coupée ou non par l'AU, repères des moteurs, CUSTOM sur ce PC : `rpi/memoire/SUIVI_NUIT_2026-12-14.md`) ; f60 toujours absent (PCB).
 - Nuit n° 2, N12 (01/12, 05:30) : brouillon v1 généré (contrôles à 0) ; rapport du matin ; contrôle final (TTK, prototypes, fichiers de Tesnim intacts) ; push de la nuit n° 1 et n° 2. Rien à rattraper. Reste : retours de Julien sur la v1 et le matériel.
 - Nuit n° 2, N11 (01/12, 04:30) : contrôle croisé ; 3 corrections dans le script (types de fil de commande CC en bleu foncé, repère de la bobine KM1, date « Dessiné le » du cartouche). `tout.sh` à 0. Détail : section « Contrôle N11 » de `SUIVI_NUIT_2026-11-30.md`. Reste : v1 (N12).
 - Nuit n° 2, N10 (01/12, 03:30) : f70 (plans de bornier), f80 (liste des câbles), f90 (nomenclature) générés en fin de `vitis_schema.py` ; `saisie.json` remplie depuis le schéma (types, références, longueurs, rails « à définir ») ; `nomenclature.py` adapté à Vitis ; sommaire et synoptique à jour. Essai : 12 folios ; `tout.sh` à 0 (`VITIS_FOLIOS_TEXTE=01,02,03,70,80,90`). Nomenclature : 38 lignes, 20 appareils, 36 bornes (32 passage, 4 terre), 9 câbles ; tout reste « à vérifier » sauf U1 / U2 (JK-DM860H) et le coffret. Reste : contrôle croisé (N11), v1 (N12).

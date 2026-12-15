@@ -10,12 +10,12 @@ Une dizaine par famille, numéros qui se suivent dans la famille, trous entre fa
 | 01 | Page de garde | Titre, client, caractéristiques d'alimentation, logos | logo et client manquants |
 | 02 | Sommaire | Liste des folios, généré | oui |
 | 03 | Synoptique | Par lieu : réseau (rallonge), armoire +A1, pupitre +P1, machine +M, RPi / PC hors armoire | oui (blocs sans référence) |
-| 10 | Arrivée et puissance | W1, X10, QF1 différentiel, pôles KM1, QF2 (48 V), QF3 (24 V), terre (spécification v1) | références manquantes |
-| 11 | Services 230 V | QF4 (5 V), QF5 / XD1, QF6 / XD2 (option), QF7 commande et voyants, H1, H2 (spécification v1) | calibres [?] |
-| 12 | Arrêt d'urgence et contacteur | S1 AU (+P1), bobine KM1, contact auxiliaire (option) ; pôles sur f10 | référence KM1 manquante |
+| 10 | Arrivée et puissance | W1, X10, QF1 différentiel, pôles KM1, puis sous KM1 : QF2 (48 V), QF3 (24 V), QF4 (5 V), QF5 (prise RPi) ; terre (v2) | références manquantes |
+| 11 | Services 230 V | Non coupés par l'AU : QF6 / XD2 (prise PC, option), QF7 commande (AU, bobine KM1) (v2) | calibres [?] |
+| 12 | Arrêt d'urgence et contacteur | S1 AU (+P1), bobine KM1 ; pôles sur f10 (v2 : plus de contact auxiliaire) | référence KM1 manquante |
 | 20 | 48 V, drivers et moteurs | G1, U1, U2, M1, M2, bornier, câbles | G1 et moteurs [?] |
-| 21 | 24 V | G2, départ 24 V vers K1 ; bobines YV1 à YV4 sur f60 (spécification v1) | G2 et EV [?] |
-| 22 | 5 V | G3, départ 5 V vers K1 ; option prise XD1 sur f11 | électronique [?] |
+| 21 | 24 V | G2, départ 24 V vers K1 ; bobines YV1 (coupe), YV2 (mandrin) sur f60 (v2) | G2 et EV [?] |
+| 22 | 5 V | G3, départ 5 V vers K1 ; option prise XD1 (v2) | électronique [?] |
 | 50 | Pupitre opérateur | AU (si pupitre), boutons, voyants RPi | électronique [?] |
 | 60 | E/S RPi / PCB | MCP23017, relais 5 V, caméra, signaux DM860H, contact auxiliaire KM1 | électronique [?] |
 | 70 | Plans de bornier | Générés | après le schéma |
@@ -76,6 +76,16 @@ Orange : circuits exceptés (sous tension sectionneur ouvert). À reconsidérer 
 
 ## Règles propres à Vitis
 (aucune à ce jour)
+
+## Spécification v2 (nuit du 14 au 15/12, tâche N5) : écarts à la v1
+Décidé par Julien le 14/12 (DECISIONS) ; mise en page [H]. La spécification v1 ci-dessous reste la base pour le reste.
+- **L'AU coupe tout, RPi comprise** : sous les pôles de KM1 (f10), quatre disjoncteurs en ligne : QF2 (48 V), QF3 (24 V), QF4 (5 V), QF5 (prise RPi, option) ; renvois vers G1 (f20), G2 (f21), G3 et XD1 (f22). XD1 est dessinée sur le f22, à droite de G3.
+- Contact auxiliaire de KM1, bornes X12.21 / X12.22, câble W9, cadre K1 du f12 : retirés. KM1 = pôles (f10) + bobine (f12).
+- f11 = services non coupés par l'AU : QF6 → XD2 (prise PC vision, option) [H, 05 B16] ; QF7 « Disjoncteur commande (arrêt d'urgence) » → renvoi L / N vers S1 et la bobine de KM1 (f12).
+- Voyants H1, H2 et bornes X11.21 / X11.22 : retirés.
+- Électrovannes : YV1 = coupe, YV2 = mandrin [H, ordre des relais GPA2 / GPA3], 1 bobine 24 V CC ; toujours non dessinées (f60, PCB inconnu) ; textes du f03, du f21 et nomenclature à jour.
+- f20 : U1 « Driver pas-à-pas rotation mandrin », U2 « Driver pas-à-pas translation » ; M1 = moteur de rotation, M2 = moteur de translation [H, 05 B17] ; bornes et câbles inchangés (X20.1x, W3, W5 = U1 / M1 ; X20.2x, W4, W6 = U2 / M2).
+- Câbles : W1 à W8.
 
 ## Spécification v1 (nuit n° 2, tâche N5, 30/11) [H]
 Pour dessiner f10, f11, f12, f20, f21, f22 sans les références (envoyées par Julien le 01/12). Choix motivés dans `DECISIONS.md` (N5) et `05_POINTS_OUVERTS.md` (B1-B10, B14). Tout est [H] et réversible.

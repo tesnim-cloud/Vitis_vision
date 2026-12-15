@@ -43,7 +43,8 @@ HORS_SCHEMA = [
     ("+A1", "Coffret acier IP66, porte opaque, plaque de montage (non dessiné)", "RS PRO 775-5338", "600 x 400 x 210 mm",
      "1", "A1"),
     ("K1", "Raspberry Pi 5 + PCB indus (non dessiné, hors armoire)", A_VERIFIER, "", "1", "-"),
-    ("YV1 à YV4", "Electrovannes bistables 24 V (non dessinées, f60)", A_VERIFIER, "24 V", A_VERIFIER, "M"),
+    ("YV1", "Electrovanne de coupe, 1 bobine (non dessinée, f60)", A_VERIFIER, "24 V CC", "1", "M"),
+    ("YV2", "Electrovanne du mandrin, 1 bobine (non dessinée, f60)", A_VERIFIER, "24 V CC", "1", "M"),
     ("", "Rail DIN, goulottes, butées (non dessiné)", A_VERIFIER, "", A_VERIFIER, "A1"),
 ]
 

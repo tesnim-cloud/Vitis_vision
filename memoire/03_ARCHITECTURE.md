@@ -5,14 +5,14 @@ Source : cadrage du 30/11/2026. Repères : proposition [H], voir `02_MATERIEL.md
 ## Vue d'ensemble
 ```
 Rallonge 230 V (W1) -> X10 -> [sectionnement QS1 ?] -> QF1 différentiel 30 mA
-   |-> QF2 -> KM1 (pôles) -> G1 48 V -> U1, U2 (DM860H) -> M1, M2      (coupé par l'AU)
-   |-> QF3 -> KM1 (pôles) -> G2 24 V -> électrovannes bistables       (coupé par l'AU)
-   |-> QF4 -> G3 5 V -> entrée 5 V du PCB -> RPi 5                    (jamais coupé par l'AU)
-   |-> QF5 -> XD1 prise RPi (option)                                  (jamais coupé par l'AU)
-   |-> QF6 -> XD2 prise PC vision (option)                            (jamais coupé par l'AU)
-   |-> circuit AU : phase -> S1 AU (NC) -> bobine KM1 -> neutre
-   |-> H1 / H2 voyants 230 V (point de piquage [?])
+   |-> KM1 (pôles) -> QF2 -> G1 48 V -> U1, U2 (DM860H) -> M1, M2      (coupé par l'AU)
+   |               -> QF3 -> G2 24 V -> électrovannes YV1, YV2         (coupé par l'AU)
+   |               -> QF4 -> G3 5 V -> entrée 5 V du PCB -> RPi 5      (coupé par l'AU, v2)
+   |               -> QF5 -> XD1 prise RPi (option)                    (coupé par l'AU, v2)
+   |-> QF6 -> XD2 prise PC vision (option)                            (non coupé par l'AU [H], 05 B16)
+   |-> QF7 -> circuit AU : phase -> S1 AU (NC) -> bobine KM1 -> neutre
 ```
+Schéma v2 (15/12/2026) : l'AU coupe tout, RPi comprise [D 14/12] ; plus de voyants [D 09/12] ; plus de contact auxiliaire de KM1 vers la RPi ; 2 électrovannes à 1 bobine [D 09/12]. Les paragraphes ci-dessous datent du cadrage du 30/11 : là où ils disent l'inverse, la v2 fait foi.
 
 ## 230 V
 - [D] Arrivée mono par rallonge coupée, borniers de distribution, goulottes.

@@ -2,6 +2,15 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (01:00) : schéma v2, choix de dessin (nuit, N5)
+- [H] 5 V (QF4) et prise RPi (QF5) sous les pôles de KM1, sur le f10, à côté de QF2 et QF3 ; XD1 dessinée sur le f22. Raison : un seul endroit pour tout ce que l'AU coupe.
+- [H] Prise du PC vision (QF6 / XD2) laissée avant KM1 : la décision cite la RPi, pas le PC (05 B16).
+- [H] QF7 gardé (il alimente l'AU et la bobine de KM1), renommé « Disjoncteur commande (arrêt d'urgence) ». Il reste avant KM1 : sans cela KM1 ne pourrait jamais coller.
+- [H] Contact auxiliaire de KM1 vers la RPi retiré avec X12.21-22 et W9 : la RPi est coupée avec la puissance, elle ne peut plus lire cet état.
+- [H] YV1 = coupe, YV2 = mandrin (ordre des relais GPA2, GPA3). Bobines toujours non dessinées (PCB inconnu, f60).
+- [H] Le moteur suit son driver : M1 = rotation du mandrin (U1), M2 = translation (U2). C'est l'inverse de la v1 (05 B17).
+- [H] Sur ce PC, le dossier CUSTOM de WinRelais manque : v2 générée avec une librairie d'essai (standard du PC + CUSTOM du dépôt). Le contrôle « symboles CUSTOM » reste à 3 (05 C21) ; tous les autres à 0.
+
 ## 14/12/2026 (18:00) : nuit du 14 au 15/12, choix par défaut validés
 - [D] Julien : 6 tâches de nuit (commit du jour, relecture du fichier de Tesnim, architecture autour de son fichier, tx_pulse en production, schéma v2, mémoire). Commits locaux seulement, **pas de push** sans son accord.
 - [D] Julien (défaut accepté) : copie du fichier de Tesnim dans `rpi/tesnim/`, jamais modifiée.

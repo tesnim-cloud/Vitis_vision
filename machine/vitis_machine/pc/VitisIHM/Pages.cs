@@ -1,5 +1,6 @@
-// Pages.cs — les 3 MODES de l'IHM (suite de MainWindow, même classe « partial ») :
-//   • ACCUEIL    : 3 gros boutons ;
+// Pages.cs — les MODES de l'IHM (suite de MainWindow, même classe « partial ») :
+//   • ACCUEIL    : 2 gros boutons, OPÉRATEUR et MAINTENANCE (Tesnim 15/12 ; RÉSULTATS n'est plus sur l'accueil) ;
+//   • MAINTENANCE = l'ancien ADMIN (même identifiant / mot de passe), nom affiché seulement ;
 //   • OPÉRATEUR  : face coupée prédite (surface, grand D, petit D) + caméra recadrée sur la coupe ;
 //   • RÉSULTATS  : tout l'affichage (cartes + graphiques), LECTURE SEULE (aucune touche envoyée à Python) ;
 //   • ADMIN      : tout l'affichage + barre de boutons (toutes les modifications), après identifiant + mot de passe.
@@ -36,7 +37,6 @@ public partial class MainWindow
     private void InitPages()
     {
         BtnOperateur.Click += (_, _) => Aller(ModeIhm.Operateur);
-        BtnResultats.Click += (_, _) => Aller(ModeIhm.Resultats);
         BtnAdmin.Click += (_, _) => OuvrirConnexion();
         BtnAccueil.Click += (_, _) => Aller(ModeIhm.Accueil);         // retour = déconnexion admin
         BtnAnnuler.Click += (_, _) => Connexion.IsVisible = false;
@@ -58,13 +58,13 @@ public partial class MainWindow
         BarreAdmin.IsVisible = m == ModeIhm.Admin;                       // …mais les boutons seulement en Admin
         Connexion.IsVisible = false;
         BtnAccueil.IsVisible = m != ModeIhm.Accueil;
-        PastilleCategorie.IsVisible = m != ModeIhm.Accueil;            // catégorie en haut, sauf sur l'accueil
+        PastilleCategorie.IsVisible = false;                           // catégorie : seulement sous chaque caméra (Tesnim 15/12)
         PastilleMode.IsVisible = m != ModeIhm.Accueil;
         (TxtMode.Text, PastilleMode.Background) = m switch
         {
             ModeIhm.Operateur => ("OPÉRATEUR", new SolidColorBrush(Color.Parse("#1F3A24"))),
             ModeIhm.Resultats => ("RÉSULTATS · LECTURE SEULE", new SolidColorBrush(Color.Parse("#26313C"))),
-            ModeIhm.Admin => ("ADMIN · MODIFICATIONS", new SolidColorBrush(Color.Parse("#5A2A2A"))),
+            ModeIhm.Admin => ("MAINTENANCE", new SolidColorBrush(Color.Parse("#5A2A2A"))),
             _ => ("", new SolidColorBrush(Color.Parse("#26313C"))),
         };
     }
@@ -152,12 +152,8 @@ public partial class MainWindow
     private void MajOperateur(JsonElement r, Mesures m, bool ok)
     {
         bool mm = _u == "mm";
-        OpSurfaceUnite.Text = mm ? "mm²" : "px²";
-        OpSurface.Text = Fmt(m.Nombre("face_surface"), 2);
-        OpGrandD.Text = AvecUnite(m.Nombre("face_grand_D"), 3);
-        OpPetitD.Text = AvecUnite(m.Nombre("face_petit_D"), 3);
         OpMessage.Text = !ok ? (Texte(r, "message") ?? "")
-                       : !mm ? "Caméra pas calibrée : valeurs en PIXELS (calibrer en mode ADMIN)" : "";
+                       : !mm ? "Caméra pas calibrée : valeurs en PIXELS (calibrer en MAINTENANCE)" : "";
 
         MajCategorie(r);                                             // catégorie de l'oblong (page + en-tête)
         MajComparaison(r);                                           // catégorie de DIAMÈTRE cam 1 / cam 2 (Comparaison.cs)
@@ -191,11 +187,7 @@ public partial class MainWindow
         }
         num = Math.Clamp(num, 0, 5);
         var fond = new SolidColorBrush(Color.Parse(CouleursCat[num]));
-        CadreCategorie.Background = fond;
         PastilleCategorie.Background = fond;
-        OpCatNum.Text = num > 0 ? num.ToString() : "—";
-        OpCatNom.Text = num > 0 ? nom : "pas de nœud";
-        OpCatRapport.Text = num > 0 ? $"forme d1/d2 = {rapport.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}" : "";
         TxtCategorieEntete.Text = num > 0 ? $"CATÉGORIE {num} · {nom.ToUpperInvariant()}" : "CATÉGORIE —";
 
         // compteur de l'enregistrement automatique (« registre » : {n, deja, stable, stab})

@@ -6,8 +6,9 @@
 #   CAM_OBLONG = caméra « oblong » (en face de la face coupée : surface, grand D, petit D RÉELS)
 # N° DE SÉRIE Basler (ne change jamais). Si les images sont inversées : échanger les 2 valeurs.
 # Options en plus : --sans-rpi (vision seule) · --rpi 192.168.10.2 (autre adresse)
-CAM_COUPE=41968012
-CAM_OBLONG=42057811
+# 15/12 (Tesnim, sur la machine) : images inversées -> valeurs échangées.
+CAM_COUPE=42057811
+CAM_OBLONG=41968012
 RPI=192.168.10.2                 # adresse de la RPi sur le câble Ethernet
 RPI_USER=bebl                    # compte de la RPi
 

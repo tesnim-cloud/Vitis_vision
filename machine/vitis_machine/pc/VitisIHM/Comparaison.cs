@@ -119,9 +119,8 @@ public partial class MainWindow
             else if (Vrai(d, "ok"))
             {
                 string u = Texte(d, "unite") ?? "mm";
-                string code = Obj(d, "cat", out var cat) ? $"  ·  catégorie {Texte(cat, "code")}" : "";
                 texte = $"S {AvecU(Nombre(d, "S"), 2, u == "px" ? "px²" : "mm²")}  ·  "
-                      + $"G {Fmt(Nombre(d, "G"), 3)} × P {AvecU(Nombre(d, "P"), 3, u)}{code}";
+                      + $"G {Fmt(Nombre(d, "G"), 3)} × P {AvecU(Nombre(d, "P"), 3, u)}";   // catégorie : seulement SOUS la caméra
             }
             else texte = Texte(d, "msg") ?? "";
             TxtCam2Direct.Text = texte;

@@ -79,6 +79,13 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 | moteurs, électrovannes, galets, vitesses, course | `rpi/vitis_rpi/config.py` (Julien) |
 | un ordre du protocole (nouveau, modifié) | `protocole/` : Tesnim et Julien ensemble, puis les deux côtés |
 
+## Changements du 15/12 après l'essai sur la machine
+- Caméras inversées à l'écran : n° de série échangés dans `pc/lancer_vitis.sh` (coupe = 42057811, oblong = 41968012).
+- IHM, accueil : 2 boutons seulement, **OPÉRATEUR** et **MAINTENANCE** (ancien ADMIN, même identifiant / mot de passe).
+- IHM, page OPÉRATEUR : plus de colonne de catégorie à côté des caméras ; la catégorie est seulement **sous chaque caméra**
+  (caméra 1 prédite / caméra 2 réelle). Messages (calibration, compteur) sous les catégories.
+- Mandrin qui ne serre pas : test des relais `rpi/essais/essai_relais_ev.py` (copie seulement), à lancer depuis le mini PC.
+
 ## Origine des fichiers (15/12/2026)
 - `pc/methodes/profil_coupe_0p01mm.py`, `classification.py`, `calibration.json`, `pc/VitisIHM/*` : **copies** de `machine/classification_diametre` (qui reste intact, en secours). L'IHM a en plus la barre machine (`Machine.cs` + 3 branchements).
 - `pc/methodes/main.py`, `serveur_ihm.py`, `rpi_v1.py` : de `machine/vision_machine_ihm`, avec la validation de chaque réponse et l'étape de détection.

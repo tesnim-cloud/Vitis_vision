@@ -2,9 +2,9 @@
 """
 main.py : programme du MINI PC (maître de la production) = vision 2 caméras + IHM tactile + pilotage de la RPi.
 
-    python3 main.py 41968012 --cam2 42057811              caméra coupe = 41968012, caméra oblong = 42057811
-    python3 main.py 41968012 --cam2 42057811 --sans-rpi   vision seule (sans machine)
-    python3 main.py 41968012 --cam2 42057811 --rpi 192.168.10.2
+    python3 main.py 42057811 --cam2 41968012              caméra coupe = 42057811, caméra oblong = 41968012
+    python3 main.py 42057811 --cam2 41968012 --sans-rpi   vision seule (sans machine)
+    python3 main.py 42057811 --cam2 41968012 --rpi 192.168.10.2
 Les autres options (--ecran 1, --fenetre, --sans-ihm…) passent telles quelles à la vision.
 
 ARCHITECTURE (requête → réponse, le PC est MAÎTRE, la RPi EXÉCUTE) :

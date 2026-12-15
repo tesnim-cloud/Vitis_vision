@@ -32,6 +32,7 @@ from pathlib import Path
 
 from vitis_rpi import config as cfg
 from vitis_rpi import journal
+from vitis_rpi import regles_ev
 from vitis_rpi.materiel_tesnim import FONCTIONS_DU_CONTRAT
 
 # UNE seule copie du serveur dans le dépôt : celle de Tesnim (D Julien 15/12/2026).
@@ -203,6 +204,16 @@ def service_vitis(module):
                 if cible < depart and cible - module.JEU_MM < 0:
                     raise module.ErreurOrdre("E11", f"cible {cible:.3f} mm atteinte en descendant : le "
                                                     f"rattrapage du jeu ({module.JEU_MM} mm) passerait sous 0")
+            if n == 7:
+                # D Julien 15/12 : coupe seulement entre le capteur intermédiaire et le galet de
+                # COUPE, ou sur ce galet (regles_ev.py). Galets lus maintenant, pas l'état en cache.
+                try:
+                    capteurs = self.m.lire_capteurs()
+                except Exception:                            # noqa: BLE001 : lecture impossible = refus
+                    capteurs = {}
+                raison = regles_ev.refus_coupe(self.etat, capteurs)
+                if raison is not None:
+                    raise module.ErreurOrdre(regles_ev.CODE_HORS_ZONE_COUPE, raison)
             return q
 
         def defaut(self, code, texte):

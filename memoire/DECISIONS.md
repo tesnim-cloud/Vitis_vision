@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (16:50) : zone de coupe
+- [D] Julien : ordre 7 COUPE accepté seulement entre le capteur intermédiaire et le galet de COUPE, ou sur ce galet. Sinon E15 HORS_ZONE_COUPE (nouveau code du protocole). Intermédiaire inconnu : refus [H] (sauf sur le galet de coupe).
+- [D] Translation et rotation jamais ensemble (déjà : un seul ordre à la fois).
+
 ## 15/12/2026 (16:40) : galet COUPE, surcourse, essai 5
 - [D] Julien : le galet de fin s'appelle **COUPE**. Code : `CAPTEUR_COUPE = "fdc_coupe"` ; le protocole v1 et le fichier de Tesnim gardent `"fdc_fin"` (traduit dans `materiel_tesnim.lire_capteurs`) : à renommer avec Tesnim.
 - [C] Surcourse des galets d'origine et de coupe : environ 10 mm (Julien, à la main) → `SURCOURSE_GALET_MM = 10.0` ; arrêt à la vitesse max ≤ moitié [H].

@@ -105,9 +105,11 @@ class Contrat(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             rt.appliquer(tesnim, Path(d) / "e.json", Path(d) / "o.csv")
         service = tesnim.Service(MaterielVitis(MaterielSimule()), lambda code, detail: None)
-        service.etat.update(mode="PRET", mandrin="serre")
-        for n, p in ((4, {"angle_deg": 10.0}), (5, {}), (6, {}), (7, {}), (10, {})):
-            service.verifier(n, p)
+        service.etat.update(mode="PRET", mandrin="serre", origine_faite=True, position_douteuse=False,
+                            position_mm=cfg.COURSE_NOMINALE_MM - 1.0)
+        with mock.patch.object(cfg, "POSITION_INTERMEDIAIRE_MM", 150.0):   # coupe : zone connue
+            for n, p in ((4, {"angle_deg": 10.0}), (5, {}), (6, {}), (7, {}), (10, {})):
+                service.verifier(n, p)
 
     def test_nom_disparu_refuse(self):
         tesnim = rt.charger()
@@ -260,6 +262,10 @@ class BoutEnBout(unittest.TestCase):
                         client.coupe()                        # mandrin desserré
                     self.assertEqual(ctx.exception.code, "E13")
                     client.mandrin_serrer()
+                    with self.assertRaises(vc.ErreurRPi) as ctx:
+                        client.coupe()                        # 80 mm : avant l'intermédiaire (150)
+                    self.assertEqual(ctx.exception.code, "E15")
+                    client.translation_abs(200.0)             # entre l'intermédiaire et la coupe
                     client.coupe()
                     client.mandrin_desserrer()
                     with self.assertRaises(vc.ErreurRPi) as ctx:
@@ -611,6 +617,7 @@ class ClientDeTesnim(unittest.TestCase):
         self.assertAlmostEqual(client.rotation_rel(90.0)["angle_deg"], 90.0)
         self.assertEqual(client.zero_rotation()["angle_deg"], 0.0)
         client.mandrin_serrer()
+        client.translation_abs(200.0)                 # zone de coupe (D Julien 15/12)
         self.assertEqual(client.coupe()["lame"], "haute")
         client.mandrin_desserrer()
         client.arret()

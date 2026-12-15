@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (16:00) : origine en 2 passes chez nous
+- [D] Julien (15/12) : l'écart n° 8 (origine en une passe chez Tesnim) est traité côté RPi, sans attendre sa version. Question 1 de `rpi/memoire/QUESTIONS.md` réglée.
+- [H] `ServiceVitis._origine` : recherche, dégagement + recul, passe lente, mêmes réglages que `axes.py`. Recul par pas de `RECUL_ORIGINE_MM` : son matériel ne s'arrête pas au relâchement d'un galet. Sortie du capteur à 1,0 mm (sa valeur). Durée max de l'ordre 1 : pire cas des 2 passes × 1,2 + 10 s (sa marge). À vérifier au banc : répétabilité ≤ 0,05 mm.
+
 ## 15/12/2026 (17:00) : galets jamais dépassés, origine plus rapide
 - [D] Julien : origine et fin ne sont **jamais dépassés** ; seul l'intermédiaire se traverse (position selon le sens, galets à roulette). Code : moteur arrêté sur un de ces galets, il doit encore être actionné, sinon E22.
 - [C] Saccades corrigées : aucune jusqu'à 50 mm/s (Julien). Plafond gardé à 10 mm/s [H] (arrêt jusqu'à v x 0,1 s après un galet).

@@ -15,7 +15,8 @@ tourner avec une valeur oubliée.
 
 Contournements de la relecture N2 (rpi/memoire/RELECTURE_SERVEUR_TESNIM.md), tous
 dans ce fichier, par sous-classes (ServiceVitis, ServeurVitis) et par l'horloge
-monotone : n° 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 15, 18. Son fichier reste intact.
+monotone : n° 1, 2, 3, 4, 5, 6, 7, 8 (origine en 2 passes, 15/12), 9, 10, 11, 15, 18.
+Son fichier reste intact.
 """
 
 from __future__ import annotations
@@ -109,9 +110,15 @@ STABILISATION_MAX_S = cfg.DUREE_EV_MAX_S        # [H] N3 14/12 : même borne (10
 SOCKET_DELAI_FACTEUR = 2                        # [H] N3 14/12 : socket fermé après 2 × CHIEN_DE_GARDE_S sans rien
 CODES_INTERRUPTION = ("E12", "E20", "E22", "E24", "E25")   # vrais codes d'un arrêt vu comme E23
 
+# Origine en 2 passes (n° 8) : sortie du capteur après le 0, valeur reprise de son
+# _origine (« quitte le capteur », 1,0 mm). Marge de durée : la sienne (1,2 et 10 s).
+SORTIE_CAPTEUR_MM = 1.0
+MARGE_DUREE_ORIGINE = 1.2
+MARGE_DUREE_ORIGINE_S = 10.0
+
 # Fonctions de son fichier que nos sous-classes entourent : contrôlées au lancement.
-FONCTIONS_SERVICE = ("verifier", "executer", "defaut", "_origine", "_mandrin",
-                     "_translation_abs", "_rotation_rel")
+FONCTIONS_SERVICE = ("verifier", "executer", "defaut", "duree_max", "_origine", "_mandrin",
+                     "_translation_abs", "_rotation_rel", "_bouger", "lire_entrees")
 FONCTIONS_SERVEUR = ("_lire", "_traiter", "repondre", "err", "_executer")
 
 _log = journal.obtenir("tesnim")
@@ -132,6 +139,18 @@ def _fini(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def duree_max_origine(module, v_recherche: float, v_ordre: float) -> float:
+    """Pire cas de l'ordre 1 en 2 passes (s) : recherche sur sa course × 1,1, dégagement
+    et recul au plus, passe lente sur recul + tolérance, sortie du capteur (avec
+    rattrapage du jeu). Même marge que sa formule (× 1,2 + 10 s)."""
+    recul_max = cfg.DEGAGEMENT_MAX_MM + cfg.RECUL_ORIGINE_MM
+    t = (module.COURSE_MAX_MM * 1.1 / v_recherche
+         + recul_max / cfg.VITESSE_ORIGINE_DEGAGEMENT_MM_S
+         + (recul_max + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM) / cfg.VITESSE_ORIGINE_LENTE_MM_S
+         + (SORTIE_CAPTEUR_MM + 2 * module.JEU_MM) / v_ordre)
+    return t * MARGE_DUREE_ORIGINE + MARGE_DUREE_ORIGINE_S
+
+
 def service_vitis(module):
     """Sous-classe de son Service, installée à la place du sien (son Serveur crée
     `Service(...)` au lancement). Ajouts, sans toucher son fichier :
@@ -141,7 +160,8 @@ def service_vitis(module):
       - relecture N2 : n° 3 (mandrin « inconnu » pendant la manœuvre), n° 6 (départ et
         cible notés avant chaque mouvement), n° 9 (cible sous JEU_MM en descendant
         refusée), n° 10 (un seul EVT par défaut), n° 11 (vrai code d'un arrêt),
-        n° 15 (nombres finis, durées bornées)."""
+        n° 15 (nombres finis, durées bornées), n° 8 (origine en 2 passes : recherche,
+        recul, passe lente ; sa durée max agrandie en conséquence)."""
     base = module.Service
 
     class ServiceVitis(base):
@@ -207,14 +227,78 @@ def service_vitis(module):
             self._noter(module.ROTATION, self.etat["angle_deg"], self.etat["angle_deg"] + q["angle_deg"])
             return super()._rotation_rel(q)
 
+        def duree_max(self, n, q):
+            """Ordre 1 en 2 passes (n° 8) : sa durée max (1 passe à la vitesse de l'ordre)
+            ne couvre pas la passe lente ; on prend la plus longue des deux."""
+            duree = super().duree_max(n, q)
+            if n == 1:
+                duree = max(duree, duree_max_origine(module, self._vitesse_recherche(q), q["vitesse_mm_s"]))
+            return duree
+
+        def _vitesse_recherche(self, q):
+            """Position inconnue (aucun état relu) : VITESSE_ORIGINE_RECHERCHE_MM_S
+            (commit 93455c6) ; sinon la vitesse de l'ordre 1."""
+            if self.etat["position_mm"] is None:
+                return cfg.VITESSE_ORIGINE_RECHERCHE_MM_S
+            return q["vitesse_mm_s"]
+
         def _origine(self, q):
-            self._noter(module.TRANSLATION, self.etat["position_mm"], "origine")
-            resultat = super()._origine(q)
-            if cfg.COURSE_NOMINALE_MM is None:
-                with self.verrou:
-                    self.etat["course_mm"] = None
-                resultat = {**resultat, "course_mm": None}
-            return resultat
+            """Ordre 1 en 2 passes (écart n° 8, décision de Julien du 15/12) : sa version
+            fait une seule passe à la vitesse de l'ordre (arrêt jusqu'à 0,25 mm après le
+            galet à 5 mm/s). Ici, comme axes.py (LOGIQUE.md § 5.2) :
+              1. passe de recherche vers le galet (sautée si déjà dessus) ;
+              2. dégagement par pas de RECUL_ORIGINE_MM jusqu'au relâchement (au plus
+                 DEGAGEMENT_MAX_MM, sinon E22), puis RECUL_ORIGINE_MM de plus ;
+              3. passe lente (VITESSE_ORIGINE_LENTE_MM_S) : son arrêt fixe le 0 ;
+              4. 0 mm, puis sortie du capteur comme sa version (SORTIE_CAPTEUR_MM).
+            Galet jamais vu (passe de recherche ou lente) : E21, comme elle."""
+            self._noter(module.TRANSLATION, self.etat["position_mm"], "origine")   # n° 6
+            v_recherche = self._vitesse_recherche(q)
+            with self.verrou:
+                self.etat.update(position_mm=self.etat["position_mm"] or 0.0,
+                                 origine_faite=False, position_douteuse=True)
+            self.lire_entrees()
+            if not self.etat["capteurs"].get("fdc_origine"):
+                _log.info("origine : passe de recherche à %.3f mm/s", v_recherche)
+                self._bouger(module.TRANSLATION, -(module.COURSE_MAX_MM * 1.1), v_recherche, origine=True)
+                self._galet_vu_ou_e21("fin de course d'origine non vu sur la course maximale")
+            recule = self._degager()
+            _log.info("origine : passe lente à %.3f mm/s", cfg.VITESSE_ORIGINE_LENTE_MM_S)
+            self._bouger(module.TRANSLATION, -(recule + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM),
+                         cfg.VITESSE_ORIGINE_LENTE_MM_S, origine=True)
+            self._galet_vu_ou_e21(f"origine non confirmée par la passe lente (recul {recule:.3f} mm "
+                                  f"+ tolérance {cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM} mm)")
+            course = module.COURSE_MAX_MM if cfg.COURSE_NOMINALE_MM is not None else None
+            with self.verrou:
+                self.etat.update(position_mm=0.0, origine_faite=True, position_douteuse=False, course_mm=course)
+            _log.info("origine : position 0 fixée")
+            self._translation_abs({"position_mm": SORTIE_CAPTEUR_MM, "vitesse_mm_s": q["vitesse_mm_s"]})
+            return {"position_mm": self.etat["position_mm"], "course_mm": self.etat["course_mm"]}
+
+        def _galet_vu_ou_e21(self, texte):
+            self.lire_entrees()
+            if not self.etat["capteurs"].get("fdc_origine"):
+                self.defaut("E21", texte)
+                raise module.ErreurOrdre("E21", texte)
+
+        def _degager(self):
+            """Vers + par pas de RECUL_ORIGINE_MM jusqu'au relâchement du galet d'origine
+            (au plus DEGAGEMENT_MAX_MM, sinon E22), puis RECUL_ORIGINE_MM de plus : au
+            moins RECUL_ORIGINE_MM après le relâchement. Renvoie la distance reculée (mm)."""
+            v, pas = cfg.VITESSE_ORIGINE_DEGAGEMENT_MM_S, cfg.RECUL_ORIGINE_MM
+            recule = 0.0
+            while self.etat["capteurs"].get("fdc_origine"):
+                if recule >= cfg.DEGAGEMENT_MAX_MM:
+                    texte = (f"galet d'origine encore actionné après {recule:.2f} mm "
+                             "(moteur qui ne tourne pas, sens inversé ou capteur collé)")
+                    self.defaut("E22", texte)
+                    raise module.ErreurOrdre("E22", texte)
+                d = min(pas, cfg.DEGAGEMENT_MAX_MM - recule)
+                self._bouger(module.TRANSLATION, d, v)
+                recule += d
+                self.lire_entrees()
+            self._bouger(module.TRANSLATION, pas, v)
+            return recule + pas
 
         def _mandrin(self, serrer, q):
             """État « inconnu » avant de commander l'électrovanne (n° 3) : un ordre 5 / 6

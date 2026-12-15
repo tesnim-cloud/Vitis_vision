@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 (16:00) : origine en 2 passes côté RPi (écart n° 8)
+Tâche donnée par la session principale (Julien, 15/12 : traiter l'écart n° 8, question 1 de `rpi/memoire/QUESTIONS.md`). Fait dans `rpi/vitis_rpi/reglages_tesnim.py`, fichier de Tesnim intact. `ServiceVitis._origine` : passe de recherche (`VITESSE_ORIGINE_RECHERCHE_MM_S` si position inconnue, sinon vitesse de l'ordre 1) ; dégagement par pas de `RECUL_ORIGINE_MM` jusqu'au relâchement (au plus `DEGAGEMENT_MAX_MM`, sinon E22), puis `RECUL_ORIGINE_MM` ; passe lente `VITESSE_ORIGINE_LENTE_MM_S` ; 0 mm ; sortie à 1,0 mm comme sa version. E21 si le galet n'est pas vu ; E14 inchangé. `duree_max` entouré (ordre 1 : pire cas des 2 passes). Contrat : `duree_max`, `_bouger`, `lire_entrees` ajoutés. 7 tests (`test_tesnim.OrigineEnDeuxPasses`) ; 267 tests verts. Aucun réglage nouveau dans `config.py`. Reste : répétabilité au banc (≤ 0,05 mm).
+
 ## 15/12/2026 15:30 : essai 3 trop lent
 Julien : la recherche de l'essai 3 reste très lente ; demande une explication simple. Cause : position inconnue, donc recherche à la vitesse lente (0,2 mm/s) sur toute la course. Fait : `VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0` [H] (config, axes.py, contrôles, tests, simulation).
 

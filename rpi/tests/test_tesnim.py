@@ -475,6 +475,105 @@ class Relecture(unittest.TestCase):
         self.assertNotIn(("B", 7), serveur.service.reponses)
 
 
+class OrigineEnDeuxPasses(unittest.TestCase):
+    """Écart n° 8 : ordre 1 en 2 passes (recherche, recul, passe lente), son fichier intact."""
+
+    def preparer(self, apres_degagement=None):
+        """Service sur faux matériel ; les trains de translation sont notés (pas, sens, mm/s).
+        apres_degagement(pcb) : appelé après le 1er train vers + (le dégagement)."""
+        tesnim, service = service_tesnim(self)
+        pcb, trains = service.m.pcb, []
+        impulsions = service.m.impulsions
+
+        def espion(axe, n_pas, sens_positif, frequence_hz, stop, progression):
+            if axe == tesnim.TRANSLATION:
+                trains.append((n_pas, sens_positif, frequence_hz / cfg.pas_par_mm()))
+            faits = impulsions(axe, n_pas, sens_positif, frequence_hz, stop, progression)
+            if apres_degagement and sens_positif and sum(1 for t in trains if t[1]) == 1:
+                apres_degagement(pcb)
+            return faits
+        service.m.impulsions = espion
+        service.etat["position_mm"] = None                        # position inconnue (banc)
+        return tesnim, service, pcb, trains
+
+    def test_deux_passes_lente_en_dernier_arret_sur_le_galet(self):
+        tesnim, service, pcb, trains = self.preparer()
+        cfg.VITESSE_ORIGINE_LENTE_MM_S = 1.0      # simulation : 10 mm/s = recherche ; remis par config_isolee
+        q = service.verifier(1, {})
+        res = service.executer(1, q)
+        vers_origine = [t for t in trains if not t[1]]
+        self.assertEqual(len(vers_origine), 2, trains)            # recherche puis passe lente
+        self.assertAlmostEqual(vers_origine[0][2], cfg.VITESSE_ORIGINE_RECHERCHE_MM_S)
+        self.assertAlmostEqual(vers_origine[1][2], cfg.VITESSE_ORIGINE_LENTE_MM_S)
+        i_lente = trains.index(vers_origine[1])
+        self.assertTrue(any(t[1] for t in trains[:i_lente]))      # recul avant la passe lente
+        self.assertTrue(all(t[1] for t in trains[i_lente + 1:]))  # puis on quitte le capteur en montant
+        self.assertEqual(res["position_mm"], rt.SORTIE_CAPTEUR_MM)
+        self.assertTrue(service.etat["origine_faite"])
+        self.assertFalse(service.etat["position_douteuse"])
+        # 0 fixé sur l'arrêt lent : position réelle = position annoncée à 0,05 mm près
+        # (tolérance du cycle côté PC).
+        self.assertAlmostEqual(pcb.position_mm(), rt.SORTIE_CAPTEUR_MM, delta=0.05)
+        self.assertFalse(pcb.sortie_de_course)
+
+    def test_position_connue_vitesse_de_l_ordre(self):
+        tesnim, service, pcb, trains = self.preparer()
+        service.etat["position_mm"] = 50.0
+        service.executer(1, service.verifier(1, {"vitesse_mm_s": cfg.VITESSE_ORIGINE_RAPIDE_MM_S}))
+        vers_origine = [t for t in trains if not t[1]]
+        self.assertAlmostEqual(vers_origine[0][2], cfg.VITESSE_ORIGINE_RAPIDE_MM_S)
+        self.assertAlmostEqual(vers_origine[-1][2], cfg.VITESSE_ORIGINE_LENTE_MM_S)
+
+    def test_deja_sur_le_galet_degagement_puis_passe_lente(self):
+        tesnim, service, pcb, trains = self.preparer()
+        pcb.pas_translation = 0
+        pcb._mettre_a_jour_galets()
+        service.lire_entrees()
+        service.executer(1, service.verifier(1, {}))
+        self.assertTrue(trains[0][1])                             # d'abord vers + (dégagement)
+        vers_origine = [t for t in trains if not t[1]]
+        self.assertEqual(len(vers_origine), 1)
+        self.assertAlmostEqual(vers_origine[0][2], cfg.VITESSE_ORIGINE_LENTE_MM_S)
+
+    def test_e21_galet_jamais_vu(self):
+        tesnim, service, pcb, trains = self.preparer()
+        tesnim.COURSE_MAX_MM = 20.0                               # recherche courte (départ à 50 mm)
+        pcb.forces[cfg.CAPTEUR_ORIGINE] = False
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+            service.executer(1, service.verifier(1, {}))
+        self.assertEqual(ctx.exception.code, "E21")
+        self.assertIn("E21", service.etat["defauts"])
+        self.assertFalse(service.etat["origine_faite"])
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:       # E14 tant que non acquitté
+            service.verifier(1, {})
+        self.assertEqual(ctx.exception.code, "E14")
+
+    def test_e21_passe_lente_sans_galet(self):
+        tesnim, service, pcb, trains = self.preparer(
+            apres_degagement=lambda pcb: pcb.forces.__setitem__(cfg.CAPTEUR_ORIGINE, False))
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+            service.executer(1, service.verifier(1, {}))
+        self.assertEqual(ctx.exception.code, "E21")
+        self.assertFalse(service.etat["origine_faite"])
+
+    def test_e22_galet_colle(self):
+        tesnim, service, pcb, trains = self.preparer()
+        pcb.forces[cfg.CAPTEUR_ORIGINE] = True
+        service.lire_entrees()
+        with self.assertRaises(tesnim.ErreurOrdre) as ctx:
+            service.executer(1, service.verifier(1, {}))
+        self.assertEqual(ctx.exception.code, "E22")
+        self.assertLessEqual(sum(t[0] for t in trains if t[1]) / cfg.pas_par_mm(), cfg.DEGAGEMENT_MAX_MM + 1e-6)
+
+    def test_duree_max_couvre_les_2_passes(self):
+        tesnim, service = service_tesnim(self)
+        service.etat["position_mm"] = None
+        q = service.verifier(1, {})
+        attendu = rt.duree_max_origine(tesnim, cfg.VITESSE_ORIGINE_RECHERCHE_MM_S, q["vitesse_mm_s"])
+        self.assertGreaterEqual(service.duree_max(1, q), attendu)
+        self.assertIn("duree_max", rt.FONCTIONS_SERVICE)
+
+
 class ClientDeTesnim(unittest.TestCase):
     """Dialogue complet avec son client du PC (machine/…/rpi_v1.py, lu sans le modifier).
     Sauté sur la RPi, qui n'a pas machine/."""

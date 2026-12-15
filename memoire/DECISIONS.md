@@ -2,6 +2,11 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (12:15) : étalonnage, essai 2 simplifié
+- [C] Étalonnage (essai 1) : 1 tour moteur = 1,49 mm au pied à coulisse (Julien). L'avance de 1,5 mm par tour est confirmée à 1 % près ; à affiner sur plus grande distance. L'hypothèse « le chariot va bien plus loin » (11:30) est écartée.
+- [?] Les 2 arrêts sur le galet d'origine de ce matin restent inexpliqués (point B20).
+- [D] Essai 2 refait (Julien) : distance (+/-), vitesse, mouvement, distance réelle tapée. Galets non lus pendant cet essai.
+
 ## 15/12/2026 (11:45) : sélecteur S2
 - [D] Sélecteur S2 des DM860T sur **5 V** (Julien).
 

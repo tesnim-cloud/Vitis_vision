@@ -175,7 +175,8 @@ ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 # ═══════════════════════════════════════════════════════════════════════════
 
 # AVANCE du chariot par tour moteur (= pas x nombre de filets si la vis a plusieurs filets).
-# Le 15/12, essai 1 : le chariot parcourt bien plus que commandé. À ÉTALONNER (essai 1).
+# Le 15/12, étalonnage essai 1 : 1 tour = 1,49 mm au pied à coulisse (Julien) : 1,5 confirmé
+# à 1 % près. À affiner sur plus grande distance (essai 2).
 PAS_VIS_MM = 1.5   # vis trapézoïdale, D 09/12
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
@@ -308,7 +309,7 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 
 A_VERIFIER = {
     "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
-    "PAS_VIS_MM": "essai_01 : étalonnage, avance du chariot pour 1 tour moteur (15/12 : bien plus que 1,5 mm)",
+    "PAS_VIS_MM": "essai_02 : affiner sur grande distance (1 tour = 1,49 mm mesuré le 15/12)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 partie B : \"train\" (tx_pulse) propre avec le moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 partie B : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
@@ -316,7 +317,7 @@ A_VERIFIER = {
     "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
-    "DEPASSEMENT_APPROCHE_MM": "essai_02 : jeu à l'inversion (vis + coupleur)",
+    "DEPASSEMENT_APPROCHE_MM": "essai_02 : +D puis -D, le retour donne le jeu à l'inversion (vis + coupleur)",
     "KM1_CONTACT_PRESENT": "câblage du contact auxiliaire de l'AU",
     "TEMPS_MANOEUVRE_MANDRIN_S": "banc : chronométrer les mors",
     "TEMPS_COUPE_S": "banc : course de la lame",

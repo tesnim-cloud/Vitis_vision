@@ -2,6 +2,12 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 12:15 : étalonnage, essai 2 simplifié
+Julien : `v` OK ; étalonnage essai 1 : 1 tour = 1,49 mm au pied à coulisse (1,5 confirmé, à vérifier sur plus grande distance). Demande un essai de translation essentiel : distance + sens + vitesse, mouvement, puis la distance réelle mesurée ; sans les capteurs. Fait : essai 2 réécrit (galets non lus, Entrée reprend la valeur précédente, bilan proportionnel / constant, propose `PAS_VIS_MM`). Arrêts sur le galet de ce matin : point ouvert B20.
+
+## 15/12/2026 (11:45) : où en est la RPi ? (Julien)
+Julien attend le retour de Tesnim et demande l'état. Résumé d'après `AVANCEMENT.md`, `QUESTIONS.md` et les derniers commits : programme fait et testé en simulation, pas encore sur la vraie RPi ; échelle mm de la translation à éclaircir d'abord (essai 1 du 15/12, calibrage sur un tour ajouté) ; puis essais 2, 3, 4 et les réglages « à vérifier ». Aucune décision.
+
 ## 15/12/2026 11:45 : S2 sur 5 V, push
 Julien : S2 des drivers sur 5 V ; il lance l'essai 1 (étalonnage) ; accord pour pousser.
 

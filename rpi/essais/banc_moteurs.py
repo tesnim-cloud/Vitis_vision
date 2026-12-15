@@ -640,9 +640,10 @@ class Banc:
 
     # ── mouvement
     def deplacer(self, axe: str, niveau_dir: int, pas: int, v_sps: float,
-                 rampe_s: float | None = None) -> Mouvement:
+                 rampe_s: float | None = None, galets: bool = True) -> Mouvement:
         """`pas` impulsions sur le driver de l'axe, DIR = niveau_dir, rampe en S.
-        Translation : galets surveillés, arrêt immédiat si l'un est actionné."""
+        Translation : galets surveillés, arrêt immédiat si l'un est actionné.
+        galets=False : galets NON lus (essai 2, à la demande de Julien) ; main sur l'AU."""
         d = DRIVERS[self.numero_driver(axe)]
         if rampe_s is None:
             rampe_s = self.rampe_s(axe)
@@ -655,7 +656,7 @@ class Banc:
             self.bouclage.armer()
         t0 = time.perf_counter()
         galet = ""
-        if axe == self.T:
+        if axe == self.T and galets:
             if self.galets_actionnes():
                 raise RuntimeError("galet déjà actionné : ramener le chariot au milieu")
             with Surveillance(self.m, self.galets, self.arret) as surv:

@@ -1,26 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-essai_02_precision_mm.py : distance commandée (mm) contre distance réelle mesurée.
+essai_02_precision_mm.py : déplacement commandé (mm) contre déplacement réel mesuré.
 
-Translation seulement (driver 2, config.py). À faire après l'essai 1 (sens + reporté
-dans config.py : DIR_SENS_POSITIF). Mesure : comparateur sur le chariot (conseillé),
-sinon réglet.
-
-Chaîne : moteur → COUPLEUR → vis 1,5 mm → chariot. Erreurs possibles :
-  - pas de la vis différent de 1,5 mm : erreur PROPORTIONNELLE à la distance ;
-  - jeu de la vis et du coupleur, torsion du coupleur : erreur CONSTANTE, surtout au
-    changement de sens (jeu à l'inversion) ;
-  - pas perdus par le moteur (décrochage) : écart qui grandit, retour qui ne revient pas.
-L'essai sépare les deux premières : droite mesuré = a × commandé + b (a : vis, b : jeu,
-coupleur), et il mesure le jeu à l'inversion à chaque distance.
-
-Cycle pour chaque distance D (toujours la même approche) :
-  1. prise de jeu (−1 mm puis +1 mm, non mesurés) ; comparateur remis à 0 ;
-  2. +D : lecture du comparateur (= distance aller) ;
-  3. −D : lecture du comparateur (= ce qui reste : le jeu à l'inversion).
-Pas : les pas ENVOYÉS sont exacts (lgpio.tx_pulse en émet le nombre demandé). Pour
-compter les pas réellement SORTIS, fil de bouclage : banc_moteurs.GPIO_BOUCLAGE.
+Translation seulement (driver 2, config.py). Simple, à la demande de Julien (15/12) :
+  à chaque mouvement, on tape la distance (+ = s'éloigner de l'origine, - = s'en
+  rapprocher) et la vitesse ; le chariot bouge ; on tape la distance RÉELLE mesurée
+  (pied à coulisse, comparateur, réglet). Entrée reprend la dernière valeur. f = fin.
+Les galets ne sont PAS lus : rien n'arrête le chariot. Vérifier la place avant chaque
+mouvement, main sur l'AU (pas de butée après les galets).
+Bilan : écart de chaque mouvement, écart proportionnel (avance par tour réelle) et
+écart constant (jeu de la vis, coupleur moteur / vis, démarrage).
+Pas : les pas ENVOYÉS sont exacts (lgpio.tx_pulse). Pour compter ceux réellement
+SORTIS : fil de bouclage, banc_moteurs.GPIO_BOUCLAGE.
 --simulation : faux matériel (PC).
 """
 
@@ -34,9 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import banc_moteurs as bm      # noqa: E402
 import commun_essais as ce     # noqa: E402
 
-DISTANCES_MM = (1, 2, 5, 10, 20, 50)     # choix de l'essai ; celles qui dépassent la place sont sautées
-VITESSE_MM_S = 1.0                       # choix de l'essai : lent, propre (essai 1 : à confirmer)
-PRISE_JEU_MM = 1.0                       # choix de l'essai
+DISTANCE_DEFAUT_MM = 10.0                # choix de l'essai (première proposition)
+VITESSE_DEFAUT_MM_S = 1.0                # choix de l'essai : lent
+DISTANCE_MAX_MM = 400.0                  # garde-fou de saisie (course réelle à mesurer)
 
 
 def droite(points: list[tuple[float, float]]) -> tuple[float, float] | None:
@@ -55,6 +47,23 @@ def droite(points: list[tuple[float, float]]) -> tuple[float, float] | None:
     return a, (sy - a * sx) / n
 
 
+def lire_nombre(question: str, defaut: float, mini: float, maxi: float) -> float | None:
+    """Nombre, ou None si f (fin)."""
+    while True:
+        r = ce.demander(question + " (f = fin)", f"{defaut:g}").lower()
+        if r == "f":
+            return None
+        try:
+            v = float(r.replace(",", "."))
+        except ValueError:
+            ce.info("Nombre attendu.")
+            continue
+        if not mini <= abs(v) <= maxi:
+            ce.info(f"Entre {mini:g} et {maxi:g}.")
+            continue
+        return v
+
+
 def texte_pas(mv: bm.Mouvement) -> str:
     if mv.pas_relus is None:
         return f"{mv.pas_demandes} pas envoyés"
@@ -64,40 +73,32 @@ def texte_pas(mv: bm.Mouvement) -> str:
 
 def bilan(rapport: ce.Rapport, mesures: list[dict], pas_vis: float) -> None:
     ce.etape("BILAN")
-    print(f"  {'commandé':>9} {'pas':>7} {'mesuré':>8} {'erreur':>9} {'erreur':>7} {'jeu inv.':>9}")
-    print(f"  {'mm':>9} {'':>7} {'mm':>8} {'µm':>9} {'%':>7} {'mm':>9}")
+    if not mesures:
+        rapport.mesure(None, "aucune mesure")
+        return
+    print(f"  {'commandé':>9} {'vitesse':>8} {'pas':>8} {'mesuré':>9} {'écart':>8} {'écart':>7}")
+    print(f"  {'mm':>9} {'mm/s':>8} {'':>8} {'mm':>9} {'µm':>8} {'%':>7}")
     for x in mesures:
-        err = x["aller"] - x["d"]
-        print(f"  {x['d']:>9g} {x['pas']:>7} {x['aller']:>8.3f} {err * 1000:>9.0f} "
-              f"{err / x['d'] * 100:>7.2f} {x['jeu']:>9.3f}")
-        rapport.ecrire(f"MESURE : commande={x['d']} mm pas={x['pas']} aller={x['aller']:.3f} "
-                       f"retour_lecture={x['jeu']:.3f} relus={x['relus']}")
-    d = droite([(x["d"], x["aller"]) for x in mesures])
-    if d is None:
-        rapport.mesure(None, "pas assez de mesures pour séparer vis et jeu (au moins 2 distances)")
+        err = abs(x["mesure"]) - abs(x["d"])
+        print(f"  {x['d']:>+9g} {x['v']:>8g} {x['pas']:>8} {abs(x['mesure']):>9.3f} "
+              f"{err * 1000:>8.0f} {err / abs(x['d']) * 100:>7.2f}")
+    d = droite([(abs(x["d"]), abs(x["mesure"])) for x in mesures])
+    if d is None or len({abs(x["d"]) for x in mesures}) < 2:
+        rapport.mesure(None, "au moins 2 distances différentes pour séparer vis et jeu")
         return
     a, b = d
-    rapport.mesure(abs(a - 1) < 0.002, f"erreur proportionnelle (vis) : {(a - 1) * 100:+.2f} % "
-                                       f"= pas de vis effectif {pas_vis * a:.4f} mm")
-    rapport.mesure(abs(b) < 0.02, f"erreur constante par mouvement (jeu, coupleur, démarrage) : {b * 1000:+.0f} µm")
-    jeux = [x["jeu"] for x in mesures]
-    jeu = sum(jeux) / len(jeux)
-    rapport.mesure(None, f"jeu à l'inversion (vis + coupleur) : moyenne {jeu:.3f} mm, "
-                         f"de {min(jeux):.3f} à {max(jeux):.3f} mm")
-    if max(jeux) - min(jeux) > max(0.02, 0.5 * abs(jeu)):
-        rapport.mesure(False, "jeu très variable : pas perdus possibles, ou mesure à refaire")
+    rapport.mesure(abs(a - 1) < 0.002, f"écart proportionnel : {(a - 1) * 100:+.2f} % "
+                                       f"= avance réelle {pas_vis * a:.4f} mm par tour moteur")
+    rapport.mesure(abs(b) < 0.02, f"écart constant par mouvement (jeu, coupleur, démarrage) : {b * 1000:+.0f} µm")
     if abs(a - 1) >= 0.002:
-        rapport.proposer_config(f"PAS_VIS_MM = {pas_vis * a:.4f}   # pas effectif mesuré (essai 2), à confirmer")
-    rapport.proposer_config(f"DEPASSEMENT_APPROCHE_MM = {max(0.1, round(jeu * 2 + 0.05, 1)):.1f}"
-                            f"   # [H] 2 × jeu à l'inversion mesuré ({jeu:.3f} mm, essai 2)")
+        rapport.proposer_config(f"PAS_VIS_MM = {pas_vis * a:.4f}   # avance mesurée (essai 2), à confirmer")
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     simulation = "--simulation" in argv
     ce.installer_signaux()
-    ce.titre("ESSAI 2 : PRÉCISION DE LA TRANSLATION (mm commandés / mm mesurés)"
-             + ("  (SIMULATION)" if simulation else ""))
+    ce.titre("ESSAI 2 : DÉPLACEMENT COMMANDÉ / MESURÉ (translation)" + ("  (SIMULATION)" if simulation else ""))
     banc = bm.Banc(simulation)
     rapport = ce.Rapport("essai_02", simulation)
     code = 0
@@ -107,47 +108,49 @@ def main(argv=None) -> int:
         banc.ouvrir()
         T = banc.T
         plus = int(banc.cfg.DIR_SENS_POSITIF[T])
-        moins = 1 - plus
         pas_vis = banc.cfg.PAS_VIS_MM
         ppm = banc.pas_par_mm()
-        ce.info(f"Translation = driver {banc.numero_driver(T)} ; {banc.pas_par_tour(T)} pas/tr, vis {pas_vis} mm "
-                f"= {ppm:.1f} pas/mm ({1000 / ppm:.3f} µm par pas) ; {VITESSE_MM_S:g} mm/s.")
-        ce.info(f"Sens + = DIR {plus} (config.py, essai 1) : le chariot s'ÉLOIGNE de l'origine. Sinon : q.")
-        ce.info("Comparateur sur le chariot, dans l'axe. Main sur l'AU.")
-        libre = ce.nombre("Place libre jusqu'au galet de FIN (mm, mesurée)", None, 0.0, 1000.0)
-        course = libre - bm.MARGE_GALET_MM - PRISE_JEU_MM
-        distances = [d for d in DISTANCES_MM if d <= course]
-        if not distances:
-            rapport.mesure(False, "place trop courte")
-            raise ce.Quitter()
-        ce.info("Distances : " + ", ".join(f"{d:g}" for d in distances) + " mm (Entrée pour chacune).")
+        ce.info(f"Translation = driver {banc.numero_driver(T)} ; {banc.pas_par_tour(T)} pas/tr, {pas_vis:g} mm/tr "
+                f"= {ppm:.1f} pas/mm. + = s'ÉLOIGNER de l'origine (DIR {plus}).")
+        ce.info("Galets NON lus : rien n'arrête le chariot. Vérifier la place, main sur l'AU.")
         banc.exciter(T)
-        rapport.ecrire(f"driver={banc.numero_driver(T)} dir_plus={plus} pas_vis={pas_vis} "
-                       f"vitesse={VITESSE_MM_S} place_fin={libre}")
-        for d in distances:
-            ce.etape(f"{d:g} mm ({round(d * ppm)} pas)")
-            banc.deplacer_mm(moins, PRISE_JEU_MM, VITESSE_MM_S)
-            mv = banc.deplacer_mm(plus, PRISE_JEU_MM, VITESSE_MM_S)
-            if mv.galet:
-                rapport.mesure(False, f"galet actionné ({mv.galet}) : arrêt")
+        rapport.ecrire(f"driver={banc.numero_driver(T)} dir_plus={plus} pas_vis={pas_vis}")
+        dist, vit = DISTANCE_DEFAUT_MM, VITESSE_DEFAUT_MM_S
+        while True:
+            ce.etape(f"Mouvement {len(mesures) + 1}")
+            d = lire_nombre("Déplacement en mm (+ = s'éloigner, - = se rapprocher de l'origine)",
+                            dist, 0.01, DISTANCE_MAX_MM)
+            if d is None:
                 break
-            ce.demander("Comparateur à 0, puis Entrée", "")
-            aller = banc.deplacer_mm(plus, d, VITESSE_MM_S)
-            if aller.galet:
-                rapport.mesure(False, f"galet actionné ({aller.galet}) : arrêt")
+            v = lire_nombre("Vitesse en mm/s", vit, 0.01, 100.0)
+            if v is None:
                 break
-            ce.info(texte_pas(aller))
-            m_aller = ce.nombre(f"Lecture du comparateur après +{d:g} mm (mm)", None, -1000.0, 1000.0)
-            retour = banc.deplacer_mm(moins, d, VITESSE_MM_S)
-            ce.info(texte_pas(retour))
-            m_retour = ce.nombre(f"Lecture du comparateur après −{d:g} mm (mm ; 0 = revenu pile)",
-                                 None, -1000.0, 1000.0)
-            relus = None if aller.pas_relus is None else f"{aller.pas_relus}/{retour.pas_relus}"
-            mesures.append({"d": d, "pas": aller.pas_demandes, "aller": m_aller, "jeu": m_retour,
-                            "relus": relus})
-            err = m_aller - d
-            ce.info(f"Erreur aller : {err * 1000:+.0f} µm ({err / d * 100:+.2f} %) ; "
-                    f"reste après retour : {m_retour * 1000:+.0f} µm.")
+            v = abs(v)
+            sps = v * ppm
+            largeur = bm.largeur_us(sps, bm.LARGEUR_IMPULSION_US)
+            if largeur < bm.LARGEUR_MIN_US:
+                ce.info(f"Refusé : {sps:.0f} pas/s, impulsion de {largeur:.2f} µs < {bm.LARGEUR_MIN_US} µs.")
+                continue
+            dist, vit = d, v
+            pas = max(1, round(abs(d) * ppm))
+            ce.info(f"{d:+g} mm à {v:g} mm/s : {pas} pas à {sps:.0f} pas/s.")
+            mv = banc.deplacer(T, plus if d > 0 else 1 - plus, pas, sps, galets=False)
+            ce.info(f"{texte_pas(mv)} en {mv.duree_s:.1f} s.")
+            r = ce.demander("Distance RÉELLE mesurée en mm (Entrée = pas mesurée)", "")
+            if not r:
+                rapport.ecrire(f"MESURE : commande={d} vitesse={v} pas={pas} mesure=aucune")
+                continue
+            try:
+                m = abs(float(r.replace(",", ".")))
+            except ValueError:
+                ce.info("Nombre attendu : mouvement non compté.")
+                continue
+            err = m - abs(d)
+            mesures.append({"d": d, "v": v, "pas": pas, "mesure": m, "relus": mv.pas_relus})
+            rapport.mesure(abs(err) <= 0.02 + 0.002 * abs(d),
+                           f"{d:+g} mm à {v:g} mm/s : mesuré {m:.3f} mm, écart {err * 1000:+.0f} µm "
+                           f"({err / abs(d) * 100:+.2f} %)")
+            rapport.ecrire(f"MESURE : commande={d} vitesse={v} pas={pas} mesure={m} relus={mv.pas_relus}")
     except ce.Quitter:
         ce.info("Fin demandée.")
     except KeyboardInterrupt as e:
@@ -161,7 +164,7 @@ def main(argv=None) -> int:
         else:
             ce.info("ATTENTION : état sûr non confirmé. Appuyer sur l'AU.")
             code = 1
-    if mesures:
+    if pas_vis is not None:
         bilan(rapport, mesures, pas_vis)
     rapport.conclure()
     ce.attendre_fin_fenetre()

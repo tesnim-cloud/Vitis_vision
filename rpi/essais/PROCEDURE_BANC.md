@@ -40,17 +40,18 @@ Drivers 3 à 8, relais GPA4 à GPA7 et autres entrées : inutilisés. Contact de
 ## 3. Essai 1 : sens et vitesse (lanceur, choix 1)
 1. `t` (translation, driver 2) ou `r` (rotation, driver 1). Translation : taper la place libre jusqu'au galet le plus proche.
 2. **Sens** : 1/4 de tour moteur (ou 90° du mandrin) avec DIR = 0, puis retour. Répondre `e` (éloigné de l'origine) / `r` (rapproché), ou `h` / `a` (horaire / antihoraire vu de l'arrière du moteur).
-3. **Étalonnage** (translation, ajouté le 15/12) : le moteur fait **1 tour exact** (6400 pas) en s'éloignant de l'origine. Mesurer l'avance du chariot (pied à coulisse ou comparateur) et la taper. La suite de l'essai utilise cette avance. Le 15/12, le chariot allait bien plus loin que commandé : l'avance par tour n'est pas 1,5 mm (vis à plusieurs filets ?). Place libre mini : 12 mm.
+3. **Étalonnage** (translation, ajouté le 15/12) : le moteur fait **1 tour exact** (6400 pas) en s'éloignant de l'origine. Mesurer l'avance du chariot (pied à coulisse ou comparateur) et la taper. La suite de l'essai utilise cette avance. Le 15/12 : 1 tour = 1,49 mm au pied à coulisse (Julien), donc 1,5 mm confirmé à 1 % près ; à affiner sur plus grande distance (essai 2). Place libre mini : 12 mm.
 4. **Vitesses** : Entrée = vitesse proposée suivante (1, 2, 3, 4, 5, 6, 8… mm/s ; 10, 30, 60… tr/min). Aller-retour court (20 mm, ou 2 tours). Répondre `o` propre, `s` saccade / bruit, `d` décroché. `f` = fin.
 **Reporter** : `PAS_VIS_MM` (avance par tour, **avant** les essais 2, 3 et 4), `DIR_SENS_POSITIF` (translation : 1, reporté le 15/12), `FREQUENCE_PAS_MAX_SPS` (80 % de la plus haute vitesse propre [H]), `METHODE_IMPULSIONS = "train"` (déjà mis le 14/12 au soir, à confirmer ici). Ensuite seulement, les essais 3 et 4 vont à une vitesse raisonnable. Attention : les essais 3 et 4 (`axes.py`) restent en méthode « fil » (`METHODE_IMPULSIONS_AXES`, arrêt au pas près sur un galet) : le fil saccade dès ~1100 pas/s (question pour Julien, suivi de la nuit du 14/12).
 Pourquoi `tx_pulse` (saccades du fil Python) : [README.md](README.md).
 
-## 4. Essai 2 : précision en mm (lanceur, choix 2)
-Translation, après l'essai 1 (sens + reporté). Comparateur sur le chariot.
-1. Taper la place libre jusqu'au galet de **fin**.
-2. Pour chaque distance (1, 2, 5, 10, 20, 50 mm, selon la place) : prise de jeu automatique, comparateur à 0, Entrée ; le chariot fait +D, taper la lecture ; il fait −D, taper la lecture (0 = revenu pile).
-3. Bilan : erreur **proportionnelle** (pas réel de la vis), erreur **constante** par mouvement (jeu, coupleur moteur ↔ vis, démarrage), **jeu à l'inversion** (vis + coupleur), pas envoyés (et relus avec le fil de bouclage).
-**Reporter** : `DEPASSEMENT_APPROCHE_MM` (2 × jeu [H]), `PAS_VIS_MM` si l'erreur proportionnelle dépasse 0,2 %.
+## 4. Essai 2 : déplacement commandé / mesuré (lanceur, choix 2)
+Translation. Simplifié le 15/12 à la demande de Julien. **Les galets ne sont pas lus** : rien n'arrête le chariot, vérifier la place avant chaque mouvement, main sur l'AU.
+1. Taper le déplacement en mm : `+` = s'éloigner de l'origine, `-` = s'en rapprocher (Entrée = le même que le précédent).
+2. Taper la vitesse en mm/s (Entrée = la même). Le chariot bouge aussitôt. Le programme affiche les pas envoyés et la durée.
+3. Taper la distance **réelle** mesurée (pied à coulisse, comparateur, réglet). Entrée = pas mesurée. `f` = fin.
+4. Bilan : écart de chaque mouvement, écart **proportionnel** (avance réelle par tour) et écart **constant** (jeu de la vis, coupleur, démarrage). Jeu à l'inversion : faire `+D` puis `-D` et mesurer le retour.
+**Reporter** : `PAS_VIS_MM` si l'écart proportionnel dépasse 0,2 % ; `DEPASSEMENT_APPROCHE_MM` (2 × jeu à l'inversion [H]).
 
 ## 5. Essai 3 : origine et course (lanceur, choix 3)
 Sans menu : prise d'origine, puis avance jusqu'au galet de fin (mesurer **avant** la place libre après ce galet ; commencer lent), puis nouvelle origine. Code de production (mêmes sécurités).

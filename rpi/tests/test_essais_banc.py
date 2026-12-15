@@ -199,17 +199,22 @@ class TestEssai01SensVitesse(_BaseBanc):
 
 
 class TestEssai02Precision(_BaseBanc):
-    def test_bilan_vis_jeu(self):
+    def test_distance_sens_vitesse_mesure(self):
         e2 = importlib.import_module("essai_02_precision_mm")
-        rep = ["30"]
-        for d, lu in ((1, 1.004), (2, 2.006), (5, 5.012), (10, 10.02)):
-            rep += ["", f"{lu}", "0.03"]
-        rep += ["q"]
-        t = self.jouer(e2, rep)
-        self.assertIn("erreur proportionnelle (vis) : +0.18 %", t)
-        self.assertIn("jeu à l'inversion (vis + coupleur) : moyenne 0.030 mm", t)
-        self.assertIn("DEPASSEMENT_APPROCHE_MM = 0.1", t)
-        self.assertIn("42667 pas envoyés", t)
+        with mock.patch.object(e2.bm.Banc, "galets_actionnes", side_effect=AssertionError("galets lus")):
+            t = self.jouer(e2, ["20", "2", "20.03", "-5", "", "4.99", "f"])
+        self.assertIn("+20 mm à 2 mm/s : 85333 pas à 8533 pas/s", t)
+        self.assertIn("-5 mm à 2 mm/s : 21333 pas", t)
+        self.assertIn("mesuré 20.030 mm, écart +30 µm", t)
+        self.assertIn("écart proportionnel : +0.27 %", t)
+        self.assertIn("PAS_VIS_MM = 1.5040", t)
+        self.assertEqual(sum(self.pas_sur(27)), 85333 + 21333)
+
+    def test_mouvement_non_mesure(self):
+        e2 = importlib.import_module("essai_02_precision_mm")
+        t = self.jouer(e2, ["", "", "", "f"])
+        self.assertIn("+10 mm à 1 mm/s : 42667 pas", t)
+        self.assertIn("aucune mesure", t)
 
     def test_droite(self):
         e2 = importlib.import_module("essai_02_precision_mm")

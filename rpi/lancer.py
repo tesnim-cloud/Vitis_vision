@@ -30,7 +30,7 @@ CHOIX = [
      [PY, "essais/essai_00_verification_systeme.py"]),
     ("1", "Essai 1 : sens et vitesse d'un moteur (translation = driver 2, rotation = driver 1)",
      [PY, "essais/essai_01_sens_vitesse.py"]),
-    ("2", "Essai 2 : précision en mm, commande contre mesure (translation)",
+    ("2", "Essai 2 : déplacement en mm, distance + sens + vitesse, puis mesure (translation)",
      [PY, "essais/essai_02_precision_mm.py"]),
     ("3", "Essai 3 : origine et course (translation)",
      [PY, "essais/essai_03_origine_course.py"]),

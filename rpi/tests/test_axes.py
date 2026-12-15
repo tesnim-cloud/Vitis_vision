@@ -41,6 +41,7 @@ REGLAGES_TEST = {
     "VITESSE_ORIGINE_RAPIDE_MM_S": 30.0,
     "VITESSE_ORIGINE_LENTE_MM_S": 15.0,
     "VITESSE_ORIGINE_RECHERCHE_MM_S": 15.0,   # fictif : comme la lente (tests d'avant le 15/12)
+    "VITESSE_ORIGINE_DEGAGEMENT_MM_S": 15.0,
     "RECUL_ORIGINE_MM": 1.0,
     "TOLERANCE_CONFIRMATION_ORIGINE_MM": 1.0,
     "DEGAGEMENT_MAX_MM": 2.0,
@@ -140,8 +141,9 @@ class TestTrainAxes(BaseAxes):
     def setUp(self):
         super().setUp()
         # Recherche à 5 mm/s (position inconnue), passe lente à 1 mm/s : le 0 reste précis.
+        # Dégagement à 2 mm/s (comme la machine) : il dépasse le relâchement de 0,2 mm au plus.
         p = mock.patch.multiple(cfg, METHODE_IMPULSIONS_AXES="train", VITESSE_ORIGINE_LENTE_MM_S=1.0,
-                                VITESSE_ORIGINE_RECHERCHE_MM_S=5.0)
+                                VITESSE_ORIGINE_RECHERCHE_MM_S=5.0, VITESSE_ORIGINE_DEGAGEMENT_MM_S=2.0)
         p.start()
         self.addCleanup(p.stop)
 
@@ -481,6 +483,25 @@ class TestFinsDeCourse(BaseAxes):
         with self.assertRaises(ax.Refus):
             self.axes.translation_abs(10.0)
         self.faire_origine()
+
+    def test_galet_de_fin_jamais_depasse(self):
+        # Règle de Julien (15/12) : relâché moteur arrêté = galet dépassé = défaut.
+        self.creer(cablage_test(course_mm=20.0))
+        self.faire_origine()
+        lire = self.axes._lire_capteurs
+        gen = self.axes.generateurs[cfg.AXE_TRANSLATION]
+
+        def lire_depasse():
+            etats = dict(lire())
+            if not gen.en_marche:
+                etats[cfg.CAPTEUR_FIN] = False       # le chariot est passé au-delà du galet
+            return etats
+        self.axes._lire_capteurs = lire_depasse
+        with self.assertRaises(ax.ErreurAxe) as e:
+            self.axes.translation_abs(25.0)
+        self.assertEqual(e.exception.code, "E22")
+        self.assertIn("dépassé", e.exception.texte)
+        self.assertFalse(self.axes.origine_faite)
 
     def test_fin_de_course_derriere_ne_bloque_pas(self):
         self.creer()

@@ -2,6 +2,12 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (17:00) : galets jamais dépassés, origine plus rapide
+- [D] Julien : origine et fin ne sont **jamais dépassés** ; seul l'intermédiaire se traverse (position selon le sens, galets à roulette). Code : moteur arrêté sur un de ces galets, il doit encore être actionné, sinon E22.
+- [C] Saccades corrigées : aucune jusqu'à 50 mm/s (Julien). Plafond gardé à 10 mm/s [H] (arrêt jusqu'à v x 0,1 s après un galet).
+- [D] Dégagement et recul de l'origine à `VITESSE_ORIGINE_DEGAGEMENT_MM_S = 2.0` (avant 0,2 mm/s).
+- [C] « GPIO busy » de l'essai 4 : un programme de Tesnim tenait les sorties. Course : 269,0 mm (essai 3).
+
 ## 15/12/2026 (16:30) : saccades à 10 mm/s, course mesurée
 - [C] Saccades de l'essai 3 à 10 mm/s : trou entre deux paquets tx_pulse (impulsions.py attendait la fin d'un paquet). Corrigé : un paquet d'avance en file lgpio, comme les essais 1 et 2. Arrêt au plus 0,1 s plus tard. À vérifier à l'oreille.
 - [D] `COURSE_NOMINALE_MM = 268.8` (essai 3, 10 mm/s ; « 278 » était une faute de frappe, confirmé par Julien), `COURSE_MAX_RECHERCHE_MM = 296`, recherche de l'origine à 5 mm/s, essai 4 proposé à 5 mm/s.

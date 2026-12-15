@@ -145,7 +145,10 @@ PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 # Plafond de toutes les vitesses (pas/s). V3 : 1 324 pas/s au plus haut essai (fil Python).
 # 15/12, essai 2 (tx_pulse, translation) : 21 333 pas à 21 333 pas/s donnent 26,12 mm, soit
 # les 3,33 tours attendus (7,85 mm/tr) : aucun pas perdu à cette vitesse.
-# [H] 8 000 pas/s (10 mm/s à 8 mm/tr ; 75 tr/min) : marge large. À CONFIRMER : essai 1 (vitesses).
+# 15/12 (Julien) : aucune saccade jusqu'à 50 mm/s (40 000 pas/s) après la correction des paquets.
+# [H] Gardé à 8 000 pas/s (10 mm/s) : un arrêt sur galet arrive jusqu'à v x 0,1 s plus loin
+# (1 mm à 10 mm/s, 5 mm à 50 mm/s) et un galet d'origine ou de fin ne doit jamais être dépassé.
+# À monter seulement avec la surcourse des galets mesurée (rampe d'approche près des bouts).
 FREQUENCE_PAS_MAX_SPS = 8000
 
 # Méthode d'émission des pas (impulsions.py) :
@@ -215,6 +218,8 @@ VITESSE_ORIGINE_LENTE_MM_S = 0.2         # [H] 160 pas/s, arrêt à 0,01 mm prè
 # vitesse lente sur toute la course (400 mm à 0,2 mm/s : 33 min). Puis recul et passe lente :
 # la précision du 0 ne dépend pas de cette vitesse. Arrêt jusqu'à 0,5 mm après le galet (2 paliers à 5 mm/s).
 VITESSE_ORIGINE_RECHERCHE_MM_S = 5.0     # [H] 4 000 pas/s ; 270 mm en 1 min (15/12). À VÉRIFIER
+# Dégagement du galet d'origine et recul : ne fixent pas le 0 (Julien, 15/12 : plus vite).
+VITESSE_ORIGINE_DEGAGEMENT_MM_S = 2.0    # [H] 1 600 pas/s ; avant : 0,2 mm/s (~30 s de plus). À VÉRIFIER
 RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
 TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
 DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER
@@ -484,6 +489,7 @@ def verifier_config() -> None:
                 "TOLERANCE_INTERMEDIAIRE_MM", "VITESSE_TRANSLATION_DEFAUT_MM_S",
                 "VITESSE_TRANSLATION_DEMARRAGE_MM_S", "DUREE_RAMPE_TRANSLATION_S",
                 "VITESSE_ORIGINE_RAPIDE_MM_S", "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_ORIGINE_RECHERCHE_MM_S",
+                "VITESSE_ORIGINE_DEGAGEMENT_MM_S",
                 "RECUL_ORIGINE_MM",
                 "TOLERANCE_CONFIRMATION_ORIGINE_MM", "DEGAGEMENT_MAX_MM", "COURSE_MAX_RECHERCHE_MM",
                 "MARGE_ORIGINE_RAPIDE_MM", "DEPASSEMENT_APPROCHE_MM",
@@ -528,7 +534,7 @@ def verifier_config() -> None:
     vmax_mm, vmax_deg = vitesse_max_mm_s(), vitesse_max_deg_s()
     for nom in ("VITESSE_TRANSLATION_DEFAUT_MM_S", "VITESSE_ORIGINE_RAPIDE_MM_S",
                 "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_ORIGINE_RECHERCHE_MM_S",
-                "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
+                "VITESSE_ORIGINE_DEGAGEMENT_MM_S", "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
         if globals()[nom] > vmax_mm + 1e-9:
             erreurs.append(f"{nom} = {globals()[nom]} mm/s > plafond {vmax_mm:.3f} mm/s "
                            f"(FREQUENCE_PAS_MAX_SPS)")
@@ -537,6 +543,11 @@ def verifier_config() -> None:
             erreurs.append(f"{nom} = {globals()[nom]} °/s > plafond {vmax_deg:.1f} °/s")
     if not VITESSE_ORIGINE_LENTE_MM_S < VITESSE_ORIGINE_RAPIDE_MM_S:
         erreurs.append("VITESSE_ORIGINE_LENTE_MM_S doit être < VITESSE_ORIGINE_RAPIDE_MM_S")
+    # Dégagement en « train » : jusqu'à 2 paliers de plus après le relâchement ; la passe lente
+    # (budget recul + tolérance) doit couvrir ce surplus.
+    if METHODE_IMPULSIONS_AXES == "train" and \
+            VITESSE_ORIGINE_DEGAGEMENT_MM_S * 2 * DUREE_SEGMENT_TRAIN_S >= TOLERANCE_CONFIRMATION_ORIGINE_MM:
+        erreurs.append("VITESSE_ORIGINE_DEGAGEMENT_MM_S trop haute pour TOLERANCE_CONFIRMATION_ORIGINE_MM")
     if not VITESSE_ORIGINE_LENTE_MM_S <= VITESSE_ORIGINE_RECHERCHE_MM_S <= VITESSE_ORIGINE_RAPIDE_MM_S:
         erreurs.append("VITESSE_ORIGINE_RECHERCHE_MM_S doit être entre la vitesse lente et la rapide")
     if not VITESSE_TRANSLATION_DEMARRAGE_MM_S <= VITESSE_TRANSLATION_DEFAUT_MM_S:

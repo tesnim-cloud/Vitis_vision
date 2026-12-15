@@ -38,6 +38,7 @@ Mise à jour : 10/12/2026.
 |---|---|---|---|
 | E18 | 3 capteurs de translation à galet : 2 fins de course, 1 intermédiaire (usage à définir). | [D] | D 09/12 |
 | E19 | Fins de course en NF (fil coupé = actionné = arrêt). | [H] proposé | D 09/12 ; question 1 |
+| E19b | Galets d'origine et de fin **jamais dépassés** : moteur arrêté, le galet doit encore être actionné, sinon défaut E22 (`axes._galet_depasse`). Seul l'intermédiaire se traverse (position vue selon le sens d'arrivée, galets à roulette). | [D] | D Julien 15/12 |
 | E20 | 2 EV à 1 bobine, 24 V CC : coupe, mandrin. Relais à 0 = mandrin ouvert, lame haute. | [D] | D 09/12 |
 | E21 | Aucun voyant ; pas de relais caméra. | [D] | D 09/12 |
 | E22 | Brochage de départ : PCB Clean and Protech des prototypes. | [D] PCB ; [?] brochage final | D 09/12 ; `memoire/10` |

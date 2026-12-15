@@ -5,6 +5,7 @@ pas le câblage réel."""
 
 import builtins
 import importlib
+import re
 import sys
 import tempfile
 import unittest
@@ -56,7 +57,7 @@ class TestEssai04(_Base):
             "PAS_PAR_TOUR", "FREQUENCE_PAS_MAX_SPS", "COURSE_NOMINALE_MM", "POSITION_INTERMEDIAIRE_MM",
             "COURSE_MAX_RECHERCHE_MM", "VITESSE_TRANSLATION_DEFAUT_MM_S", "VITESSE_TRANSLATION_DEMARRAGE_MM_S",
             "DUREE_RAMPE_TRANSLATION_S", "VITESSE_ORIGINE_RAPIDE_MM_S", "VITESSE_ORIGINE_LENTE_MM_S",
-            "VITESSE_ORIGINE_RECHERCHE_MM_S",
+            "VITESSE_ORIGINE_RECHERCHE_MM_S", "VITESSE_ORIGINE_DEGAGEMENT_MM_S",
             "VITESSE_ROTATION_DEFAUT_DEG_S", "VITESSE_ROTATION_DEMARRAGE_DEG_S", "DUREE_RAMPE_ROTATION_S")}
         self.addCleanup(lambda: [setattr(cfg, n, v) for n, v in sauve.items()])
         self.e4.appliquer_simulation()
@@ -77,8 +78,12 @@ class TestEssai04(_Base):
                 mock.patch.object(cfg, "DUREE_SEGMENT_TRAIN_S", 0.005):
             self.e4.mesurer(self.axes, self.espion, self.rapport)
         t = self.texte()
-        self.assertIn("CONFIG PROPOSÉE : COURSE_NOMINALE_MM = 300.0", t)
-        self.assertIn("CONFIG PROPOSÉE : POSITION_INTERMEDIAIRE_MM = 150.0", t)
+        # Le simulateur fait les pas d'un train dès son envoi : il voit le galet jusqu'à un
+        # palier (0,05 mm ici) avant le compte « en direct » (pas_estimes). Tolérance 0,2 mm.
+        def propose(nom):
+            return float(re.search(rf"CONFIG PROPOSÉE : {nom} = ([0-9.]+)", t).group(1))
+        self.assertAlmostEqual(propose("COURSE_NOMINALE_MM"), 300.0, delta=0.2)
+        self.assertAlmostEqual(propose("POSITION_INTERMEDIAIRE_MM"), 150.0, delta=0.2)
         self.assertIn("intermédiaire → fin (aller, actionnements) : moy 15", t)
         self.assertNotIn("[ECHEC]", t)
         self.assertFalse(self.m.sortie_de_course)

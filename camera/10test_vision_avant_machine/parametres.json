@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-10 16:12:09",
+  "valeurs": {
+    "cam1_coupe": 30.0,
+    "cam1_sens": 1,
+    "cam1_perigee": 48.0,
+    "cam1_entree": "gauche",
+    "cam1_expo": 7000.0,
+    "cam1_contraste": 15,
+    "cam1_bord_noeud": 30,
+    "cam1_ecorce": 0,
+    "cam1_stab": 30,
+    "cam1_marge": 1.2,
+    "cmp_source": "oblong",
+    "cam2_expo": 7000.0,
+    "cam2_stab": 30,
+    "cam2_vu_min": 20,
+    "cam2_bande": 0.3,
+    "cam2_angle_ec": 15,
+    "cam2_ecorce": 0.0,
+    "cam2_place_min": 30,
+    "cam2_place_max": 60,
+    "cat_seuil_1": 1.2,
+    "cat_seuil_2": 1.45,
+    "cat_seuil_3": 1.75,
+    "cat_seuil_4": 2.1
+  }
+}

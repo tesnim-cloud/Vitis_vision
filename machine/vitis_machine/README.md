@@ -1,0 +1,78 @@
+# vitis_machine : la machine Vitis Optima complète (mini PC + Raspberry Pi)
+
+Un seul dossier pour tout le projet machine. Chaque partie a **un seul endroit** où on la modifie.
+
+| Dossier | Qui le modifie | Où il tourne | Contenu |
+|---|---|---|---|
+| `pc/` | **Tesnim** | mini PC (Ubuntu, écran tactile, 2 caméras USB) | vision 2 caméras, IHM tactile, séquenceur de production, client RPi |
+| `rpi/` | **Julien** | Raspberry Pi 5 (carte CLEANPROTECH) | moteurs, électrovannes, galets, sécurités, essais de banc |
+| `protocole/` | Tesnim **et** Julien, ensemble | les deux | le contrat entre PC et RPi : `PROTOCOLE.md` + `rpi_serveur_julien.py` |
+
+## Architecture : le PC est MAÎTRE, la RPi EXÉCUTE
+```
+ Opérateur ──► IHM tactile (pc/VitisIHM, C#)
+                  │  boutons « B DEPART », affichage
+                  ▼
+           pc/methodes/serveur_ihm.py ◄── vision 2 caméras (pc/methodes/profil_coupe_0p01mm.py + classification.py)
+                  │
+                  ▼
+           pc/methodes/main.py  (Machine : séquenceur de production)
+                  │  UN ordre à la fois
+                  ▼
+           pc/methodes/rpi_v1.py ──── TCP 192.168.10.1 → 192.168.10.2:5005, JSON ────► RPi
+                                                                                    rpi/vitis_rpi/main.py
+                  ◄── ACK (accepté), puis DONE (réussi + résultat) ou ERR (code + texte) ──  + protocole/rpi_serveur_julien.py
+```
+Règles (protocole v1, `protocole/PROTOCOLE.md`) :
+1. **Chaque commande a une réponse** : ACK puis DONE ou ERR. Jamais d'ordre considéré fait parce qu'il a été envoyé.
+2. **Délais** : ACK en 5 s ; DONE avant `duree_max_s` (donné par la RPi dans ACK) + 5 s ; liaison : PING toutes les 1 s, la RPi s'arrête (E24) après 3 s sans message.
+3. **Validation avant l'étape suivante** : le PC contrôle le résultat de chaque DONE (position atteinte à 0,05 mm près, mandrin serré / desserré, lame haute, angle à 0). Résultat faux → cycle arrêté avec le message, rien d'autre n'est envoyé.
+4. **Détection** (caméras, sur le PC) : même règle. Elle doit rendre une mesure stable, calibrée, avec la ligne de coupe ; elle donne la **position de coupe (mm)**, la **catégorie**, le **grand / petit diamètre** et la **surface** ; sinon le cycle s'arrête avant d'aller à la lame.
+5. **ARRÊT** est accepté à tout moment, même pendant un ordre.
+6. **PAS À PAS** (bouton à côté de DÉPART) : le cycle s'arrête après chaque étape confirmée et attend **SUIVANT**. Pour les premiers essais sur la machine.
+
+## Le cycle d'une branche (bouton DÉPART)
+| # | Étape | Qui | Commande | Réponse vérifiée |
+|---|---|---|---|---|
+| 0 | Origine (si pas faite) | RPi | ordre 1 | origine faite |
+| 1 | Serrer la branche | RPi | ordre 5 | `mandrin = serre` |
+| 2 | Angle à zéro | RPi | ordre 10 | `angle_deg = 0` |
+| 3 | Vers la caméra 1 | RPi | ordre 2 | position = `POS_CAMERA1_MM` |
+| 4 | **Détection de la position de coupe** | PC (caméra 1) | vision | stable, calibrée, ligne de coupe, dans la course |
+| 5 | Vers la lame | RPi | ordre 2 | position = position de coupe |
+| 6 | Coupe | RPi | ordre 7 | `lame = haute` |
+| 7 | Vers la caméra 2 | RPi | ordre 2 | position atteinte |
+| 8 | Mesure de la face coupée, comparaison cam 1 / cam 2 | PC (caméra 2) | vision | comparaison reçue (message si absente) |
+| 9 | Retour au chargement | RPi | ordre 2 | position = `POS_CHARGEMENT_MM` |
+| 10 | Desserrer | RPi | ordre 6 | `mandrin = desserre` |
+
+## Lancer
+**RPi** (dans `rpi/`, voir `rpi/README.md`) : `python3 -m vitis_rpi.main`
+**PC** (Ubuntu, dans `pc/`) :
+```
+cd pc/VitisIHM && dotnet build -c Release && cd ..      # une fois, puis après chaque changement du C#
+./lancer_vitis.sh                                        # = python3 methodes/main.py 41968012 --cam2 42057811
+./lancer_vitis.sh --sans-rpi                             # vision seule
+```
+
+## Où changer quoi
+| Je veux changer… | Fichier |
+|---|---|
+| positions caméra 1 / lame / caméra 2 / chargement, tolérances, délais | `pc/methodes/main.py` (haut du fichier, `[BANC]`) |
+| les étapes du cycle | `pc/methodes/main.py` (`_une_branche`) |
+| les boutons et la barre MACHINE de l'IHM | `pc/VitisIHM/Machine.cs` |
+| la vision, les catégories | `pc/methodes/profil_coupe_0p01mm.py`, `pc/methodes/classification.py` |
+| adresse de la RPi, délais réseau | `pc/methodes/rpi_v1.py` (haut du fichier) |
+| moteurs, électrovannes, galets, vitesses, course | `rpi/vitis_rpi/config.py` (Julien) |
+| un ordre du protocole (nouveau, modifié) | `protocole/` : Tesnim et Julien ensemble, puis les deux côtés |
+
+## Origine des fichiers (15/12/2026)
+- `pc/methodes/profil_coupe_0p01mm.py`, `classification.py`, `calibration.json`, `pc/VitisIHM/*` : **copies** de `machine/classification_diametre` (qui reste intact, en secours). L'IHM a en plus la barre machine (`Machine.cs` + 3 branchements).
+- `pc/methodes/main.py`, `serveur_ihm.py`, `rpi_v1.py` : de `machine/vision_machine_ihm`, avec la validation de chaque réponse et l'étape de détection.
+- `rpi/` : **copie exacte** de `Vitis_vision/rpi` (Julien) du 15/12/2026. **La référence reste `Vitis_vision/rpi`** tant que Julien n'a pas décidé de passer ici : recopier ce dossier quand il change.
+- `protocole/rpi_serveur_julien.py` : version corrigée (borne de vitesse, rapport de Julien du 15/12). Julien la prend dans `rpi/tesnim/` selon `rpi/tesnim/README.md`.
+
+## Essais faits (15/12/2026, sans machine)
+Programme PC contre **le programme RPi de Julien en simulation** (`python3 -m vitis_rpi.main --simulation`) :
+origine, cycle complet (10 étapes, chaque réponse vérifiée), détection refusée (caméra non calibrée : arrêt avant la lame,
+aucun autre ordre envoyé), ARRÊT pendant le cycle, déplacement manuel borné à 50 mm.

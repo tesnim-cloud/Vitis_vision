@@ -1,0 +1,446 @@
+# -*- coding: utf-8 -*-
+"""
+main.py : programme du MINI PC (maître de la production) = vision 2 caméras + IHM tactile + pilotage de la RPi.
+
+    python3 main.py 41968012 --cam2 42057811              caméra coupe = 41968012, caméra oblong = 42057811
+    python3 main.py 41968012 --cam2 42057811 --sans-rpi   vision seule (sans machine)
+    python3 main.py 41968012 --cam2 42057811 --rpi 192.168.10.2
+Les autres options (--ecran 1, --fenetre, --sans-ihm…) passent telles quelles à la vision.
+
+ARCHITECTURE (requête → réponse, le PC est MAÎTRE, la RPi EXÉCUTE) :
+    1. l'opérateur appuie sur un bouton de l'IHM (VitisIHM, écran tactile) ;
+    2. serveur_ihm.py transmet l'appui à la Machine (ce fichier) ;
+    3. la Machine envoie UN ordre à la RPi (rpi_v1.py, protocole v1 : ../../protocole/PROTOCOLE.md) ;
+    4. la RPi exécute (moteur, vérin, lame) et répond ACK puis DONE (réussi) ou ERR (refusé / échoué) ;
+    5. la Machine VÉRIFIE la réponse (code + valeurs : position atteinte, mandrin serré, lame haute…) ;
+    6. seulement si tout est bon, l'étape suivante est autorisée ; sinon le cycle s'arrête avec le message ;
+    7. l'IHM affiche l'étape, le résultat ou l'erreur (barre MACHINE en bas de l'écran).
+    La DÉTECTION (caméras) tourne sur le PC : elle suit la même règle (résultat vérifié avant la suite).
+    Délais : ACK en 5 s, DONE avant duree_max_s (donné par la RPi) + 5 s, vision stable en 20 s : jamais d'attente infinie.
+
+PAS À PAS (bouton à côté de DÉPART, ou touche l) : le cycle s'arrête après CHAQUE étape confirmée et attend
+le bouton SUIVANT. Pour les premiers essais sur la machine. ARRÊT marche toujours.
+
+Cycle d'une branche (bouton DÉPART) :
+    [ORIGINE si pas faite] → SERRER → ZÉRO ROTATION → TRANSLATION vers caméra 1 → DÉTECTION DE LA POSITION DE COUPE
+    → TRANSLATION vers la lame → COUPE → TRANSLATION vers caméra 2 → MESURE FACE COUPÉE (comparaison cam 1 / cam 2)
+    → TRANSLATION vers le chargement → DESSERRER.
+"""
+
+import os                       # dossier du programme
+import sys                      # options de lancement
+import threading                # fil du cycle, fil de la liaison RPi, fils des commandes manuelles
+import time                     # délais d'attente de la vision
+
+DOSSIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, DOSSIER)     # rpi_v1, serveur_ihm, profil_coupe_0p01mm, classification : tous dans methodes/
+
+import rpi_v1                   # protocole RPi v1 (client)
+from rpi_v1 import ClientRPi, ErreurRPi, ErreurLiaison
+import serveur_ihm              # LE MÊME module que celui utilisé par la vision (un seul serveur IHM)
+
+# =====================================================================================================
+# RÉGLAGES MACHINE (repère de la RPi : mm, 0 = fin de course d'origine)       [BANC] = à mesurer au banc
+# =====================================================================================================
+POS_CHARGEMENT_MM = 10.0        # [BANC] position où l'opérateur pose et retire la branche
+POS_CAMERA1_MM = 120.0          # [BANC] position où la zone du nœud est dans le champ de la caméra 1
+DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
+DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
+SENS_IMAGE_X = +1.0             # [BANC] +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
+STABILISATION_S = 0.3           # [BANC] attente RPi après l'arrêt moteur, avant DONE (image nette)
+TOLERANCE_POSITION_MM = 0.05    # écart max accepté entre la position demandée et celle renvoyée par la RPi
+ATTENTE_VISION_S = 20.0         # temps max pour une mesure STABLE caméra 1 (anti-vibration 30 images)
+ATTENTE_CAM2_S = 20.0           # temps max pour la mesure caméra 2 (comparaison)
+CAM2_OBLIGATOIRE = False        # True = pas de comparaison caméra 2 → cycle en erreur ; False = message seulement
+JOG_MAX_MM = 50.0               # [à confirmer avec Julien] déplacement manuel max en translation
+JOG_MAX_DEG = 90.0              # [à confirmer avec Julien] déplacement manuel max en rotation
+
+
+class CycleArrete(Exception):
+    """ARRÊT appuyé pendant le cycle."""
+
+
+class ErreurValidation(Exception):
+    """La RPi (ou la vision) a répondu, mais le résultat n'est pas celui attendu : on n'avance pas."""
+
+
+class Machine:
+    """Le séquenceur de production (maître). Appelé par serveur_ihm.py ; parle à la RPi par rpi_v1.py."""
+
+    def __init__(self, rpi):
+        self.rpi = rpi                                  # ClientRPi, ou None (--sans-rpi)
+        self.etape, self.texte = "attente", "Prêt"      # étape affichée dans la barre MACHINE
+        self.erreur = None                              # dernière erreur {source, code, texte}
+        self.detection = None                           # dernier résultat de détection (caméra 1)
+        self.n_branches = 0                             # branches coupées dans cette session
+        self._fil = None                                # fil du cycle
+        self._stop = threading.Event()                  # ARRÊT demandé
+        self.pas_a_pas = False                          # True = pause après chaque étape (bouton PAS À PAS)
+        self._suivant = threading.Event()               # levé par le bouton SUIVANT
+        self.attente_suivant = False                    # True pendant une pause du pas à pas
+        self._manuel = threading.Lock()                 # une seule commande manuelle à la fois
+        self._vue = {}                                  # dernière vue de la vision
+        self._vue_maj = threading.Condition()           # réveille le cycle à chaque nouvelle trame
+
+    # ------------------------------------------------------------------ vision → machine
+    def vue_vision(self, d, image):
+        """Appelé par serveur_ihm.publier() à CHAQUE image analysée (fil de la vision : doit être rapide)."""
+        me = d.get("mesures") or {}
+        cat = d.get("categorie") or {}
+        vue = {
+            "t": time.time(),                                           # heure de réception
+            "ok": bool(d.get("ok")),                                    # branche trouvée et analysée
+            "stable": bool((d.get("registre") or {}).get("stable")),    # anti-vibration terminée (image figée)
+            "mm_par_px": me.get("mm_par_px"),                           # calibration caméra 1
+            "coupe_x": None,                                            # x (px) du milieu de la ligne de coupe
+            "largeur": image.shape[1] if image is not None else None,   # largeur de l'image caméra 1 (px)
+            "categorie": cat.get("nom") or me.get("cam1_categorie"),    # catégorie prédite (caméra 1)
+            "grand_D": me.get("face_grand_D"), "petit_D": me.get("face_petit_D"),   # face coupée prédite
+            "surface": me.get("face_surface"),
+            "cmp_branche": me.get("cmp_branche"), "cmp_verdict": me.get("cmp_verdict"),   # comparaison cam 1 / 2
+            "cat1": me.get("cam1_categorie"), "cat2": me.get("cam2_categorie"),
+        }
+        tx, bx = me.get("coupe_T_x_px"), me.get("coupe_B_x_px")         # 2 bouts de la ligne de coupe (px)
+        if tx is not None and bx is not None:
+            vue["coupe_x"] = 0.5 * (tx + bx)
+        with self._vue_maj:
+            self._vue = vue
+            self._vue_maj.notify_all()
+
+    def _attendre_vision(self, condition, delai, apres):
+        """Attend une trame reçue après « apres » qui vérifie condition(vue). None si délai dépassé."""
+        fin = time.time() + delai
+        with self._vue_maj:
+            while True:
+                if self._stop.is_set():
+                    raise CycleArrete()
+                v = self._vue
+                if v and v["t"] > apres and condition(v):
+                    return dict(v)
+                reste = fin - time.time()
+                if reste <= 0:
+                    return None
+                self._vue_maj.wait(min(reste, 0.2))
+
+    # ------------------------------------------------------------------ état pour l'IHM
+    def _etat_rpi(self):
+        return self.rpi.etat if self.rpi is not None else {}
+
+    def connecte(self):
+        return self.rpi is not None and self.rpi.connecte
+
+    def cycle_en_cours(self):
+        return self._fil is not None and self._fil.is_alive()
+
+    def boutons_actifs(self):
+        """Boutons utilisables maintenant (les autres sont grisés dans l'IHM et refusés ici)."""
+        if not self.connecte():
+            return []
+        e = self._etat_rpi()
+        actifs = ["ARRET", "PAS_A_PAS"]                                 # ARRÊT et PAS À PAS : toujours
+        if self.attente_suivant:
+            actifs.append("SUIVANT")                                    # pause du pas à pas : on peut continuer
+        if e.get("mode") == "DEFAUT":
+            return actifs + ["ACQUITTER"]
+        if self.cycle_en_cours() or e.get("mode") != "PRET":
+            return actifs
+        actifs += ["DEPART", "ORIGINE", "SERRER", "DESSERRER", "ZERO_ROTATION", "JOG_ROTATION"]
+        if e.get("origine_faite"):
+            actifs.append("JOG_TRANSLATION")
+        return actifs
+
+    def etat_ihm(self):
+        """Bloc « machine » ajouté à chaque trame envoyée au C# (barre MACHINE)."""
+        e = self._etat_rpi()
+        return {"connecte": self.connecte(), "mode": e.get("mode"), "puissance": e.get("puissance"),
+                "origine_faite": e.get("origine_faite"), "position_mm": e.get("position_mm"),
+                "angle_deg": e.get("angle_deg"), "mandrin": e.get("mandrin"), "lame": e.get("lame"),
+                "defauts": e.get("defauts"), "etape": self.etape, "texte": self.texte,
+                "cycle_en_cours": self.cycle_en_cours(), "n_branches": self.n_branches,
+                "boutons_actifs": self.boutons_actifs(), "erreur": self.erreur, "detection": self.detection,
+                "pas_a_pas": self.pas_a_pas, "attente_suivant": self.attente_suivant}
+
+    def lignes_etat(self):
+        """Lignes ajoutées à « etat » (visibles aussi dans l'IHM d'origine)."""
+        if self.rpi is None:
+            return ["MACHINE : sans RPi (--sans-rpi)"]
+        if not self.rpi.connecte:
+            return [f"MACHINE : RPi NON CONNECTEE ({self.rpi.ip}:{self.rpi.port})"]
+        e = self._etat_rpi()
+        L = [f"MACHINE : {e.get('mode')} - {self.texte}"]
+        if self.detection:
+            L.append("MACHINE : detection " + self._texte_detection(self.detection))
+        if self.erreur:
+            L.append(f"MACHINE : erreur {self.erreur['code']} - {self.erreur['texte']}")
+        return L
+
+    def _erreur(self, source, code, texte):
+        self.erreur = {"source": source, "code": code, "texte": texte}
+        print(f"[machine] ERREUR {source} {code} : {texte}")
+
+    @staticmethod
+    def _texte_detection(d):
+        f = lambda v, n=2: "?" if v is None else f"{v:.{n}f}"
+        return (f"coupe a {f(d['position_coupe_mm'])} mm, categorie {d.get('categorie') or '?'}, "
+                f"grand D {f(d.get('grand_D'))} / petit D {f(d.get('petit_D'))} mm, surface {f(d.get('surface'))} mm2")
+
+    # ------------------------------------------------------------------ boutons (appelés par serveur_ihm)
+    def bouton(self, nom, valeur=None):
+        """Un appui venu de l'IHM. Ne bloque jamais le fil de lecture de l'IHM."""
+        print(f"[machine] bouton {nom}" + ("" if valeur is None else f" {valeur}"))
+        if nom == "PAS_A_PAS":                                          # bascule OUI / NON, à tout moment
+            self.pas_a_pas = not self.pas_a_pas
+            if not self.pas_a_pas:
+                self._suivant.set()                                     # on quitte le pas à pas : la pause en cours continue
+            print(f"[machine] pas a pas : {'OUI' if self.pas_a_pas else 'NON'}")
+            return
+        if nom == "SUIVANT":
+            if self.attente_suivant:
+                self._suivant.set()                                     # l'étape suivante est autorisée
+            return
+        if nom == "ARRET":                                              # priorité absolue (protocole § 6.1)
+            self._stop.set()
+            self._suivant.set()                                         # réveille une pause du pas à pas
+            if self.connecte():
+                threading.Thread(target=self._executer, args=(self.rpi.arret,), daemon=True).start()
+            return
+        if nom not in self.boutons_actifs():
+            self._erreur("IHM", "BOUTON", f"{nom} impossible maintenant")
+            return
+        self.erreur = None
+        if nom == "DEPART":
+            self._stop.clear()
+            self._fil = threading.Thread(target=self._cycle, name="cycle", daemon=True)
+            self._fil.start()
+            return
+        r = self.rpi
+        actions = {                                                     # commande manuelle + vérification
+            "ORIGINE": lambda: (self._verifier_origine(r.origine()),
+                                self._verifier_position(r.translation_abs(POS_CHARGEMENT_MM), POS_CHARGEMENT_MM)),
+            "SERRER": lambda: self._verifier_egal(r.mandrin_serrer(), "mandrin", "serre"),
+            "DESSERRER": lambda: self._verifier_egal(r.mandrin_desserrer(), "mandrin", "desserre"),
+            "ZERO_ROTATION": lambda: self._verifier_egal(r.zero_rotation(), "angle_deg", 0.0),
+            "ACQUITTER": r.acquitter,
+            "JOG_TRANSLATION": lambda: r.translation_rel(_borner(valeur, JOG_MAX_MM)),
+            "JOG_ROTATION": lambda: r.rotation_rel(_borner(valeur, JOG_MAX_DEG)),
+        }
+        if nom in actions:
+            threading.Thread(target=self._manuel_unique, args=(actions[nom],), daemon=True).start()
+
+    def _manuel_unique(self, action):
+        if not self._manuel.acquire(blocking=False):
+            self._erreur("IHM", "OCCUPE", "commande en cours, patientez")
+            return
+        try:
+            self._executer(action)
+        finally:
+            self._manuel.release()
+
+    def _executer(self, action):
+        try:
+            action()
+        except ErreurRPi as e:
+            self._erreur("RPi", e.code, e.texte)
+        except ErreurLiaison as e:
+            self._erreur("liaison", "LIAISON", str(e))
+        except ErreurValidation as e:
+            self._erreur("PC", "VALIDATION", str(e))
+
+    # ------------------------------------------------------------------ VÉRIFICATION des réponses de la RPi
+    @staticmethod
+    def _verifier_position(res, cible):
+        pos = res.get("position_mm")
+        if pos is None or abs(pos - cible) > TOLERANCE_POSITION_MM:
+            raise ErreurValidation(f"position renvoyée {pos} mm au lieu de {cible:.3f} mm")
+        return res
+
+    @staticmethod
+    def _verifier_egal(res, cle, attendu):
+        if res.get(cle) != attendu:
+            raise ErreurValidation(f"{cle} = {res.get(cle)!r} au lieu de {attendu!r}")
+        return res
+
+    def _verifier_origine(self, res):
+        if res.get("position_mm") is None or not self.rpi.etat.get("origine_faite"):
+            raise ErreurValidation("origine non confirmée par la RPi")
+        return res
+
+    def _commande(self, nom, texte, action, verification):
+        """
+        UNE étape du cycle = UNE requête à la RPi + SA réponse vérifiée.
+        action()       : appel bloquant de rpi_v1 (ACK puis DONE ; ErreurRPi sur ERR ; ErreurLiaison sur délai)
+        verification() : contrôle du résultat de DONE ; lève ErreurValidation si ce n'est pas le résultat attendu.
+        Rien d'autre n'est envoyé tant que cette étape n'est pas confirmée.
+        """
+        self._etape(nom, f"{texte} : attente de la RPi")
+        res = action()
+        verification(res)
+        self.texte = f"{texte} : OK"
+        print(f"[cycle] {self.texte}  {res}")
+        self._pause()                                                   # pas à pas : attendre SUIVANT
+        return res
+
+    def _pause(self):
+        """Pas à pas : après une étape confirmée, attendre le bouton SUIVANT (ou ARRÊT). Sans pas à pas : rien."""
+        if not self.pas_a_pas:
+            return
+        self._suivant.clear()
+        self.attente_suivant = True
+        texte_ok = self.texte
+        self.texte = f"{texte_ok} - PAS A PAS : appuyez sur SUIVANT"
+        print(f"[cycle] pause : {self.texte}")
+        try:
+            while not self._suivant.wait(0.2):                          # attend SUIVANT, sans limite (opérateur)
+                pass
+        finally:
+            self.attente_suivant = False
+        if self._stop.is_set():
+            raise CycleArrete()
+        self.texte = texte_ok
+
+    # ------------------------------------------------------------------ cycle d'une branche
+    def _etape(self, nom, texte):
+        if self._stop.is_set():
+            raise CycleArrete()
+        self.etape, self.texte = nom, texte
+        print(f"[cycle] {texte}")
+
+    def _cycle(self):
+        debut = time.time()
+        try:
+            self._une_branche()
+            self.n_branches += 1
+            self._etape("fin", f"Branche {self.n_branches} terminee en {time.time() - debut:.0f} s")
+        except CycleArrete:
+            self.etape, self.texte = "arrete", "Cycle arrete (ARRET)"
+        except ErreurRPi as e:
+            if e.code == "E23":                                         # ordre interrompu par ARRÊT
+                self.etape, self.texte = "arrete", "Cycle arrete (ARRET)"
+            else:
+                self.etape, self.texte = "erreur", f"Cycle arrete a l'etape {self.etape} ({e.code})"
+                self._erreur("RPi", e.code, e.texte)
+        except ErreurLiaison as e:
+            self.etape, self.texte = "erreur", f"Liaison RPi perdue a l'etape {self.etape}"
+            self._erreur("liaison", "LIAISON", str(e))
+        except ErreurValidation as e:
+            self.etape, self.texte = "erreur", f"Resultat refuse a l'etape {self.etape}"
+            self._erreur("PC", "VALIDATION", str(e))
+        except Exception as e:
+            self.etape, self.texte = "erreur", "Erreur du programme PC"
+            self._erreur("PC", type(e).__name__, str(e))
+
+    def _detection_position_coupe(self, pos_cam1, apres):
+        """DÉTECTION (vision PC) : position de coupe en mm + catégorie, diamètres, surface. Vérifiée avant la suite."""
+        self._etape("detection", "Detection de la position de coupe (camera 1)")
+        v = self._attendre_vision(lambda v: v["ok"] and v["stable"] and v["coupe_x"] is not None
+                                  and v["largeur"], ATTENTE_VISION_S, apres)
+        if v is None:
+            raise ErreurValidation("camera 1 : pas de mesure stable avec ligne de coupe en "
+                                   f"{ATTENTE_VISION_S:.0f} s (branche, eclairage, POS_CAMERA1_MM ?)")
+        if not v["mm_par_px"]:
+            raise ErreurValidation("camera 1 non calibree (touche c) : position de coupe impossible en mm")
+        ecart_mm = SENS_IMAGE_X * (v["coupe_x"] - v["largeur"] / 2.0) * v["mm_par_px"]
+        d = {"position_coupe_mm": round(pos_cam1 + DECALAGE_CAM1_LAME_MM + ecart_mm, 3),   # [BANC] signes à vérifier
+             "ecart_mm": round(ecart_mm, 3), "categorie": v["categorie"],
+             "grand_D": v["grand_D"], "petit_D": v["petit_D"], "surface": v["surface"]}
+        course = self.rpi.etat.get("course_mm")
+        if course is not None and not 0.0 <= d["position_coupe_mm"] <= course:
+            raise ErreurValidation(f"position de coupe {d['position_coupe_mm']} mm hors course (0 a {course} mm)")
+        self.detection = d
+        self.texte = "Detection OK : " + self._texte_detection(d)
+        print(f"[cycle] {self.texte}")
+        self._pause()                                                   # pas à pas : regarder la détection
+        return d
+
+    def _une_branche(self):
+        r = self.rpi
+        if not r.etat.get("origine_faite"):                             # origine obligatoire (protocole § 6.6)
+            self._commande("origine", "Prise d'origine", r.origine, self._verifier_origine)
+        self._commande("serrage", "Serrage du mandrin", r.mandrin_serrer,
+                       lambda res: self._verifier_egal(res, "mandrin", "serre"))
+        self._commande("zero", "Angle a zero", r.zero_rotation,
+                       lambda res: self._verifier_egal(res, "angle_deg", 0.0))
+        res = self._commande("camera1", "Translation vers la camera 1",
+                             lambda: r.translation_abs(POS_CAMERA1_MM, stabilisation_s=STABILISATION_S),
+                             lambda res: self._verifier_position(res, POS_CAMERA1_MM))
+        t_done = time.time()                                            # une image prise APRÈS l'arrêt
+        cmp_avant = (self._vue or {}).get("cmp_branche")
+        d = self._detection_position_coupe(res["position_mm"], t_done)  # vérifiée : sinon on n'avance pas
+        pos_coupe = d["position_coupe_mm"]
+        self._commande("vers_lame", f"Translation vers la lame ({pos_coupe:.2f} mm)",
+                       lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
+                       lambda res: self._verifier_position(res, pos_coupe))
+        self._commande("coupe", "Coupe", r.coupe, lambda res: self._verifier_egal(res, "lame", "haute"))
+        pos_cam2 = pos_coupe + DECALAGE_LAME_CAM2_MM
+        self._commande("camera2", "Translation vers la camera 2",
+                       lambda: r.translation_abs(pos_cam2, stabilisation_s=STABILISATION_S),
+                       lambda res: self._verifier_position(res, pos_cam2))
+        self._etape("mesure2", "Mesure de la face coupee (camera 2)")
+        v2 = self._attendre_vision(lambda v: v["cmp_branche"] is not None and v["cmp_branche"] != cmp_avant,
+                                   ATTENTE_CAM2_S, t_done)
+        if v2 is None:
+            if CAM2_OBLIGATOIRE:
+                raise ErreurValidation("camera 2 : pas de comparaison (camera absente ou face non vue)")
+            self._erreur("vision", "CAM2", "pas de comparaison camera 2 (camera absente ou face non vue)")
+        else:
+            self.texte = f"Comparaison : cam 1 {v2['cat1']} / cam 2 {v2['cat2']} : {v2['cmp_verdict']}"
+            print(f"[cycle] {self.texte}")
+        self._pause()                                                   # pas à pas : regarder la comparaison
+        self._commande("retour", "Retour au chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
+                       lambda res: self._verifier_position(res, POS_CHARGEMENT_MM))
+        self._commande("liberation", "Desserrage du mandrin", r.mandrin_desserrer,
+                       lambda res: self._verifier_egal(res, "mandrin", "desserre"))
+
+
+def _borner(valeur, maxi):
+    v = float(valeur or 0.0)
+    return max(-maxi, min(maxi, v))                                     # jamais plus que le pas manuel autorisé
+
+
+def surveiller_liaison(rpi):
+    """Connecte la RPi et la reconnecte toute seule si la liaison tombe (même session, protocole § 6.3)."""
+    deja_dit = False
+    while True:
+        if not rpi.connecte:
+            try:
+                rpi.connecter()
+                print(f"[rpi] CONNECTEE {rpi.ip}:{rpi.port}, mode {rpi.etat.get('mode')}, "
+                      f"origine {'faite' if rpi.etat.get('origine_faite') else 'a faire'}")
+                deja_dit = False
+            except (OSError, ErreurLiaison, ErreurRPi) as e:
+                if not deja_dit:
+                    print(f"[rpi] injoignable ({rpi.ip}:{rpi.port}) : {e} - nouvel essai toutes les 2 s")
+                    deja_dit = True
+                time.sleep(2.0)
+                continue
+        time.sleep(0.5)
+
+
+def main():
+    argv = sys.argv[1:]
+    sans_rpi = "--sans-rpi" in argv                                     # nos options, retirées avant la vision
+    ip = rpi_v1.RPI_IP
+    if "--rpi" in argv[:-1]:
+        ip = argv[argv.index("--rpi") + 1]
+        del argv[argv.index("--rpi"):argv.index("--rpi") + 2]
+    argv = [a for a in argv if a != "--sans-rpi"]
+
+    rpi = None if sans_rpi else ClientRPi(ip, rpi_v1.RPI_PORT)
+    serveur_ihm.MACHINE = Machine(rpi)                                  # le serveur IHM connaît la machine
+    if rpi is not None:
+        threading.Thread(target=surveiller_liaison, args=(rpi,), name="rpi-liaison", daemon=True).start()
+    print("Touches machine (clavier du C# en ADMIN) : d depart, x ARRET, h origine, m serrer, n desserrer, "
+          "z zero rotation, e acquitter, w/b +-1 mm, t/y +-10 deg, l pas a pas (bouton SUIVANT dans l'IHM)")
+
+    os.chdir(DOSSIER)                                                   # csv/, sessions/, calibration.json ici
+    sys.argv = [os.path.join(DOSSIER, "profil_coupe_0p01mm.py")] + argv  # la vision lit ses options ici
+    import profil_coupe_0p01mm                                          # vision (copie de classification_diametre)
+    try:
+        profil_coupe_0p01mm.main()                                      # boucle caméra jusqu'à q
+    finally:
+        if rpi is not None:
+            rpi.fermer()                                                # plus de PING : la RPi s'arrête (E24)
+
+
+if __name__ == "__main__":
+    main()

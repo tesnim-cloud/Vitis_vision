@@ -37,7 +37,7 @@ def main() -> int:
             r = input(f"\nRelais A{bit} (config : {nom}). Entrée = allumer {DUREE_S:.0f} s, s = sauter, f = fin : ").strip().lower()
             if r == "f":
                 break
-            if r == "s":
+            if r == "s": 
                 continue
             pcb.ecrire_relais(bit, 1)                          # relais ON (bobine EV alimentée)
             print(f"  A{bit} ALLUMÉ… (LED du relais allumée ? clic ?)")

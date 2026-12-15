@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (14:30) : tx_pulse partout
+- [D] Julien : tous les essais en tx_pulse. `METHODE_IMPULSIONS_AXES = "train"` (essais 3 et 4). Le compte de pas reste exact ; un arrêt sur galet arrive jusqu'à 0,05 s plus tard.
+- [H] `FREQUENCE_PAS_MAX_SPS = 8000` (10 mm/s ; source : essai 2, aucun pas perdu à 21 333 pas/s). Vitesses : 5 mm/s (rapide, défaut), 0,2 mm/s (lente), 0,2 mm/s (départ de rampe). À confirmer par l'essai 1. Le plafond vaut aussi pour la rotation (saccade à 2 133 pas/s le 15/12 avec 0,5 s de rampe) : à vérifier.
+
+## 15/12/2026 (14:15) : vitesses des essais 3 et 4
+- [H] Vitesses de translation remontées (8 mm/tr) : passe rapide et défaut 1,2 mm/s (960 pas/s), passe lente 0,2 mm/s, départ de rampe 0,1 mm/s. Limite : la méthode « fil » des essais 3 et 4 saccade dès ~1100 pas/s.
+- [?] Plus vite (Julien trouve les essais 3 et 4 trop lents) : passe rapide en « train » et plafond relevé par l'essai 1 ; à décider.
+
 ## 15/12/2026 (14:00) : 8 mm par tour confirmé
 - [C] Essai 2 : 5 tours = 39,27 mm (7,85 mm/tr) ; -10 mm commandés = 9,91 mm (-0,9 %). Pied à coulisse tenu à la main. `PAS_VIS_MM = 8.0` gardé, à affiner au comparateur fixe.
 - [C] Les arrêts sur le galet d'origine du matin s'expliquent : le code supposait 1,5 mm par tour au lieu de 8.

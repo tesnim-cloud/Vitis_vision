@@ -17,7 +17,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - [ ] Service arrêté : `sudo systemctl stop vitis-rpi.service` (s'il est installé).
 - [x] **Plaque des moteurs** (14/12, Julien) : 2 × StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, **5,0 A** par phase.
 - [x] **Réglage des DM860T (StepperOnline, notice `rpi/docs/DM860T_V3.0.pdf`)** (14/12, Julien, les deux pareils) : **4,86 A efficace (RMS)** sur le tableau SW1-SW3 (précisé par Julien le 14/12) ; **6400 pas/tr** sur les deux (`PAS_PAR_TOUR` de config.py mis à jour). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement).
-- **Conséquence** : à 6400 pas/tr et 1 324 pas/s (plafond provisoire), la translation va à **1,65 mm/s** au plus (8 mm par tour [H], 15/12). Les vitesses de translation de config.py sont abaissées (0,3 mm/s, origine lente 0,05 mm/s) jusqu'à l'essai 1 (les essais 1 et 2 n'en dépendent pas : `banc_moteurs.py`). À 0,3 mm/s, une prise d'origine sur 300 mm dure plus de 15 min : c'est normal à ce stade.
+- **Vitesses (15/12)** : tous les essais envoient les pas en **tx_pulse**. Plafond 8 000 pas/s [H] = 10 mm/s (essai 2 : aucun pas perdu à 21 333 pas/s). Essais 3 et 4 (config.py) : 5 mm/s (passe rapide, défaut), 0,2 mm/s (passe lente). 300 mm prennent environ 1 min. Un arrêt sur galet arrive jusqu'à 0,05 s plus tard (0,25 mm à 5 mm/s, 0,01 mm à 0,2 mm/s) : mesurer les galets en lent.
 
 ## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
@@ -41,7 +41,7 @@ Drivers 3 à 8, relais GPA4 à GPA7 et autres entrées : inutilisés. Contact de
 1. `t` (translation, driver 2) ou `r` (rotation, driver 1). Translation : taper la place libre jusqu'au galet le plus proche.
 2. **Sens** : 1/4 de tour moteur (ou 90° du mandrin) avec DIR = 0, puis retour. Répondre `e` (éloigné de l'origine) / `r` (rapproché), ou `h` / `a` (horaire / antihoraire vu de l'arrière du moteur).
 3. **Vitesses** : Entrée = vitesse proposée suivante (1, 2, 3, 4, 5, 6, 8… mm/s ; 10, 30, 60… tr/min). Aller-retour court (20 mm, ou 2 tours). Répondre `o` propre, `s` saccade / bruit, `d` décroché. `f` = fin.
-**Reporter** : `DIR_SENS_POSITIF` (translation : 1, reporté le 15/12), `FREQUENCE_PAS_MAX_SPS` (80 % de la plus haute vitesse propre [H]), `METHODE_IMPULSIONS = "train"` (déjà mis le 14/12 au soir, à confirmer ici). Ensuite seulement, les essais 3 et 4 vont à une vitesse raisonnable. Attention : les essais 3 et 4 (`axes.py`) restent en méthode « fil » (`METHODE_IMPULSIONS_AXES`, arrêt au pas près sur un galet) : le fil saccade dès ~1100 pas/s (question pour Julien, suivi de la nuit du 14/12).
+**Reporter** : `DIR_SENS_POSITIF` (translation : 1, reporté le 15/12), `FREQUENCE_PAS_MAX_SPS` (80 % de la plus haute vitesse propre [H]), `METHODE_IMPULSIONS = "train"` (déjà mis le 14/12 au soir, à confirmer ici). Ensuite seulement, les essais 3 et 4 vont à une vitesse raisonnable. Les essais 3 et 4 (`axes.py`) sont aussi en tx_pulse depuis le 15/12 (`METHODE_IMPULSIONS_AXES = "train"`). Le plafond de 8 000 pas/s vaut aussi pour la rotation : à confirmer ici (la rotation saccadait à 2 133 pas/s le 15/12 avec la rampe de 0,5 s).
 Pourquoi `tx_pulse` (saccades du fil Python) : [README.md](README.md).
 
 ## 4. Essai 2 : déplacement commandé / mesuré (lanceur, choix 2)
@@ -62,7 +62,7 @@ Après l'essai 3.
 1. Mesurer à la main la place libre après chaque galet (fin et origine).
 2. Prise d'origine, puis N allers-retours lents entre les galets (3 par défaut). Le chariot s'arrête sur chaque galet, comme en production.
 3. Bilan : origine ↔ intermédiaire ↔ fin dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
-**Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `TOLERANCE_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Durée : 2 × N × course / vitesse (à 0,3 mm/s, environ 33 min par aller-retour sur 300 mm).
+**Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `TOLERANCE_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Durée : 2 × N × course / vitesse (à 5 mm/s, environ 2 min par aller-retour sur 300 mm ; plus lent = positions plus fines).
 
 ## 7. Électrovannes : temps réels
 Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --adresse 0.0.0.0` ou sur 192.168.10.2) : ordres 5, 6, 7. Chronométrer la fermeture des mors et la course de la lame ; reporter `TEMPS_MANOEUVRE_MANDRIN_S`, `TEMPS_COUPE_S` si les valeurs de la V3 ne suffisent pas.

@@ -47,6 +47,7 @@ T = cfg.AXE_TRANSLATION
 O, I, F = cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_INTERMEDIAIRE, cfg.CAPTEUR_FIN
 NOMS = {O: "origine", I: "intermédiaire", F: "fin"}
 ALLERS_RETOURS_DEFAUT = 3
+VITESSE_MESURE_MM_S = 1.0     # choix de l'essai (15/12) : en tx_pulse, position juste à v x 0,05 s = 0,05 mm
 
 
 class Espion:
@@ -214,8 +215,11 @@ def mesurer(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     marge_fin = ce.nombre("Place libre après le galet de FIN (mm)", None, 0.0, 1000.0)
     marge_origine = ce.nombre("Place libre après le galet d'ORIGINE (mm)", None, 0.0, 1000.0)
     v_max = cfg.vitesse_max_mm_s()
+    ce.info(f"Précision d'une position de galet : vitesse x {cfg.DUREE_SEGMENT_TRAIN_S:g} s "
+            f"(tx_pulse) ; à {VITESSE_MESURE_MM_S:g} mm/s : {VITESSE_MESURE_MM_S * cfg.DUREE_SEGMENT_TRAIN_S:.2f} mm.")
     v = ce.nombre("Vitesse constante des passages (mm/s ; lente = mesure plus fine)",
-                  min(cfg.VITESSE_ORIGINE_RAPIDE_MM_S, v_max), cfg.VITESSE_ORIGINE_LENTE_MM_S, v_max)
+                  max(cfg.VITESSE_ORIGINE_LENTE_MM_S, min(VITESSE_MESURE_MM_S, v_max)),
+                  cfg.VITESSE_ORIGINE_LENTE_MM_S, v_max)
     n = int(ce.nombre("Nombre d'allers-retours", ALLERS_RETOURS_DEFAUT, 1, 20))
     course_est = cfg.COURSE_NOMINALE_MM or cfg.COURSE_MAX_RECHERCHE_MM
     duree_min = 2 * n * course_est / v / 60

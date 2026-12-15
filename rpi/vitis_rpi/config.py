@@ -142,11 +142,11 @@ MOTEURS_EXCITES_EN_DEFAUT = True
 # Micropas réglés par les DIP SW5..SW8. DOIT correspondre aux drivers.
 PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 
-# Fréquence de pas la plus haute ESSAYÉE en V3 : 1 324 pas/s (CHANGEMENTS_V3.md l. 72).
-# Plafond provisoire de toutes les vitesses, à remplacer par le résultat de l'essai 1.
-# À 6400 pas/tr et 8 mm par tour : 1 324 pas/s = 1,65 mm/s (translation lente
-# tant que l'essai 1 n'a pas relevé ce plafond).
-FREQUENCE_PAS_MAX_SPS = 1324
+# Plafond de toutes les vitesses (pas/s). V3 : 1 324 pas/s au plus haut essai (fil Python).
+# 15/12, essai 2 (tx_pulse, translation) : 21 333 pas à 21 333 pas/s donnent 26,12 mm, soit
+# les 3,33 tours attendus (7,85 mm/tr) : aucun pas perdu à cette vitesse.
+# [H] 8 000 pas/s (10 mm/s à 8 mm/tr ; 75 tr/min) : marge large. À CONFIRMER : essai 1 (vitesses).
+FREQUENCE_PAS_MAX_SPS = 8000
 
 # Méthode d'émission des pas (impulsions.py) :
 #   "fil"   : un fil Python écrit PUL pas à pas (comme la V3, libs/moteur.py) ;
@@ -157,12 +157,13 @@ FREQUENCE_PAS_MAX_SPS = 1324
 # "train" depuis la nuit du 14/12 (essai 1 partie A : fréquence tenue à 0,3 %).
 # À VÉRIFIER : essai 1 partie B (moteur). Revenir à "fil" reste possible.
 METHODE_IMPULSIONS = "train"
-# [H] axes.py (ancienne chaîne : essais 3 et 4, recherche et mesure des galets) reste sur
-# "fil" : l'arrêt au pas suivant donne la position du galet au pas près. En "train",
-# l'arrêt arrive jusqu'à DUREE_SEGMENT_TRAIN_S plus tard (vitesse × 0,05 s de plus).
-METHODE_IMPULSIONS_AXES = "fil"
+# axes.py (essais 3 et 4) : "train" aussi depuis le 15/12 (Julien : le fil saccade et limite
+# à ~1,4 mm/s). Le compte de pas reste exact ; un arrêt sur galet arrive jusqu'à
+# DUREE_SEGMENT_TRAIN_S plus tard : à 0,2 mm/s (passe lente), 0,01 mm ; à 5 mm/s, 0,25 mm.
+# Les positions de galets se mesurent donc en passe LENTE.
+METHODE_IMPULSIONS_AXES = "train"
 # [H] Durée maxi d'un palier (un train) = retard maxi d'un arrêt en méthode "train".
-# 0,05 s : à 1 324 pas/s, au plus 66 pas (0,083 mm à 6400 pas/tr, 8 mm par tour).
+# 0,05 s : à 8 000 pas/s, au plus 400 pas (0,5 mm à 8 mm par tour).
 DUREE_SEGMENT_TRAIN_S = 0.05
 # [H] Écart de vitesse maxi dans un palier d'une rampe (5 %, comme essais/banc_moteurs.py).
 ECART_PALIER_TRAIN = 0.05
@@ -197,15 +198,15 @@ MARGE_LIMITE_LOGICIELLE_MM = 1.0
 POSITION_INTERMEDIAIRE_MM = None
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
 
-# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS ≈ 1,65 mm/s à 6400 pas/tr, 8 mm/tr).
-# Abaissées le 14/12 (6400 pas/tr sur la translation) ; à remonter après l'essai 1.
-VITESSE_TRANSLATION_DEFAUT_MM_S = 0.3    # [H] ordre 2 / 3 sans vitesse. À VÉRIFIER
-VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.03  # [H] départ de la rampe. À VÉRIFIER
+# Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS = 8 000 pas/s = 10 mm/s à 8 mm/tr).
+# 15/12 : 8 mm/tr (800 pas/mm) et tx_pulse partout. [H]
+VITESSE_TRANSLATION_DEFAUT_MM_S = 5.0    # [H] ordre 2 / 3 sans vitesse (4 000 pas/s). À VÉRIFIER
+VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.2   # [H] départ de la rampe (160 pas/s). À VÉRIFIER
 DUREE_RAMPE_TRANSLATION_S = 0.5          # [H] rampe en S montée et descente. À VÉRIFIER
 
 # Prise d'origine (LOGIQUE.md § 5.2) : passe rapide, recul, passe lente.
-VITESSE_ORIGINE_RAPIDE_MM_S = 0.3        # [H] À VÉRIFIER (≤ plafond, 14/12)
-VITESSE_ORIGINE_LENTE_MM_S = 0.05        # [H] arrêt précis sur le galet. À VÉRIFIER
+VITESSE_ORIGINE_RAPIDE_MM_S = 5.0        # [H] 4 000 pas/s ; arrêt jusqu'à 0,25 mm après le galet (15/12). À VÉRIFIER
+VITESSE_ORIGINE_LENTE_MM_S = 0.2         # [H] 160 pas/s, arrêt à 0,01 mm près sur le galet (15/12). À VÉRIFIER
 RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
 TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
 DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER

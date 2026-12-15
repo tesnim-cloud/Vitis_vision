@@ -70,7 +70,10 @@ class TestEssai04(_Base):
 
     def test_distances_simulateur(self):
         # Géométrie FICTIVE du simulateur : intermédiaire actionné de 149 à 151 mm, fin à 300 mm.
-        with reponses("5", "5", "30", "2", "ORIGINE", "DISTANCES", "n"):
+        # En « train » (15/12), une position de galet est juste à vitesse x DUREE_SEGMENT_TRAIN_S
+        # près. Vitesse mini du simulateur : 10 mm/s ; paliers de 5 ms : 0,05 mm.
+        with reponses("5", "5", "10", "2", "ORIGINE", "DISTANCES", "n"), \
+                mock.patch.object(cfg, "DUREE_SEGMENT_TRAIN_S", 0.005):
             self.e4.mesurer(self.axes, self.espion, self.rapport)
         t = self.texte()
         self.assertIn("CONFIG PROPOSÉE : COURSE_NOMINALE_MM = 300.0", t)

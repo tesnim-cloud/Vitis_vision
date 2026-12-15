@@ -2,6 +2,12 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 14:30 : tx_pulse partout
+Julien : passer tous les essais en tx_pulse ; « bonne bibliothèque, fiable et robuste ? ». Réponse : oui pour le compte de pas (exact) et la fréquence (0,3 %, mesurée) ; régularité fine non mesurée ; arrêt sur galet retardé d'au plus 0,05 s. Fait : `METHODE_IMPULSIONS_AXES = "train"`, plafond 8 000 pas/s [H], vitesses 5 / 0,2 mm/s ; tests de axes.py gardés en « fil » (vitesses fictives) + un test en « train » ; procédure mise à jour.
+
+## 15/12/2026 14:15 : vitesses des essais 3 et 4
+Julien : essais 3 et 4 « hyper lents ». Cause : vitesses de config.py baissées le 14/12 en supposant 1,5 mm/tr (0,3 et 0,05 mm/s). Fait : 1,2 mm/s (rapide, défaut), 0,2 mm/s (lente), 0,1 mm/s (départ), sous la limite du « fil » ; procédure mise à jour. Distances en mm inchangées (elles ne dépendent pas de la vis).
+
 ## 15/12/2026 14:00 : 8 mm par tour confirmé, plan d'action
 Julien : -5t = 39,27 mm (7,854 mm/tr) ; -10 mm = 9,91 mm ; pied à coulisse tenu à la main ; « le pas de 8 a l'air bon ». Demande : quoi tester, quelles modifs, quel commit, plan d'action. Fait : config et mémoire (8 mm confirmé à environ 1 à 2 % près, à affiner), B20 résolu ; plan : affiner l'essai 2 au comparateur, puis essai 1 vitesses (translation, rotation), essais 3 et 4, temps des EV, programme avec le PC.
 

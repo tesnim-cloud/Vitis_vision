@@ -26,6 +26,9 @@ from vitis_rpi.simulation import CablageSimule, MaterielSimule
 # Réglages FICTIFS des tests (voir l'en-tête).
 REGLAGES_TEST = {
     "PAS_PAR_TOUR": {cfg.AXE_TRANSLATION: 800, cfg.AXE_ROTATION: 360},   # 100 pas/mm (8 mm/tr), 1 pas/°
+    # Vitesses fictives élevées : « fil » (arrêt au pas près) pour tester la logique des galets.
+    # La machine est en « train » (15/12) : voir TestTrainAxes.
+    "METHODE_IMPULSIONS_AXES": "fil",
     "FREQUENCE_PAS_MAX_SPS": 4000,
     "COURSE_NOMINALE_MM": 30.0,
     "POSITION_INTERMEDIAIRE_MM": 15.0,
@@ -128,6 +131,25 @@ class TestLectureCapteurs(BaseAxes):
             etats = ax.lire_capteurs_bruts(self.sim)
         self.assertTrue(etats[cfg.CAPTEUR_FIN])
         self.assertFalse(etats[cfg.CAPTEUR_ORIGINE])
+
+
+class TestTrainAxes(BaseAxes):
+    """Méthode de la machine (15/12) : trains tx_pulse. Passe lente lente : arrêt précis."""
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.multiple(cfg, METHODE_IMPULSIONS_AXES="train", VITESSE_ORIGINE_LENTE_MM_S=1.0)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_origine_et_translation_en_train(self):
+        self.creer()
+        self.faire_origine()
+        # 1 mm/s x DUREE_SEGMENT_TRAIN_S (0,05 s) = 0,05 mm au plus après le bord du galet.
+        self.assertLess(self.ecart_reel_mm(), 0.1)
+        self.axes.translation_abs(12.0)
+        self.assertAlmostEqual(self.axes.position_mm(), 12.0)
+        self.assertLess(self.ecart_reel_mm(), 0.1)
 
 
 class TestOrigine(BaseAxes):

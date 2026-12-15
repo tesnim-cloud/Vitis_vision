@@ -30,9 +30,9 @@ class ConfigLivree(unittest.TestCase):
     def test_calculs(self):
         self.assertAlmostEqual(cfg.pas_par_mm(), 6400 / 8.0)      # D 14/12 : 6400 pas/tr ; 15/12 : 8 mm par tour [H]
         self.assertAlmostEqual(cfg.pas_par_degre(), 6400 / 360)
-        # 1 324 pas/s : 1,65 mm/s (8 mm/tr) et 74,5 °/s à 6400 pas/tr.
-        self.assertAlmostEqual(cfg.vitesse_max_mm_s(), 1324 / 800, places=4)
-        self.assertAlmostEqual(cfg.vitesse_max_deg_s(), 74.475, places=3)
+        # 8 000 pas/s [H] (15/12) : 10 mm/s (8 mm/tr) et 450 °/s à 6400 pas/tr.
+        self.assertAlmostEqual(cfg.vitesse_max_mm_s(), 10.0, places=4)
+        self.assertAlmostEqual(cfg.vitesse_max_deg_s(), 450.0, places=3)
         self.assertEqual(cfg.niveau_actionne("NO"), 0)
         self.assertEqual(cfg.niveau_actionne("NF"), 1)
 
@@ -53,7 +53,7 @@ class ConfigLivree(unittest.TestCase):
         self.assertEqual(cfg.METHODE_IMPULSIONS, "train")
         self.assertIn("METHODE_IMPULSIONS", cfg.A_VERIFIER)
         self.assertIn("DUREE_SEGMENT_TRAIN_S", cfg.A_VERIFIER)
-        self.assertEqual(cfg.METHODE_IMPULSIONS_AXES, "fil")
+        self.assertEqual(cfg.METHODE_IMPULSIONS_AXES, "train")   # 15/12 (Julien)
         self.assertLess(cfg.DUREE_SEGMENT_TRAIN_S, cfg.ARRET_THREAD_MAX_S / 2)
         with mock.patch.object(cfg, "DUREE_SEGMENT_TRAIN_S", cfg.ARRET_THREAD_MAX_S):
             with self.assertRaises(ValueError):
@@ -122,13 +122,13 @@ class ErreursDetectees(unittest.TestCase):
             cfg.verifier_config()
 
     def test_vitesse_au_dessus_du_plafond(self):
-        self._refuse("VITESSE_TRANSLATION_DEFAUT_MM_S", 5.0, "plafond")
+        self._refuse("VITESSE_TRANSLATION_DEFAUT_MM_S", 50.0, "plafond")
 
     def test_vitesse_negative(self):
         self._refuse("VITESSE_ROTATION_DEFAUT_DEG_S", -1.0)
 
     def test_origine_lente_plus_rapide(self):
-        self._refuse("VITESSE_ORIGINE_LENTE_MM_S", 1.0)
+        self._refuse("VITESSE_ORIGINE_LENTE_MM_S", 6.0)   # > rapide (5)
 
     def test_course_plus_grande_que_recherche(self):
         self._refuse("COURSE_NOMINALE_MM", 500.0, "COURSE_MAX_RECHERCHE_MM")

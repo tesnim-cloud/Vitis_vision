@@ -2,6 +2,21 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 15:30 : essai 3 trop lent
+Julien : la recherche de l'essai 3 reste très lente ; demande une explication simple. Cause : position inconnue, donc recherche à la vitesse lente (0,2 mm/s) sur toute la course. Fait : `VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0` [H] (config, axes.py, contrôles, tests, simulation).
+
+## 15/12/2026 16:45 : mesure à 15 min
+Relevé de Julien (14:32, 15 min après le démarrage) : 47,7 °C, `throttled=0x0`, charge 0,32, CPU 90,5 % libre, 576 Mo utilisés, swap 0, 201 tâches. Lot 1 appliqué ou non : à préciser. Le `top -n 1` affiche 0,0 % pour chaque processus (1re mesure sans intervalle) : remplacé par `top -b -n 2 -d 3` ou `ps --sort=-%cpu`. Ventilateur (`pwm1`) non relevé.
+
+## 15/12/2026 16:30 : commandes une par une, ventilateur à fond
+Julien : liste des commandes du lot 1 une par une ; ventilateur de la RPi toujours à fond. Recherche (README des overlays, doc Pi 5) : pas d'option « toujours à fond » ; moyen retenu : 4 vitesses à 255, `fan_temp0=1000`, `fan_temp0_hyst=1000` (bas de plage non documenté, vérifié par `pwm1` et `fan1_input` après redémarrage). Fiche `OPTIMISATION_SYSTEME.md` mise à jour. Rien appliqué par l'assistant.
+
+## 15/12/2026 16:00 : relevé du système de la RPi
+Relevé de Julien (copies d'écran) : 47 unités système, 24 utilisateur, 50,5 °C à 1 min du démarrage, `throttled=0x0`. Réponses : Connect bureau gardé en production, ventilateur sur le connecteur 4 broches, mises à jour par Internet, ni SSH ni clé USB. Fait : `rpi/memoire/OPTIMISATION_SYSTEME.md` réécrit (lot 1 : Bluetooth, CUPS, avahi, NFS, udisks2, SSH, audio, caméra, DSI, avec commandes ; lot 2 en attente : `uart0`, `w1-gpio`, cloud-init, apt, PipeWire). Questions : GPIO 4 / 14-15 câblés ? mises à jour automatiques ou à la main ? Rien appliqué.
+
+## 15/12/2026 15:30 : optimisation du système de la RPi
+Julien : désactiver ce qui ne servira jamais (ex. Bluetooth) pour moins de charge et de chaleur ; garder Wi-Fi (Connect), Ethernet (PC vision), C et Python, évolutions. Fait : `rpi/memoire/OPTIMISATION_SYSTEME.md` (14 candidats, ce qu'on ne touche pas, relevé en lecture seule à faire sur la RPi, 4 questions). Rien appliqué : liste des services actifs et ventilateur inconnus.
+
 ## 15/12/2026 15:00 : rapports hors git, check-up de rpi/
 Julien : ne plus devoir pousser les rapports depuis la RPi ; check-up global de rpi/ (vis, tx_pulse, vitesses). Fait : `rpi/essais/resultats/.gitignore` ; notes périmées corrigées (« essai 1 partie B », DM860H, 1 324 pas/s, « fil » des essais 3 et 4) dans config.py, impulsions.py, README, AVANCEMENT, QUESTIONS (question 2 réglée), EXIGENCES, PROTOCOLE ; essai 3 affiche la précision d'arrêt en tx_pulse. Sur la RPi : `git restore --staged rpi/essais/resultats` avant le pull.
 

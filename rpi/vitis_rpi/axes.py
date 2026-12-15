@@ -333,8 +333,8 @@ class Axes:
         return imp.profil_ferme_axe(cfg.AXE_ROTATION, n, vitesse_deg_s * cfg.pas_par_degre()).duree_s(n)
 
     def duree_estimee_origine(self, vitesse_mm_s: float) -> float:
-        """Pire cas raisonnable : recherche lente sur toute la course de recherche si
-        la position n'est pas connue, sinon passe rapide puis marge en lent."""
+        """Pire cas raisonnable : recherche sur toute la course de recherche si la
+        position n'est pas connue, sinon passe rapide puis marge en lent."""
         lente = cfg.VITESSE_ORIGINE_LENTE_MM_S
         lent_mm = (2 * cfg.DEGAGEMENT_MAX_MM + 2 * cfg.RECUL_ORIGINE_MM
                    + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM)
@@ -343,7 +343,7 @@ class Axes:
             rapide = (self._indication_mm - cfg.MARGE_ORIGINE_RAPIDE_MM) / vitesse_mm_s
             lent_mm += cfg.MARGE_ORIGINE_RAPIDE_MM
         else:
-            lent_mm += cfg.COURSE_MAX_RECHERCHE_MM
+            rapide = cfg.COURSE_MAX_RECHERCHE_MM / cfg.VITESSE_ORIGINE_RECHERCHE_MM_S
         retour = (cfg.MARGE_LIMITE_LOGICIELLE_MM + cfg.DEPASSEMENT_APPROCHE_MM) / vitesse_mm_s
         return rapide + lent_mm / lente + retour + 2 * cfg.DUREE_RAMPE_TRANSLATION_S
 
@@ -392,14 +392,15 @@ class Axes:
                 _log.info("origine : passe rapide à %.3f mm/s jusqu'à ~%.3f mm (position supposée %.3f mm)",
                           v_rapide, cfg.MARGE_ORIGINE_RAPIDE_MM, indication)
             else:
-                profil = imp.profil_ouvert_axe(cfg.AXE_TRANSLATION, lente_sps)
-                _log.info("origine : position inconnue, recherche lente à %.3f mm/s",
-                          cfg.VITESSE_ORIGINE_LENTE_MM_S)
+                recherche_sps = cfg.VITESSE_ORIGINE_RECHERCHE_MM_S * ppm
+                profil = imp.profil_ouvert_axe(cfg.AXE_TRANSLATION, recherche_sps)
+                _log.info("origine : position inconnue, recherche à %.3f mm/s",
+                          cfg.VITESSE_ORIGINE_RECHERCHE_MM_S)
             res, evenement = self._mouvement(cfg.AXE_TRANSLATION, -1, profil, budget,
                                              MODE_CHERCHER, echeance)
             total += res.pas
             if evenement != VU:
-                self._indication_mm = None          # prochaine fois : recherche lente complète
+                self._indication_mm = None          # prochaine fois : recherche complète
                 self._defaut_origine("E21", f"origine non vue après {res.pas / ppm:.1f} mm "
                                             f"(COURSE_MAX_RECHERCHE_MM = {cfg.COURSE_MAX_RECHERCHE_MM}, "
                                             "ou position supposée fausse : refaire l'origine)")

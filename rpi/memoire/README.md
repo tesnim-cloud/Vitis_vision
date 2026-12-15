@@ -12,6 +12,7 @@ Créée le 10/12/2026 par une tâche planifiée (Claude Code, sans Julien). Déc
 | [AVANCEMENT.md](AVANCEMENT.md) | Fait / en cours / à faire / bloqué pour `rpi/`, daté |
 | [SUIVI_TESNIM.md](SUIVI_TESNIM.md) | Avancement de Tesnim vu depuis la RPi (lecture seule) |
 | [QUESTIONS.md](QUESTIONS.md) | Questions ouvertes de la RPi (au plus 4) |
+| [OPTIMISATION_SYSTEME.md](OPTIMISATION_SYSTEME.md) | Services et réglages de l'OS à désactiver (candidats, relevé, questions) |
 
 Puis, dans `memoire/` : `11_CONTEXTE_CODE.md` § 6 (cadrage du 09/12), `10_CODE_RPI_PROTOTYPES.md` (brochage, drivers, timings), `05_POINTS_OUVERTS.md` (B11, C13 à C19, D1).
 

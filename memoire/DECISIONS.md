@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (15:30) : recherche de l'origine plus rapide
+- [H] Position inconnue (toujours au banc) : recherche du galet d'origine à `VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0` mm/s au lieu de la vitesse lente (0,2 mm/s, jusqu'à 33 min). Le zéro reste fixé par la passe lente.
+
 ## 15/12/2026 (15:00) : rapports des essais hors git
 - [D] Les rapports des essais (`rpi/essais/resultats/`) restent sur la RPi : `.gitignore` dans ce dossier (Julien).
 
@@ -312,3 +315,11 @@ Source : `PROMPT_INITIAL_2026-11-30.md`.
 - [D] Galets de translation câblés ; NO ou NF relevé par l'essai 2 (NF recommandé).
 - [D] `config.py` de la RPi : modifié par Julien (sûrement).
 - [D] Service `vitis-rpi` : utilisateur `bebl`, dossier `/home/bebl/Vitis_vision` (normalement).
+
+## 15/12/2026 : système de la RPi (optimisation)
+- [D] En production, l'accès par Raspberry Pi Connect en mode bureau reste possible.
+- [D] Ventilateur branché sur le connecteur 4 broches de la RPi 5.
+- [D] Mises à jour par Internet (automatiques ou à la main : à préciser).
+- [D] Pas de SSH, pas de clé USB sur la RPi.
+- Détail et lots : `rpi/memoire/OPTIMISATION_SYSTEME.md`.
+- [D] Ventilateur de la RPi toujours à fond (`fan_tempN_speed=255`, `fan_temp0=1000`, à vérifier par `pwm1`).

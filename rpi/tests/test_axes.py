@@ -40,6 +40,7 @@ REGLAGES_TEST = {
     "DUREE_RAMPE_TRANSLATION_S": 0.05,
     "VITESSE_ORIGINE_RAPIDE_MM_S": 30.0,
     "VITESSE_ORIGINE_LENTE_MM_S": 15.0,
+    "VITESSE_ORIGINE_RECHERCHE_MM_S": 15.0,   # fictif : comme la lente (tests d'avant le 15/12)
     "RECUL_ORIGINE_MM": 1.0,
     "TOLERANCE_CONFIRMATION_ORIGINE_MM": 1.0,
     "DEGAGEMENT_MAX_MM": 2.0,
@@ -138,7 +139,9 @@ class TestTrainAxes(BaseAxes):
 
     def setUp(self):
         super().setUp()
-        p = mock.patch.multiple(cfg, METHODE_IMPULSIONS_AXES="train", VITESSE_ORIGINE_LENTE_MM_S=1.0)
+        # Recherche à 5 mm/s (position inconnue), passe lente à 1 mm/s : le 0 reste précis.
+        p = mock.patch.multiple(cfg, METHODE_IMPULSIONS_AXES="train", VITESSE_ORIGINE_LENTE_MM_S=1.0,
+                                VITESSE_ORIGINE_RECHERCHE_MM_S=5.0)
         p.start()
         self.addCleanup(p.stop)
 

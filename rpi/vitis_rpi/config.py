@@ -208,6 +208,10 @@ DUREE_RAMPE_TRANSLATION_S = 0.5          # [H] rampe en S montée et descente. �
 # Prise d'origine (LOGIQUE.md § 5.2) : passe rapide, recul, passe lente.
 VITESSE_ORIGINE_RAPIDE_MM_S = 5.0        # [H] 4 000 pas/s ; arrêt jusqu'à 0,25 mm après le galet (15/12). À VÉRIFIER
 VITESSE_ORIGINE_LENTE_MM_S = 0.2         # [H] 160 pas/s, arrêt à 0,01 mm près sur le galet (15/12). À VÉRIFIER
+# Recherche du galet quand la position est INCONNUE (toujours au banc). Avant le 15/12 : à la
+# vitesse lente sur toute la course (400 mm à 0,2 mm/s : 33 min). Puis recul et passe lente :
+# la précision du 0 ne dépend pas de cette vitesse. Arrêt jusqu'à 0,1 mm après le galet.
+VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0     # [H] 1 600 pas/s ; 300 mm en 2,5 min (15/12). À VÉRIFIER
 RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
 TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
 DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER
@@ -476,7 +480,8 @@ def verifier_config() -> None:
                 "FREQUENCE_PAS_MAX_SPS", "PAS_VIS_MM", "MARGE_LIMITE_LOGICIELLE_MM",
                 "TOLERANCE_INTERMEDIAIRE_MM", "VITESSE_TRANSLATION_DEFAUT_MM_S",
                 "VITESSE_TRANSLATION_DEMARRAGE_MM_S", "DUREE_RAMPE_TRANSLATION_S",
-                "VITESSE_ORIGINE_RAPIDE_MM_S", "VITESSE_ORIGINE_LENTE_MM_S", "RECUL_ORIGINE_MM",
+                "VITESSE_ORIGINE_RAPIDE_MM_S", "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_ORIGINE_RECHERCHE_MM_S",
+                "RECUL_ORIGINE_MM",
                 "TOLERANCE_CONFIRMATION_ORIGINE_MM", "DEGAGEMENT_MAX_MM", "COURSE_MAX_RECHERCHE_MM",
                 "MARGE_ORIGINE_RAPIDE_MM", "DEPASSEMENT_APPROCHE_MM",
                 "VITESSE_ROTATION_DEFAUT_DEG_S", "VITESSE_ROTATION_DEMARRAGE_DEG_S",
@@ -519,7 +524,8 @@ def verifier_config() -> None:
     # ── Vitesses : sous le plafond, cohérentes entre elles
     vmax_mm, vmax_deg = vitesse_max_mm_s(), vitesse_max_deg_s()
     for nom in ("VITESSE_TRANSLATION_DEFAUT_MM_S", "VITESSE_ORIGINE_RAPIDE_MM_S",
-                "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
+                "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_ORIGINE_RECHERCHE_MM_S",
+                "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
         if globals()[nom] > vmax_mm + 1e-9:
             erreurs.append(f"{nom} = {globals()[nom]} mm/s > plafond {vmax_mm:.3f} mm/s "
                            f"(FREQUENCE_PAS_MAX_SPS)")
@@ -528,6 +534,8 @@ def verifier_config() -> None:
             erreurs.append(f"{nom} = {globals()[nom]} °/s > plafond {vmax_deg:.1f} °/s")
     if not VITESSE_ORIGINE_LENTE_MM_S < VITESSE_ORIGINE_RAPIDE_MM_S:
         erreurs.append("VITESSE_ORIGINE_LENTE_MM_S doit être < VITESSE_ORIGINE_RAPIDE_MM_S")
+    if not VITESSE_ORIGINE_LENTE_MM_S <= VITESSE_ORIGINE_RECHERCHE_MM_S <= VITESSE_ORIGINE_RAPIDE_MM_S:
+        erreurs.append("VITESSE_ORIGINE_RECHERCHE_MM_S doit être entre la vitesse lente et la rapide")
     if not VITESSE_TRANSLATION_DEMARRAGE_MM_S <= VITESSE_TRANSLATION_DEFAUT_MM_S:
         erreurs.append("VITESSE_TRANSLATION_DEMARRAGE_MM_S doit être <= VITESSE_TRANSLATION_DEFAUT_MM_S")
     if not VITESSE_ROTATION_DEMARRAGE_DEG_S <= VITESSE_ROTATION_DEFAUT_DEG_S:

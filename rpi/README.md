@@ -14,11 +14,12 @@ rpi/
 │   ├── config.py          SEUL fichier de réglage (brochage, vitesses, durées)
 │   ├── main.py            programme principal : lance le fichier de Tesnim, arrêt sûr
 │   ├── reglages_tesnim.py charge le fichier de Tesnim, lui impose config.py, vérifie le contrat
-│   ├── materiel_tesnim.py ses 7 fonctions « A FAIRE (Julien) » (moteurs, galets, EV)
+│   ├── materiel_tesnim.py les 7 fonctions de son `Materiel` (moteurs, galets, EV)
 │   ├── materiel.py        accès réel (I2C, MCP23017, GPIO)    simulation.py  faux matériel
 │   ├── impulsions.py  axes.py                                  pas des moteurs, galets (essais)
 │   └── journal.py  base.py                                      journaux, état
 ├── tesnim/README.md       où est le fichier de Tesnim, versions essayées (aucune copie ici)
+├── GUIDE_TESNIM.md        reprise du projet par Tesnim (passation du 15/12/2026) : lire d'abord
 ├── service.sh             installer / mettre à jour / arrêter le service (systemd)
 ├── client_pc/             vitis_client.py (maintenance, tests), simulateur_rpi.py
 ├── old/                   code remplacé le 14/12 (exécuteur, serveur, actionneurs, ancien main)

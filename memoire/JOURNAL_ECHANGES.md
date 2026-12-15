@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 (vers 17:25) : vérification et mise à jour pour la passation (Julien)
+Julien : tout vérifier et mettre à jour. Fait : `CLAUDE.md` racine (Tesnim mène tout, une seule version de chaque chose, règles pour toute session, `machine/vitis_machine/`) ; `rpi/CLAUDE.md`, `rpi/memoire/README.md`, `AVANCEMENT.md` (réécrit), `QUESTIONS.md`, `rpi/README.md`, `LOGIQUE.md` § 1-2 (architecture actuelle), `PROTOCOLE.md` (en-tête), `PROCEDURE_BANC.md` ; `memoire/01_PROJET.md`, `memoire/CLAUDE.md`, `schema_elec/CLAUDE.md` (responsable). Test du dialogue avec son client pointé sur `machine/vitis_machine/pc/methodes/rpi_v1.py` (identique à l'ancien). `--verifier` compatible ; 275 tests verts, dont le dialogue avec son client. Restent chez Tesnim : supprimer `machine/vitis_machine/rpi/` (après avoir déplacé `essai_relais_ev.py`), installer le service par `service.sh`.
+
 ## 15/12/2026 (vers 17:30) : passation à Tesnim (Julien)
 Julien : les 3 points, puis il arrête le projet ; Tesnim continue seule. Fait : capteur intermédiaire 135,8 mm dans `config.py` (sa mesure ; course et recherche gardées, plus précises chez Julien) ; `rpi/GUIDE_TESNIM.md` réécrit (une seule version de chaque chose, `service.sh`, état au 15/12, sa copie `machine/vitis_machine/rpi/` à supprimer, `essai_relais_ev.py` à déplacer) ; `CLAUDE.md` racine : passation. 275 tests verts. Message court pour Tesnim donné à Julien.
 

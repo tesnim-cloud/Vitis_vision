@@ -23,17 +23,18 @@ Ne pas confondre `Vitis-Optima` (ancien prototype) et `Vitis_vision` (machine vi
 ## Personnes et rôles
 | Personne | Rôle |
 |---|---|
-| Julien Thro (BEBL) | Schéma électrique, armoire, pupitre, RPi et son PCB. Contributeur du dépôt. |
+| Julien Thro (BEBL) | Schéma électrique, armoire, pupitre, RPi et son PCB, jusqu'au 15/12/2026 (passation à Tesnim). |
 | Tesnim | Doctorante, propriétaire du dépôt `Vitis_vision` (github.com/tesnim-cloud/Vitis_vision). Partie vision. D'accord pour `memoire/` à la racine [D, prompt]. |
 
 ## Partage du dépôt `Vitis_vision`
 | Dossier | Propriétaire | Règle |
 |---|---|---|
-| `camera/`, `machine/`, `connection/`, `vitis_ihm/` | Tesnim | Ne pas modifier, ne pas committer |
+| **Depuis le 15/12/2026** | **Tesnim, tout le dépôt** | Julien arrête le projet [D]. Une seule version de chaque chose (`CLAUDE.md` racine, `rpi/GUIDE_TESNIM.md`). |
+| `camera/`, `machine/`, `connection/`, `vitis_ihm/` | Tesnim | |
 | `memoire/` | projet entier (créé par Julien) | Tesnim peut s'en inspirer |
-| `schema_elec/` | Julien | Schéma électrique et outils |
-| `rpi/` | Julien | Code et développement de la RPi 5 (créé le 09/12/2026) |
-| `CLAUDE.md` (racine) | Julien | Renvoie vers `memoire/` |
+| `schema_elec/` | Julien, puis Tesnim (15/12) | Schéma électrique et outils |
+| `rpi/` | Julien, puis Tesnim (15/12) | Seul programme de la RPi 5 (créé le 09/12/2026) |
+| `CLAUDE.md` (racine) | Julien, puis Tesnim (15/12) | Carte du dépôt et règles |
 
 ## Planning
 - 30/11/2026 : cadrage de la machine vision 1 (chat Claude), création de la mémoire et de `schema_elec/` (nuit).

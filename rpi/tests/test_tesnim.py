@@ -27,7 +27,7 @@ from vitis_rpi.simulation import REGLAGES_SIMULATEUR, CablageSimule, MaterielSim
 sys.path.insert(0, str(_commun.RACINE_RPI / "client_pc"))
 import vitis_client as vc  # noqa: E402
 
-CLIENT_TESNIM = _commun.RACINE_RPI.parent / "machine" / "vision_machine_ihm" / "rpi_v1.py"
+CLIENT_TESNIM = _commun.RACINE_RPI.parent / "machine" / "vitis_machine" / "pc" / "methodes" / "rpi_v1.py"
 
 
 def config_isolee():

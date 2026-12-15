@@ -1,6 +1,6 @@
 # memoire/ : mémoire du projet entier
 
-Mémoire de tout Vitis Optima (schéma électrique, RPi, vision), partagée entre Julien et Tesnim.
+Mémoire de tout Vitis Optima (schéma électrique, RPi, vision), partagée entre Julien et Tesnim ; tenue par Tesnim depuis la passation du 15/12/2026.
 Point d'entrée : `README.md` (ordre de lecture, statuts, règle de mise à jour).
 
 ## Fichiers clés

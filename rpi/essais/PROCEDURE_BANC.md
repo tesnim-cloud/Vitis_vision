@@ -78,7 +78,7 @@ Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --ad
 ## 8. Mise en service
 - `python3 -m vitis_rpi.main` : écoute sur 192.168.10.2:5005. Le PC de Tesnim se connecte avec `client_pc/vitis_client.py`.
 - Si tout va bien : installer le service (README § Service).
-- Commiter `config.py` depuis la RPi (Julien) avec les valeurs mesurées et la date, pour que le dépôt garde les vrais réglages.
+- Commiter `config.py` (Tesnim, depuis le 15/12) avec les valeurs mesurées et la date, pour que le dépôt garde les vrais réglages.
 
 ## Ce qui reste « à vérifier » après ces essais
 La liste est affichée par `python3 -m vitis_rpi.main --verifier` et écrite dans le journal à chaque démarrage. Hors essais : jeu de la vis (précision 0,1 mm visée), positions de la caméra 1, de la lame et de la caméra 2 dans le repère de la translation (à donner à Tesnim).

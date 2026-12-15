@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (11:45) : sélecteur S2
+- [D] Sélecteur S2 des DM860T sur **5 V** (Julien).
+
 ## 15/12/2026 (11:30) : drivers DM860T, essais 0 et 1
 - [D] Modèle exact des 2 drivers : **DM860T V3.0 de StepperOnline** (pas DM860H). Notice dans `rpi/docs/`, synthèse `12_DRIVER_DM860T.md`.
 - [D] Les 2 drivers réglés pareil : 4,86 A efficace, 6400 pas/tr, SW9 off (PUL/DIR), SW10 on (lissage 12 ms).

@@ -24,7 +24,7 @@ Questions posées à Julien : `QUESTIONS_POUR_JULIEN.md`.
 | B5 | Emplacement de l'AU : pupitre ou porte | [?] ; défaut [H] N5 : pupitre +P1 |
 | B6 | Moteurs NEMA 24 ou 34 (voir C1) | [?] ; défaut [H] N5 : NEMA 24 comme la V3, symbole générique sans référence |
 | B7 | DM860H dans l'armoire ou dehors : calcul de place et de dissipation dans un coffret IP66 fermé | [?] ; défaut [H] N5 : dans l'armoire |
-| B8 | Niveau des signaux PUL / DIR / ENA des DM860T depuis le PCB de la RPi (5 V ou 24 V). Le DM860T a un sélecteur S2 (24 V d'usine, 5 V possible ; notice § 7) : à relever sur les 2 drivers et à comparer à la sortie du PCB | [?] ; défaut [H] N5 : 5 V ; câblage côté PCB non dessiné (f60) |
+| B8 | Niveau des signaux PUL / DIR / ENA des DM860T depuis le PCB de la RPi (5 V ou 24 V). Le DM860T a un sélecteur S2 (24 V d'usine, 5 V possible ; notice § 7) : S2 relevé sur **5 V** (Julien, 15/12) ; reste à confirmer que le PCB sort bien 5 V (les moteurs tournent, donc cohérent) | [C] S2 = 5 V ; défaut [H] N5 : 5 V ; câblage côté PCB non dessiné (f60) |
 | B9 | Source du 5 V de la ligne RPi (alimentation 5 V dédiée ?) | [?] ; défaut [H] N5 : alimentation 5 V dédiée G3 sur rail |
 | B10 | Liaison PC vision ↔ RPi (pas de switch Ethernet). Options A à D dans `11_CONTEXTE_CODE.md` § 3 ; esquisse TCP de Tesnim (`rotation.py` l. 272-281) | [?] ; défaut [H] N5 : option A, Ethernet direct, hors armoire, synoptique seulement |
 | B11 | Translation M2 motorisée (à la main sur la V3) : fins de course, nombre, type (galet NO actif bas comme la V3 ?), prise d'origine (09, 30/11 N1) | [?] |

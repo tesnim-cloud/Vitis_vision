@@ -27,7 +27,7 @@ Notice : [`rpi/docs/DM860T_V3.0.pdf`](../rpi/docs/DM860T_V3.0.pdf) (révision 3.
 | Micro-pas | SW5-SW8 | **6400 pas/tr** : SW5 on, SW6 on, SW7 off, SW8 on (14/12) |
 | Mode de commande | SW9 : off = PUL/DIR, on = CW/CCW | **off (PUL/DIR)** (15/12) |
 | Lissage | SW10 : on = commande lissée en S, 12 ms | **on** (15/12) |
-| Niveau des signaux | S2 (sur le dessus) : 24 V réglage d'usine, ou 5 V | **à relever** (point ouvert B8) |
+| Niveau des signaux | S2 (sur le dessus) : 24 V réglage d'usine, ou 5 V | **5 V** (Julien, 15/12) ; sortie du PCB à confirmer (B8) |
 
 Table complète des micro-pas (§ 7.1) : 400, 800, 1600, 3200, 6400, 12800, 25600, 51200 (SW8 on) et 1000, 2000, 4000, 5000, 8000, 10000, 20000, 40000 (SW8 off).
 

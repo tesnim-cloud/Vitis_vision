@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 11:45 : S2 sur 5 V, push
+Julien : S2 des drivers sur 5 V ; il lance l'essai 1 (étalonnage) ; accord pour pousser.
+
 ## 15/12/2026 11:30 : notice DM860T, étalonnage
 Julien : drivers = DM860T V3.0 StepperOnline (notice PDF fournie), les 2 identiques, SW9 off (PUL/DIR), SW10 on (lissage 12 ms) ; saccade de la rotation plutôt à l'accélération ; déplacement réel du test de sens inconnu. Fait : notice dans `rpi/docs/`, synthèse `memoire/12_DRIVER_DM860T.md` ; ENA avant DIR 200 ms (notice § 10) dans config.py et les essais ; `DIR_SENS_POSITIF[translation] = 1` reporté ; rampe de rotation des essais = 2 s (config) ; essai 1 : test de sens en 1/4 de tour moteur, puis étalonnage (1 tour exact, avance mesurée, propose `PAS_VIS_MM`). Points ouverts : S2 (5 / 24 V, B8), symbole du schéma JKDM860H (B18), sortie ALM (B19).
 

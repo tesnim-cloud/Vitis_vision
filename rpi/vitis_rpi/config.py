@@ -208,8 +208,12 @@ SURCOURSE_GALET_MM = 10.0
 MARGE_LIMITE_LOGICIELLE_MM = 1.0
 
 # Position du capteur intermédiaire dans le repère (mm). None = inconnue : pas de
-# contrôle de cohérence. À MESURER (essai_03).
-POSITION_INTERMEDIAIRE_MM = None
+# contrôle de cohérence, et la coupe (ordre 7) est refusée.
+# Essai 3 du 15/12 par Tesnim, à 2 mm/s : actionné à 135,76 mm, relâché à 140,77 mm
+# (relevé dans sa copie machine/vitis_machine/rpi/vitis_rpi/config.py). Elle y notait
+# aussi course 268,6 et recherche 295 : non repris, la course de Julien (268,99 mm à
+# 0,01 mm près, après correction des saccades) est plus précise.
+POSITION_INTERMEDIAIRE_MM = 135.8
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
 
 # Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS = 8 000 pas/s = 10 mm/s à 8 mm/tr).
@@ -339,7 +343,7 @@ A_VERIFIER = {
     "METHODE_IMPULSIONS": "essai_01 (vitesses) : \"train\" (tx_pulse) sans à-coups au moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 (vitesses) : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
     "COURSE_NOMINALE_MM": "essai_03 à 5 mm/s : 269,0 mm mesuré à 10 mm/s le 15/12 ; confirmer à 5 mm/s",
-    "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
+    "POSITION_INTERMEDIAIRE_MM": "135,8 mesuré par Tesnim (essai 3, 15/12, 2 mm/s) : confirmer à l'essai_04",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
     "DEPASSEMENT_APPROCHE_MM": "essai_02 : +D puis -D, le retour donne le jeu à l'inversion (vis + coupleur)",

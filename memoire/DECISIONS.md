@@ -2,6 +2,11 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (vers 17:30) : passation à Tesnim
+- [D] Julien : il arrête de travailler sur le projet ; Tesnim le mène seule (« tesnim est capable de le faire tout seul »).
+- [D] Julien : une seule version du programme RPi. [H] retenu : `rpi/` (plus à jour que la copie de Tesnim `machine/vitis_machine/rpi/`, à supprimer par elle). `CLAUDE.md` racine et `rpi/GUIDE_TESNIM.md` réécrits pour la passation (Tesnim peut modifier `rpi/` ; `schema_elec/` inclus [H]).
+- [C] `POSITION_INTERMEDIAIRE_MM = 135.8` (essai 3 de Tesnim, 15/12, 2 mm/s). Course gardée à 269,0 (mesure de Julien à 0,01 mm près, plus précise que 268,6) ; recherche gardée à 296.
+
 ## 15/12/2026 (17:00) : mouvements et mandrin
 - [D] Julien : translation et rotation permises mandrin serré ou desserré (une seule à la fois, déjà garanti). Aucun changement de code.
 

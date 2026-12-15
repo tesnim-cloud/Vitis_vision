@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 (vers 17:30) : passation à Tesnim (Julien)
+Julien : les 3 points, puis il arrête le projet ; Tesnim continue seule. Fait : capteur intermédiaire 135,8 mm dans `config.py` (sa mesure ; course et recherche gardées, plus précises chez Julien) ; `rpi/GUIDE_TESNIM.md` réécrit (une seule version de chaque chose, `service.sh`, état au 15/12, sa copie `machine/vitis_machine/rpi/` à supprimer, `essai_relais_ev.py` à déplacer) ; `CLAUDE.md` racine : passation. 275 tests verts. Message court pour Tesnim donné à Julien.
+
 ## 15/12/2026 (17:00) : mouvements mandrin desserré (Julien)
 Julien : translation et rotation permises mandrin serré ou desserré ; jamais les deux en même temps (déjà garanti : un ordre à la fois). Rien à changer dans le code.
 

@@ -1,30 +1,41 @@
-# Guide pour Tesnim : piloter la machine depuis le PC vision
+# Guide pour Tesnim : la RPi de la machine
 
-Ce dossier `rpi/` est à Julien : tu ne le modifies pas, tu t'en sers. Une demande de changement passe par Julien.
-Référence : [PROTOCOLE.md](PROTOCOLE.md) (lire le § 12 d'abord). Mise en route de la machine : [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md).
+**Passation (15/12/2026, Julien) : à partir de maintenant, tu gères aussi la RPi.** Julien ne travaille plus sur le projet. Ce dossier `rpi/` est le seul programme de la RPi : tu peux le modifier.
+Référence de l'interface : [PROTOCOLE.md](PROTOCOLE.md). Fonctionnement interne : [README.md](README.md). État et historique : `memoire/AVANCEMENT.md`, `memoire/JOURNAL.md`.
 
-## 1. En une phrase
-La RPi est une boîte à outils fiable : tu lui envoies un ordre numéroté (aller à 120 mm, tourner de 10°, serrer, couper…), elle l'exécute ou le refuse avec un code clair, et elle enregistre tout. **La logique du cycle est chez toi.**
+## 1. Une seule version de chaque chose
+| Quoi | Le seul endroit | Remarque |
+|---|---|---|
+| Programme de la RPi | **`rpi/`** (ce dossier) | Ta copie `machine/vitis_machine/rpi/` est plus ancienne : la supprimer. Elle n'a ni l'origine en 2 passes, ni l'arrêt aux galets, ni la règle de zone de coupe, ni `service.sh`. Son `essai_relais_ev.py` est à déplacer dans `rpi/essais/` si tu le gardes. |
+| Serveur du protocole | **`machine/vitis_machine/protocole/rpi_serveur_julien.py`** (ton fichier) | La RPi le lit directement dans ton dossier, sans copie. |
+| Protocole | **`rpi/PROTOCOLE.md`** | Tes copies `machine/vitis_machine/protocole/PROTOCOLE.md` et `machine/vitis_machine/rpi/PROTOCOLE.md` sont identiques à ce jour : en garder une seule. |
+| Réglages machine (course, vitesses, capteurs) | **`rpi/vitis_rpi/config.py`** | C'est le seul fichier de réglage. Tes valeurs mesurées vont là. Le capteur intermédiaire (135,8 mm) y est depuis le 15/12. |
 
-## 2. Ce qui marche aujourd'hui (14/12/2026)
+## 2. État au 15/12/2026
 | Quoi | État |
 |---|---|
-| Programme de la RPi | **ton fichier** `machine/vitis_machine/protocole/rpi_serveur_julien.py`, lu directement dans ton dossier (une seule copie, la tienne : D 15/12), avec le matériel et les réglages de Julien autour |
-| Ton client `rpi_v1.py` | dialogue complet testé contre ce programme en simulation (test automatique `test_dialogue_rpi_v1`) |
-| Simulateur de la RPi `client_pc/simulateur_rpi.py` | lance ce même programme sur faux matériel (réglages FICTIFS : seuls les messages et les erreurs comptent) |
-| Programme sur la vraie RPi | écrit, **jamais lancé sur la machine** : il faut d'abord les essais 0 à 3 |
-| Translations (ordres 2 et 3) sur la machine | **refusées (E11)** tant que l'essai 3 n'a pas mesuré la course : voulu, pour ne pas casser la machine |
+| Programme | ton serveur, avec autour le matériel (`vitis_rpi/materiel_tesnim.py`), les réglages imposés et les contournements (`vitis_rpi/reglages_tesnim.py`, voir `memoire/RELECTURE_SERVEUR_TESNIM.md`), le lancement et l'arrêt sûr (`vitis_rpi/main.py`) |
+| Tests | 275 verts sur PC (faux matériel) : `python -m unittest discover -s rpi/tests` depuis la racine |
+| Mesures faites | 8 mm par tour, course 269 mm, capteur intermédiaire 135,8 mm, sens de la translation |
+| À vérifier au banc | liste affichée par `python3 -m vitis_rpi.main --verifier` (vitesses, rampes, répétabilité de l'origine à 0,05 mm, temps du mandrin et de la lame, sens + de la rotation, à dire « horaire » ou « antihoraire » vu de la lame) |
+| Ordre 7 COUPE | accepté seulement entre le capteur intermédiaire et le galet de COUPE (règle ajoutée le 15/12) |
 
-## 3. Commencer tout de suite, sans la machine
-Sur ton PC, depuis la racine du dépôt :
+## 3. Faire tourner la RPi
+Sur la RPi, depuis `/home/bebl/Desktop/Vitis_vision/rpi` (dépôt cloné en entier : ton serveur est dans `machine/`) :
 ```
-python rpi/client_pc/simulateur_rpi.py          # terminal 1 : la RPi simulée, 127.0.0.1:5005
+sh service.sh installer    # une fois : démarre à chaque allumage, et tout de suite
+sh service.sh maj          # après chaque git pull : vérifie d'abord, puis redémarre (sinon l'ancienne version continue)
+sh service.sh etat         # est-ce que ça tourne ? 20 dernières lignes du journal
+sh service.sh arreter      # avant un essai de banc
+sh service.sh demarrer     # après l'essai
 ```
-Puis ton programme avec ton client `rpi_v1.py` : `ClientRPi("127.0.0.1")`.
+Si tu as installé le service depuis ta copie, `sh service.sh installer` le remplace par celui de `rpi/`. Contrôle : `systemctl cat vitis-rpi.service | grep WorkingDirectory` doit finir par `Vitis_vision/rpi`.
+Le service se relance tout seul toutes les 5 s en cas de problème (réseau absent au démarrage, I2C, essai qui tient la carte). Il ne se relance pas si `config.py` est faux ou si ton serveur ne colle plus au contrat : le journal dit pourquoi.
 
-## 3 bis. Une nouvelle version de ton fichier `rpi_serveur_julien.py`
-Pousse-la dans `machine/vitis_machine/protocole/rpi_serveur_julien.py` et dis-le à Julien : sur la RPi, `git pull` puis `sh service.sh maj` la prennent (pas de copie). Si un nom qu'il utilise a changé (réglages, fonctions de `Materiel`, de `Service` ou de `Serveur`), le programme refuse de démarrer et dit lequel : rien ne tourne à moitié.
-Ce que Julien ajoute autour de ton fichier (sans le toucher), en attendant ta version corrigée : liste dans `rpi/memoire/RELECTURE_SERVEUR_TESNIM.md` (déconnexion pendant un mouvement, message mal formé, mandrin après ARRÊT, socket gardé, horloge monotone, etc.).
+Sans la machine, sur ton PC : `python rpi/client_pc/simulateur_rpi.py` (réglages FICTIFS : seuls les messages et les erreurs comptent), puis `ClientRPi("127.0.0.1")`.
+
+## 3 bis. Changer ton serveur
+Tu le modifies dans `machine/vitis_machine/protocole/rpi_serveur_julien.py`. Sur la RPi : `git pull`, puis `sh service.sh maj`. Si un nom utilisé par `reglages_tesnim.py` ou `materiel_tesnim.py` a changé (réglages, fonctions de `Materiel`, de `Service` ou de `Serveur`), le programme refuse de démarrer et dit lequel. Il faut alors adapter ces deux fichiers. Une version qui respecte le contrat démarre, avec un avertissement au journal tant que son empreinte n'est pas dans `VERSIONS_ESSAYEES` (`reglages_tesnim.py`) : ajoute-la après tes tests.
 
 ## 4. Intégrer le client dans ton code
 ```python
@@ -61,11 +72,9 @@ rpi.fermer()
 | E24 | liaison perdue (plus de PING depuis 3 s, ou liaison fermée pendant un ordre) | se reconnecter (même session, HELLO), `ETAT`, `ACQUITTER` : la RPi répond E05 à tout tant qu'il n'y a pas de nouveau HELLO |
 Liste complète : PROTOCOLE.md § 8.
 
-## 6. Sur la machine, lundi
-1. Suivre [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md) dans l'ordre : essai 0, essai 1 (sens, vitesse), essai 2 (précision en mm), essai 3, essai 4 (le câblage a été relevé le 14/12 : translation = driver 2, rotation = driver 1).
-2. Les essais affichent des lignes à mettre dans `rpi/vitis_rpi/config.py` **sur la RPi** : à faire avec l'accord de Julien (c'est son dossier) ; il commitera les vraies valeurs.
-3. Lancer le programme sur la RPi : `cd /home/bebl/Desktop/Vitis_vision/rpi && python3 -m vitis_rpi.main`.
-4. Sur ton PC : `ClientRPi("192.168.10.2")`.
+## 6. Sur la machine
+1. Essais de banc : [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md) (`sh service.sh arreter` avant, `sh service.sh demarrer` après). Ils affichent les lignes à reporter dans `rpi/vitis_rpi/config.py`.
+2. Programme : le service (§ 3). Sur ton PC : `ClientRPi("192.168.10.2")`.
 
 ## 7. Sécurité
 - Main sur l'**AU** pendant les translations : il n'y a pas de butée mécanique après les fins de course.
@@ -74,4 +83,4 @@ Liste complète : PROTOCOLE.md § 8.
 - La RPi ne voit pas encore l'AU (contact non câblé) : après tout AU, acquitter et refaire l'origine, même si rien n'est signalé.
 
 ## 8. Ce qui n'existe pas encore (v1)
-Rotation continue avec angle diffusé ; angle absolu de rotation (pas de capteur : le meilleur angle se retrouve par la vision) ; positions de la caméra 1, de la lame et de la caméra 2 dans le repère de la RPi (à mesurer à l'essai 3 et à te donner).
+Rotation continue avec angle diffusé ; angle absolu de rotation (pas de capteur : le meilleur angle se retrouve par la vision) ; les positions de la caméra 1, de la lame et de la caméra 2 sont côté PC (`machine/vitis_machine/pc/methodes/main.py`, `[BANC]`), à mesurer sur la machine.

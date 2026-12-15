@@ -36,7 +36,7 @@ Chaque dossier de Julien et `memoire/` a son `CLAUDE.md` court. Les dossiers de 
 
 ## Qui travaille ? (lire d'abord)
 Le dépôt est partagé : chaque personne ne modifie que ses dossiers.
-- **Session de Tesnim (vision)** : elle modifie librement `camera/`, `machine/`, `connection/`, `vitis_ihm/`. Elle ne modifie pas `rpi/` ni `schema_elec/` (à Julien). Pour la machine, lire **`rpi/GUIDE_TESNIM.md`**, puis `rpi/PROTOCOLE.md` (§ 12 : architecture et intégration) et `rpi/memoire/RELECTURE_SERVEUR_TESNIM.md`. Simulation sans machine : `python3 -m vitis_rpi.main --simulation` depuis `rpi/` (ou son `rpi_serveur_julien.py --simule`). Une demande de changement du protocole passe par Julien. Le reste de ce fichier (« Avant de répondre », « Règles ») concerne les sessions de Julien.
+- **Passation (15/12/2026)** : Julien arrête de travailler sur le projet ; **Tesnim gère tout**, y compris `rpi/` (programme de la RPi) et `schema_elec/`. Une seule version de chaque chose : programme RPi = `rpi/` (sa copie `machine/vitis_machine/rpi/` est à supprimer), serveur = `machine/vitis_machine/protocole/rpi_serveur_julien.py`, protocole = `rpi/PROTOCOLE.md`, réglages = `rpi/vitis_rpi/config.py`. Lire d'abord **`rpi/GUIDE_TESNIM.md`**. Sur la RPi : `rpi/service.sh`. Simulation sans machine : `python3 -m vitis_rpi.main --simulation` depuis `rpi/`.
 - **Session de Julien (RPi, schéma)** : tout ce qui suit s'applique. Les dossiers de Tesnim : **lecture seule, ne pas modifier, ne pas commiter** (pas de CLAUDE.md non plus).
 - Plusieurs sessions de Julien peuvent tourner en même temps dans ce dossier : avant d'écrire, regarder `git status` ; ne jamais annuler ni commiter à la légère un fichier modifié par une autre session.
 

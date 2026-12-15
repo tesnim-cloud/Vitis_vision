@@ -30,7 +30,8 @@ Deux méthodes d'émission (config.METHODE_IMPULSIONS), même interface :
             part pas. Compte exact. Seul un train coupé de force (lgpio bloqué, fil
             qui ne rend pas la main) donne un compte ESTIMÉ (pas_exacts = False).
 Essai 1 partie A (14/12) : le fil saccade, tx_pulse tient la fréquence. Programme
-sur "train" depuis le 14/12 (nuit) ; à confirmer par l'essai 1 partie B.
+sur "train" depuis le 14/12 (nuit) ; essais 3 et 4 (axes.py) aussi depuis le 15/12.
+Essai 2 du 15/12 : nombre de pas juste au moteur jusqu'à 21 333 pas/s.
 
 Profil d'un mouvement : `intervalles[k]` = temps (s) entre le pas k et le pas k+1
 (k à partir de 0). Le premier pas part MOTEUR_DIR_AVANT_PAS_S après le début du fil.

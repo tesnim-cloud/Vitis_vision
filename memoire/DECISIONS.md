@@ -2,6 +2,9 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (15:00) : rapports des essais hors git
+- [D] Les rapports des essais (`rpi/essais/resultats/`) restent sur la RPi : `.gitignore` dans ce dossier (Julien).
+
 ## 15/12/2026 (14:30) : tx_pulse partout
 - [D] Julien : tous les essais en tx_pulse. `METHODE_IMPULSIONS_AXES = "train"` (essais 3 et 4). Le compte de pas reste exact ; un arrêt sur galet arrive jusqu'à 0,05 s plus tard.
 - [H] `FREQUENCE_PAS_MAX_SPS = 8000` (10 mm/s ; source : essai 2, aucun pas perdu à 21 333 pas/s). Vitesses : 5 mm/s (rapide, défaut), 0,2 mm/s (lente), 0,2 mm/s (départ de rampe). À confirmer par l'essai 1. Le plafond vaut aussi pour la rotation (saccade à 2 133 pas/s le 15/12 avec 0,5 s de rampe) : à vérifier.

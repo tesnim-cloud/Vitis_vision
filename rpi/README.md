@@ -2,7 +2,7 @@
 
 La RPi pilote la machine (translation, rotation, mandrin, coupe, capteurs) et obéit au PC vision (programme de Tesnim) par Ethernet. Interface : [PROTOCOLE.md](PROTOCOLE.md). Logique interne : [LOGIQUE.md](LOGIQUE.md). Pour Tesnim : [GUIDE_TESNIM.md](GUIDE_TESNIM.md). Essais sur la machine : [essais/PROCEDURE_BANC.md](essais/PROCEDURE_BANC.md).
 
-État au 14/12/2026 : code complet, 275 tests unitaires verts **sur PC en simulation**. **Rien n'a encore tourné sur la vraie RPi.** Les réglages de `vitis_rpi/config.py` marqués « À VÉRIFIER » se règlent avec les essais 0 à 4. Drivers réglés le 14/12 : 6400 pas/tr sur les deux axes, 4,86 A.
+État au 15/12/2026 : code complet, 257 tests unitaires verts **sur PC en simulation**. Sur la machine : essais 0, 1 et 2 faits (sens des moteurs, avance de 8 mm par tour) ; **le programme n'a pas encore tourné**. Les réglages de `vitis_rpi/config.py` marqués « À VÉRIFIER » se règlent avec les essais 0 à 4. Drivers DM860T : 6400 pas/tr, 4,86 A. Rapports des essais : `essais/resultats/`, ignorés par git (ils restent sur la RPi).
 
 ## Arborescence
 ```

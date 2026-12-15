@@ -49,7 +49,7 @@ class ConfigLivree(unittest.TestCase):
         self.assertTrue(any("COURSE_NOMINALE_MM" in l for l in lignes))
 
     def test_methode_train_a_verifier(self):
-        # Nuit du 14/12 : le programme émet par tx_pulse ; à confirmer (essai 1 partie B).
+        # Nuit du 14/12 : le programme émet par tx_pulse ; à confirmer à l'oreille (essai 1, vitesses).
         self.assertEqual(cfg.METHODE_IMPULSIONS, "train")
         self.assertIn("METHODE_IMPULSIONS", cfg.A_VERIFIER)
         self.assertIn("DUREE_SEGMENT_TRAIN_S", cfg.A_VERIFIER)

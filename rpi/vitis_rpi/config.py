@@ -154,8 +154,9 @@ FREQUENCE_PAS_MAX_SPS = 8000
 #             (essai 1 partie A, 14/12) ;
 #   "train" : trains lgpio.tx_pulse (cadencés en C), un palier court à la fois ;
 #             arrêt à la fin du palier en cours, compte de pas exact.
-# "train" depuis la nuit du 14/12 (essai 1 partie A : fréquence tenue à 0,3 %).
-# À VÉRIFIER : essai 1 partie B (moteur). Revenir à "fil" reste possible.
+# "train" depuis la nuit du 14/12 (essai 1 partie A : fréquence tenue à 0,3 %). Avec le moteur
+# (15/12, essai 2) : nombre de pas juste jusqu'à 21 333 pas/s. À VÉRIFIER : bruit et à-coups
+# entre paliers, à l'oreille (essai 1, vitesses). Revenir à "fil" reste possible.
 METHODE_IMPULSIONS = "train"
 # axes.py (essais 3 et 4) : "train" aussi depuis le 15/12 (Julien : le fil saccade et limite
 # à ~1,4 mm/s). Le compte de pas reste exact ; un arrêt sur galet arrive jusqu'à
@@ -317,8 +318,8 @@ A_VERIFIER = {
     "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
     "PAS_VIS_MM": "essai_02 : affiner 8 mm/tr au comparateur fixe, sur grande distance (15/12 : 7,85 à 7,93 à la main)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
-    "METHODE_IMPULSIONS": "essai_01 partie B : \"train\" (tx_pulse) propre avec le moteur ? sinon \"fil\"",
-    "DUREE_SEGMENT_TRAIN_S": "essai_01 partie B : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
+    "METHODE_IMPULSIONS": "essai_01 (vitesses) : \"train\" (tx_pulse) sans à-coups au moteur ? sinon \"fil\"",
+    "DUREE_SEGMENT_TRAIN_S": "essai_01 (vitesses) : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
     "COURSE_NOMINALE_MM": "essai_03 ou essai_04 : course entre les deux fins de course",
     "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",

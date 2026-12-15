@@ -79,6 +79,8 @@ def partie_course(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     ce.info("Mesurer AVANT, à la main, la place libre entre le galet de fin et le choc mécanique.")
     marge = ce.nombre("Place libre après le galet de fin (mm, mesurée)", None, 0.0, 1000.0)
     v_max = cfg.vitesse_max_mm_s()
+    ce.info(f"tx_pulse : arrêt jusqu'à vitesse x {cfg.DUREE_SEGMENT_TRAIN_S:g} s après le galet "
+            f"(à 5 mm/s : {5 * cfg.DUREE_SEGMENT_TRAIN_S:.2f} mm) ; course plus juste en lent.")
     v = ce.nombre("Vitesse d'approche (mm/s ; commencer lent)", min(cfg.VITESSE_ORIGINE_RAPIDE_MM_S, v_max),
                   cfg.VITESSE_ORIGINE_LENTE_MM_S, v_max)
     if not ce.taper_mot(f"Avance jusqu'au galet de fin à {v:g} mm/s, main sur l'AU ?", "COURSE"):

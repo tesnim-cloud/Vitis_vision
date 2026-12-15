@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 15:00 : rapports hors git, check-up de rpi/
+Julien : ne plus devoir pousser les rapports depuis la RPi ; check-up global de rpi/ (vis, tx_pulse, vitesses). Fait : `rpi/essais/resultats/.gitignore` ; notes périmées corrigées (« essai 1 partie B », DM860H, 1 324 pas/s, « fil » des essais 3 et 4) dans config.py, impulsions.py, README, AVANCEMENT, QUESTIONS (question 2 réglée), EXIGENCES, PROTOCOLE ; essai 3 affiche la précision d'arrêt en tx_pulse. Sur la RPi : `git restore --staged rpi/essais/resultats` avant le pull.
+
 ## 15/12/2026 14:30 : tx_pulse partout
 Julien : passer tous les essais en tx_pulse ; « bonne bibliothèque, fiable et robuste ? ». Réponse : oui pour le compte de pas (exact) et la fréquence (0,3 %, mesurée) ; régularité fine non mesurée ; arrêt sur galet retardé d'au plus 0,05 s. Fait : `METHODE_IMPULSIONS_AXES = "train"`, plafond 8 000 pas/s [H], vitesses 5 / 0,2 mm/s ; tests de axes.py gardés en « fil » (vitesses fictives) + un test en « train » ; procédure mise à jour.
 

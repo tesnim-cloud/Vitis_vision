@@ -2,6 +2,10 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 (matin) : récapitulatif de la nuit (Julien)
+Julien demande un récapitulatif de la nuit. Résumé fait d'après `RAPPORT_2026-12-15.md` et le suivi : N1 à N6 faites, 254 tests verts, schéma v2 avec un contrôle non à 0 (symboles CUSTOM absents de WinRelais sur ce PC). Constat du matin : les commits de la nuit ont été rebasés sur les commits de Tesnim du 15/12 (camera/, machine/) par une autre session ; `main` a 10 commits d'avance, non poussés. Le fichier `rpi_serveur_julien.py` de Tesnim n'a pas changé (copie de `rpi/tesnim/` toujours identique). Aucune décision.
+Julien autorise le push des commits de la nuit (15/12, matin).
+
 ## 15/12/2026 (06:30) : rapport de la nuit (tâche de nuit N6)
 Les 6 tâches de la nuit sont faites (N5, schéma v2 : dans `memoire/JOURNAL_ECHANGES.md`). Rapport : `RAPPORT_2026-12-15.md` (tâches, tests, écarts du fichier de Tesnim et message prêt, reste au banc, 4 questions). `AVANCEMENT.md` et `QUESTIONS.md` refaits. 254 tests verts. Rien tourné sur la vraie RPi, rien poussé.
 

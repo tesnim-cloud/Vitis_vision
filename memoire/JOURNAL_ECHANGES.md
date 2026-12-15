@@ -2,6 +2,10 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 (matin) : récapitulatif de la nuit (Julien)
+Julien demande un récapitulatif de la nuit. Résumé fait d'après `RAPPORT_2026-12-15.md` et le suivi : N1 à N6 faites, 254 tests verts, schéma v2 avec un contrôle non à 0 (symboles CUSTOM absents de WinRelais sur ce PC). Constat du matin : les commits de la nuit ont été rebasés sur les commits de Tesnim du 15/12 (camera/, machine/) par une autre session ; `main` a 10 commits d'avance, non poussés. Le fichier `rpi_serveur_julien.py` de Tesnim n'a pas changé (copie de `rpi/tesnim/` toujours identique). Aucune décision.
+Julien autorise le push des commits de la nuit (15/12, matin).
+
 ## 15/12/2026 (06:30) : nuit du 14 au 15/12, 6 tâches faites (tâche de nuit N6)
 Plan demandé par Julien le 14/12 à 18:00. N1 : commit du travail du jour (`2ae5a80`). N2 : relecture du fichier de Tesnim contre le protocole v1, 24 écarts dont 3 critiques, message prêt pour elle, non envoyé (`c4bcfeb`). N3 : 12 écarts contournés autour de son fichier, sans le modifier (`7380737`). N4 : le programme émet les pas par `tx_pulse`, un palier d'au plus 0,05 s [H] à la fois (`891a856`) ; à vérifier au banc (essai 1 partie B). N5 : schéma v2 en brouillon, l'AU coupe tout (`cd88b24`) ; un contrôle non à 0 (symboles CUSTOM : dossier absent de WinRelais sur ce PC, 05 C21). N6 : `rpi/memoire/RAPPORT_2026-12-15.md`, `AVANCEMENT.md`, `QUESTIONS.md` (4 questions : origine en une passe, essais 3 et 4 en « fil » ou « train », prise du PC coupée par l'AU, M1 / M2), 05 (C17 mis à jour, C22 ajouté). 254 tests verts sur PC, faux matériel. Rien tourné sur la vraie RPi. **Rien poussé**, ni pull ni fetch.
 

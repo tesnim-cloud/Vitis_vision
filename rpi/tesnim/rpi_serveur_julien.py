@@ -279,9 +279,12 @@ class Service:
             return q
         if e["puissance"] is False and n in (1, 2, 3, 4, 5, 7):
             raise ErreurOrdre("E12", "puissance absente (arrêt d'urgence)")
-        if not 0 < q.get("vitesse_mm_s", 1) <= VITESSE_MAX_MM_S:
+        # Vitesse contrôlée SEULEMENT si l'ordre en a une (ordres 1, 2, 3 : mm/s ; ordre 4 : °/s).
+        # Avant (défaut signalé par Julien le 15/12/2026) : valeur 1 prise pour « absente » -> E03 à tort
+        # sur les ordres 4, 5, 6, 7, 10 dès que le plafond réel passe sous 1 (machine : 0,31 mm/s).
+        if "vitesse_mm_s" in q and not 0 < q["vitesse_mm_s"] <= VITESSE_MAX_MM_S:
             raise ErreurOrdre("E03", f"vitesse_mm_s hors bornes (0 à {VITESSE_MAX_MM_S})")
-        if not 0 < q.get("vitesse_deg_s", 1) <= VITESSE_MAX_DEG_S:
+        if "vitesse_deg_s" in q and not 0 < q["vitesse_deg_s"] <= VITESSE_MAX_DEG_S:
             raise ErreurOrdre("E03", f"vitesse_deg_s hors bornes (0 à {VITESSE_MAX_DEG_S})")
         if n in (2, 3):
             if n == 2 and "position_mm" not in q:

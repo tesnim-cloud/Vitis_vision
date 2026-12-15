@@ -25,9 +25,9 @@ Principes de sécurité :
 
 Deux méthodes d'émission (config.METHODE_IMPULSIONS), même interface :
   "fil"   : un fil Python écrit PUL pas à pas (V3). Compte exact.
-  "train" : trains lgpio.tx_pulse (cadencés en C), un palier court à la fois.
-            Arrêt : le palier en cours finit (≤ DUREE_SEGMENT_TRAIN_S), le suivant ne
-            part pas. Compte exact. Seul un train coupé de force (lgpio bloqué, fil
+  "train" : trains lgpio.tx_pulse (cadencés en C), paliers courts, un d'avance en
+            file lgpio (sans trou entre paliers, 15/12). Arrêt : le palier en cours et
+            celui en file finissent (≤ 2 x DUREE_SEGMENT_TRAIN_S), aucun autre ne part. Compte exact. Seul un train coupé de force (lgpio bloqué, fil
             qui ne rend pas la main) donne un compte ESTIMÉ (pas_exacts = False).
 Essai 1 partie A (14/12) : le fil saccade, tx_pulse tient la fréquence. Programme
 sur "train" depuis le 14/12 (nuit) ; essais 3 et 4 (axes.py) aussi depuis le 15/12.
@@ -45,6 +45,7 @@ import math
 import sys
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 
 from vitis_rpi import config as cfg
@@ -56,6 +57,10 @@ _EPS = 1e-9
 _AVANCE_SCRUTATION_S = 0.002      # on dort jusqu'à 2 ms avant la fin prévue, puis on scrute
 _SCRUTATION_FIN_TRAIN_S = 0.0002  # période de scrutation : retard maxi du palier suivant
 _MARGE_FIN_TRAIN_S = 0.05         # train pas fini après sa durée + cette marge : coupé (erreur)
+
+class _TrainCoupe(Exception):
+    """Interne : train coupé de l'extérieur (arreter()), compte estimé."""
+
 
 # Raisons de fin d'un mouvement.
 FIN_BUDGET = "budget"        # tous les pas du budget émis
@@ -318,6 +323,8 @@ class GenerateurImpulsions:
         self._pas_exacts = True
         self._train_en_vol = False           # méthode "train" : un train lgpio est parti
         self._train_coupe = False            # un train a été coupé avant sa fin
+        self._file: deque = deque()          # paliers partis : (départ, fin prévue, nombre)
+        self._fait = 0                       # pas des paliers finis
         self._erreur: BaseException | None = None
         self._debut = 0.0
         self._fin: float | None = None
@@ -329,6 +336,15 @@ class GenerateurImpulsions:
         """Pas émis depuis le début du mouvement en cours (ou du dernier)."""
         with self._verrou:
             return self._pas
+
+    @property
+    def pas_estimes(self) -> int:
+        """Pas émis à cet instant, paliers en cours compris (estimés d'après le temps).
+        Pour situer un galet pendant un mouvement (essais 3 et 4) ; jamais pour une position."""
+        with self._verrou:
+            if self.methode != "train" or not self._file:
+                return self._pas
+            return self._fait + self._pas_en_vol(self.horloge.maintenant())
 
     @property
     def en_marche(self) -> bool:
@@ -379,6 +395,8 @@ class GenerateurImpulsions:
         self._pas_exacts = True
         self._train_en_vol = False
         self._train_coupe = False
+        self._file = deque()
+        self._fait = 0
         self._erreur = None
         self._fin = None
         self.resultat = None
@@ -527,62 +545,96 @@ class GenerateurImpulsions:
             yield max(1, round(plus_long * 1e6)), nombre
             k += nombre
 
-    def _attendre_fin_train(self, debut: float, duree_s: float) -> None:
-        """Attend la fin du train en cours. Un arrêt demandé ne coupe PAS le train :
-        il finit (au plus DUREE_SEGMENT_TRAIN_S), le compte de pas reste exact.
-        RuntimeError si lgpio ne rend pas la main (train coupé, compte douteux)."""
-        h, m, d = self.horloge, self.materiel, self.driver
-        fin_prevue = debut + duree_s
-        limite = fin_prevue + max(_MARGE_FIN_TRAIN_S, duree_s)
-        while not self._train_coupe:
-            reste = fin_prevue - _AVANCE_SCRUTATION_S - h.maintenant()
-            if reste <= 0:
-                break
-            h.dormir(min(reste, cfg.ATTENTE_MAX_SANS_CONTROLE_S))
-        while not self._train_coupe and m.train_en_cours(d):
-            if h.maintenant() > limite:
-                raise RuntimeError(f"driver {self.driver} : train non terminé après "
-                                   f"{limite - debut:.3f} s (lgpio)")
-            h.dormir(_SCRUTATION_FIN_TRAIN_S)
-        retard = h.maintenant() - fin_prevue
-        if retard > self._retard_max_s:
-            self._retard_max_s = retard
-
     def _boucle_train(self, profil: Profil, budget: int) -> str:
-        """Méthode « train » : un palier = un train lgpio.tx_pulse, un seul à la fois
-        (rien en file). Arrêt demandé : le palier en cours finit, le suivant ne part
-        pas. Le compteur n'avance qu'à la fin d'un palier : il est exact.
+        """Méthode « train » : un palier = un train lgpio.tx_pulse. Un palier d'avance
+        est mis en file lgpio derrière celui qui joue (15/12) : aucun trou entre deux
+        paliers (le trou faisait des saccades à 10 mm/s, essai 3). Même façon de faire
+        que banc_moteurs.emettre_tx_pulse (essais 1 et 2, tx_room). Arrêt demandé :
+        aucun nouveau palier ; le palier en cours et celui en file finissent (au plus
+        2 x DUREE_SEGMENT_TRAIN_S). Le compteur avance à la fin de chaque palier : exact.
 
-        Pas lent (période > DUREE_SEGMENT_TRAIN_S) : train d'une seule impulsion,
-        puis attente surveillée jusqu'au pas suivant (arrêt rapide même à basse vitesse)."""
+        Pas lent (période > DUREE_SEGMENT_TRAIN_S) : la file est vidée, puis train d'une
+        seule impulsion et attente surveillée jusqu'au pas suivant (arrêt rapide)."""
         h, m, d = self.horloge, self.materiel, self.driver
         haut_us = cfg.MOTEUR_LARGEUR_IMPULSION_US
         if not self._dormir_jusqu_a(h.maintenant() + cfg.MOTEUR_DIR_AVANT_PAS_S):
             return FIN_ARRET
-        fait = 0
-        for periode_us, nombre in self._segments(profil, budget):
-            if self.arret_demande():
-                return FIN_ARRET
-            pas_lent = nombre == 1 and periode_us * 1e-6 > cfg.DUREE_SEGMENT_TRAIN_S
-            bas_us = haut_us if pas_lent else max(1, periode_us - haut_us)
-            duree_train_s = nombre * (haut_us + bas_us) * 1e-6
-            debut = h.maintenant()
-            with self._verrou:
-                if self._train_coupe:                 # arreter() a forcé PUL entre deux paliers
-                    return FIN_ARRET
-                self._train_en_vol = True
-                m.emettre_train(d, haut_us, bas_us, nombre)
-            self._attendre_fin_train(debut, duree_train_s)
-            with self._verrou:
+        self._fait = 0
+        raison = FIN_BUDGET
+        try:
+            for periode_us, nombre in self._segments(profil, budget):
+                if self.arret_demande():
+                    raison = FIN_ARRET
+                    break
+                pas_lent = nombre == 1 and periode_us * 1e-6 > cfg.DUREE_SEGMENT_TRAIN_S
+                # Au plus un palier en file derrière celui qui joue ; un pas lent part seul.
+                while self._file and (len(self._file) >= 2 or pas_lent):
+                    self._finir_premier_palier()
+                if self.arret_demande():              # demandé pendant l'attente
+                    raison = FIN_ARRET
+                    break
+                bas_us = haut_us if pas_lent else max(1, periode_us - haut_us)
+                duree_train_s = nombre * (haut_us + bas_us) * 1e-6
+                with self._verrou:
+                    if self._train_coupe:             # arreter() a forcé PUL entre deux paliers
+                        raise _TrainCoupe
+                    maintenant = h.maintenant()
+                    depart = self._file[-1][1] if self._file else maintenant
+                    depart = max(depart, maintenant)
+                    self._train_en_vol = True
+                    m.emettre_train(d, haut_us, bas_us, nombre)
+                    self._file.append((depart, depart + duree_train_s, nombre))
+                if pas_lent:
+                    self._finir_premier_palier()
+                    if self._fait < budget and not self._dormir_jusqu_a(depart + periode_us * 1e-6):
+                        raison = FIN_ARRET
+                        break
+            while self._file:                         # les paliers partis finissent
+                self._finir_premier_palier()
+        except _TrainCoupe:
+            return FIN_ARRET
+        return raison
+
+    def _finir_premier_palier(self) -> None:
+        """Attend la fin du plus ancien palier de la file, puis compte ses pas. Pour le
+        dernier de la file : fin confirmée par lgpio (tx_busy), sinon RuntimeError."""
+        h, m, d = self.horloge, self.materiel, self.driver
+        depart, fin_prevue, nombre = self._file[0]
+        dernier = len(self._file) == 1
+        while not self._train_coupe:
+            reste = fin_prevue - (_AVANCE_SCRUTATION_S if dernier else 0.0) - h.maintenant()
+            if reste <= 0:
+                break
+            h.dormir(min(reste, cfg.ATTENTE_MAX_SANS_CONTROLE_S))
+        if dernier:
+            limite = fin_prevue + max(_MARGE_FIN_TRAIN_S, fin_prevue - depart)
+            while not self._train_coupe and m.train_en_cours(d):
+                if h.maintenant() > limite:
+                    raise RuntimeError(f"driver {self.driver} : train non terminé après "
+                                       f"{limite - depart:.3f} s (lgpio)")
+                h.dormir(_SCRUTATION_FIN_TRAIN_S)
+            retard = h.maintenant() - fin_prevue
+            if retard > self._retard_max_s:
+                self._retard_max_s = retard
+        with self._verrou:
+            if self._train_coupe:
+                # Coupé de l'extérieur : pas estimés d'après le temps.
+                self._pas = self._fait + self._pas_en_vol(h.maintenant())
+                self._pas_exacts = False
+                self._file.clear()
                 self._train_en_vol = False
-                if self._train_coupe:
-                    # Coupé de l'extérieur au milieu du palier : pas estimés d'après le temps.
-                    ecoule = h.maintenant() - debut
-                    self._pas = fait + min(nombre, int(ecoule / ((haut_us + bas_us) * 1e-6)) + 1)
-                    self._pas_exacts = False
-                    return FIN_ARRET
-                fait += nombre
-                self._pas = fait
-            if pas_lent and fait < budget and not self._dormir_jusqu_a(debut + periode_us * 1e-6):
-                return FIN_ARRET
-        return FIN_BUDGET
+                raise _TrainCoupe
+            self._file.popleft()
+            self._fait += nombre
+            self._pas = self._fait
+            self._train_en_vol = bool(self._file)
+
+    def _pas_en_vol(self, t: float) -> int:
+        """Pas des paliers de la file déjà émis à l'instant t, d'après le temps (estimation)."""
+        total = 0
+        for depart, fin, nombre in self._file:
+            if t >= fin:
+                total += nombre
+            elif t > depart:
+                total += min(nombre, int(nombre * (t - depart) / (fin - depart)) + 1)
+        return total

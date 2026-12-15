@@ -39,9 +39,14 @@ class ConfigLivree(unittest.TestCase):
     def test_course_inconnue_pas_de_limites(self):
         with mock.patch.object(cfg, "COURSE_NOMINALE_MM", None):
             self.assertIsNone(cfg.limites_translation())
-        with mock.patch.object(cfg, "COURSE_NOMINALE_MM", 300.0):
-            self.assertEqual(cfg.limites_translation(), (1.0, 299.0))
+        with mock.patch.object(cfg, "COURSE_NOMINALE_MM", 200.0):
+            self.assertEqual(cfg.limites_translation(), (1.0, 199.0))
             cfg.verifier_config()
+
+    def test_course_mesuree(self):
+        # Essai 3 du 15/12 : galet de fin vu à 268,78 mm.
+        self.assertEqual(cfg.COURSE_NOMINALE_MM, 268.8)
+        self.assertEqual(cfg.limites_translation(), (1.0, 267.8))
 
     def test_resume_a_verifier(self):
         lignes = cfg.resume_a_verifier()

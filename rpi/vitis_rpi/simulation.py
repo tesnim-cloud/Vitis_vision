@@ -389,14 +389,16 @@ class MaterielSimule(InterfaceMateriel):
 
     def emettre_train(self, driver: int, haut_us: int, bas_us: int, nombre: int) -> None:
         """Simulation : les `nombre` pas sont faits tout de suite ; le train reste
-        « en cours » pendant sa durée (nombre × période), comme lgpio.tx_pulse."""
+        « en cours » pendant sa durée (nombre × période), comme lgpio.tx_pulse. Un train
+        émis pendant qu'un autre joue est mis en file derrière lui (comme lgpio)."""
         self.driver(driver)
         if nombre <= 0 or haut_us <= 0 or bas_us <= 0:
             raise ValueError("train : durées et nombre strictement positifs")
         with self._verrou:
             for _ in range(int(nombre)):
                 self._un_pas(driver)
-            self._trains[driver] = self._maintenant() + int(nombre) * (haut_us + bas_us) * 1e-6
+            depart = max(self._maintenant(), self._trains.get(driver, 0.0))
+            self._trains[driver] = depart + int(nombre) * (haut_us + bas_us) * 1e-6
 
     def train_en_cours(self, driver: int) -> bool:
         self.driver(driver)

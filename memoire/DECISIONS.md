@@ -2,6 +2,11 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (16:30) : saccades à 10 mm/s, course mesurée
+- [C] Saccades de l'essai 3 à 10 mm/s : trou entre deux paquets tx_pulse (impulsions.py attendait la fin d'un paquet). Corrigé : un paquet d'avance en file lgpio, comme les essais 1 et 2. Arrêt au plus 0,1 s plus tard. À vérifier à l'oreille.
+- [D] `COURSE_NOMINALE_MM = 268.8` (essai 3, 10 mm/s ; « 278 » était une faute de frappe, confirmé par Julien), `COURSE_MAX_RECHERCHE_MM = 296`, recherche de l'origine à 5 mm/s, essai 4 proposé à 5 mm/s.
+- Anciens projets (Vitis-Optima, Clean-and-Protech) : pas de solution existante, pas émis en Python à basse vitesse.
+
 ## 15/12/2026 (15:30) : recherche de l'origine plus rapide
 - [H] Position inconnue (toujours au banc) : recherche du galet d'origine à `VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0` mm/s au lieu de la vitesse lente (0,2 mm/s, jusqu'à 33 min). Le zéro reste fixé par la passe lente.
 

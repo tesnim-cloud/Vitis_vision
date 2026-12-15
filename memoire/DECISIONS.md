@@ -2,6 +2,10 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (14:00) : 8 mm par tour confirmé
+- [C] Essai 2 : 5 tours = 39,27 mm (7,85 mm/tr) ; -10 mm commandés = 9,91 mm (-0,9 %). Pied à coulisse tenu à la main. `PAS_VIS_MM = 8.0` gardé, à affiner au comparateur fixe.
+- [C] Les arrêts sur le galet d'origine du matin s'expliquent : le code supposait 1,5 mm par tour au lieu de 8.
+
 ## 15/12/2026 (13:45) : avance de 8 mm par tour
 - [C] Essai 2 en mode tours : 6400 pas = 1 tour, 51 200 pas = 8 tours. Les impulsions et le driver sont bons.
 - [C] -10 mm commandés (32 000 pas = 5 tours) : le chariot va bien plus loin que 10 mm (Julien). Mesures précédentes : 7,4 à 7,8 mm par tour.

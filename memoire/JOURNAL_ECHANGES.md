@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 14:00 : 8 mm par tour confirmé, plan d'action
+Julien : -5t = 39,27 mm (7,854 mm/tr) ; -10 mm = 9,91 mm ; pied à coulisse tenu à la main ; « le pas de 8 a l'air bon ». Demande : quoi tester, quelles modifs, quel commit, plan d'action. Fait : config et mémoire (8 mm confirmé à environ 1 à 2 % près, à affiner), B20 résolu ; plan : affiner l'essai 2 au comparateur, puis essai 1 vitesses (translation, rotation), essais 3 et 4, temps des EV, programme avec le PC.
+
 ## 15/12/2026 13:45 : avance de la vis = 8 mm par tour
 Julien : en mode tours, 1 tour et 8 tours justes ; -10 mm vont bien plus loin que 10 mm ; driver en ON ON OFF ON (6400). Demande de vérifier la conversion et que la vitesse ne change pas la course. Analyse : conversion et pas justes ; la vitesse n'intervient pas dans le nombre de pas ; la vis avance d'environ 8 mm par tour (pas 2 mm x 4 filets [H]). Fait : `PAS_VIS_MM = 8.0` partout ; le mode tours demande aussi les mm mesurés et donne l'avance par tour.
 

@@ -179,7 +179,9 @@ ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 # D 15/12 (Julien, fiche Amazon) : pas du filet = 2 mm. Mesuré le 15/12 (essai 2) : le moteur
 # fait bien ses tours (6400 pas = 1 tour, 51200 = 8 tours), mais le chariot avance d'environ
 # 7,4 à 7,8 mm par tour (26,12 mm pour 3,33 tours ; 9,89 mm pour 1,33 tour).
-# [H] 8 mm = pas de 2 mm x 4 filets (vis du type Tr8x8). À CONFIRMER : essai 2, mode tours + mm.
+# 8 mm = pas de 2 mm x 4 filets (vis du type Tr8x8). Confirmé le 15/12 (essai 2, pied à
+# coulisse tenu à la main) : 5 tours = 39,27 mm (7,85 mm/tr) ; -10 mm = 9,91 mm (-0,9 %).
+# À AFFINER : comparateur sur support fixe, grande distance (essai 2).
 PAS_VIS_MM = 8.0
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
@@ -312,7 +314,7 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 
 A_VERIFIER = {
     "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
-    "PAS_VIS_MM": "essai_02 mode tours + mm : avance par tour, 8 mm [H] (pas de 2 mm x 4 filets ?)",
+    "PAS_VIS_MM": "essai_02 : affiner 8 mm/tr au comparateur fixe, sur grande distance (15/12 : 7,85 à 7,93 à la main)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 partie B : \"train\" (tx_pulse) propre avec le moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 partie B : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",

@@ -5,6 +5,7 @@
 | Version | Source | Empreinte SHA-256 | Copiée le |
 |---|---|---|---|
 | 1 | `machine/vision_machine_ihm/rpi_serveur_julien.py`, commit `98458d9` | `a040dac7e7e4` | 14/12/2026 |
+| 2 (copie vitis_machine) | `machine/vitis_machine/protocole/rpi_serveur_julien.py` : borne de vitesse corrigée (RAPPORT_DEFAUT_VITESSE_TESNIM) | `785bf72c6eab` | 15/12/2026 |
 
 ## Prendre une nouvelle version de Tesnim
 1. `git pull --rebase`.

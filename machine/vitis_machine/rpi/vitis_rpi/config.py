@@ -163,7 +163,8 @@ METHODE_IMPULSIONS = "train"
 # DUREE_SEGMENT_TRAIN_S plus tard : à 0,2 mm/s (passe lente), 0,01 mm ; à 5 mm/s, 0,25 mm.
 # Les positions de galets se mesurent donc en passe LENTE.
 METHODE_IMPULSIONS_AXES = "train"
-# [H] Durée maxi d'un palier (un train) = retard maxi d'un arrêt en méthode "train".
+# [H] Durée maxi d'un palier (un train). Un palier d'avance part en file (15/12) : un arrêt
+# en méthode "train" arrive au plus 2 paliers plus tard (0,1 s).
 # 0,05 s : à 8 000 pas/s, au plus 400 pas (0,5 mm à 8 mm par tour).
 DUREE_SEGMENT_TRAIN_S = 0.05
 # [H] Écart de vitesse maxi dans un palier d'une rampe (5 %, comme essais/banc_moteurs.py).
@@ -188,15 +189,17 @@ PAS_VIS_MM = 8.0
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
 # translation (ordres 2 et 3) est refusée (E11) tant qu'elle n'est pas écrite ici.
-# À MESURER (essai_03), le 11/12.
-COURSE_NOMINALE_MM = None
+# Essai 3 du 15/12 à 10 mm/s : galet de fin vu à 268,78 mm (confirmé par Julien). Mesure avant la correction des saccades, galet situé à 0,5 mm près.
+# Essai 3 du 15/12 (Tesnim) à 2 mm/s : galet de fin vu à 268,62 mm, arrêt 0,151 mm après le galet, place libre 2 mm
+# (rapport essais/resultats/essai_03_2026-12-15_154325.txt). Valeur retenue : 268,6 mm.
+COURSE_NOMINALE_MM = 268.6
 
 # Limites logicielles : cible autorisée dans [MARGE, course − MARGE]. [H] À VÉRIFIER.
 MARGE_LIMITE_LOGICIELLE_MM = 1.0
 
 # Position du capteur intermédiaire dans le repère (mm). None = inconnue : pas de
 # contrôle de cohérence. À MESURER (essai_03).
-POSITION_INTERMEDIAIRE_MM = None
+POSITION_INTERMEDIAIRE_MM = 135.8         # essai 3 du 15/12 (Tesnim, 2 mm/s) : actionné à 135,76, relâché à 140,77 mm
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
 
 # Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS = 8 000 pas/s = 10 mm/s à 8 mm/tr).
@@ -210,14 +213,14 @@ VITESSE_ORIGINE_RAPIDE_MM_S = 5.0        # [H] 4 000 pas/s ; arrêt jusqu'à 0,2
 VITESSE_ORIGINE_LENTE_MM_S = 0.2         # [H] 160 pas/s, arrêt à 0,01 mm près sur le galet (15/12). À VÉRIFIER
 # Recherche du galet quand la position est INCONNUE (toujours au banc). Avant le 15/12 : à la
 # vitesse lente sur toute la course (400 mm à 0,2 mm/s : 33 min). Puis recul et passe lente :
-# la précision du 0 ne dépend pas de cette vitesse. Arrêt jusqu'à 0,1 mm après le galet.
-VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0     # [H] 1 600 pas/s ; 300 mm en 2,5 min (15/12). À VÉRIFIER
+# la précision du 0 ne dépend pas de cette vitesse. Arrêt jusqu'à 0,5 mm après le galet (2 paliers à 5 mm/s).
+VITESSE_ORIGINE_RECHERCHE_MM_S = 5.0     # [H] 4 000 pas/s ; 270 mm en 1 min (15/12). À VÉRIFIER
 RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
 TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
 DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER
 # Distance maximale parcourue en cherchant l'origine (budget de pas, borne dure).
-# Doit dépasser la course réelle. À VÉRIFIER : la course n'est pas connue. [H]
-COURSE_MAX_RECHERCHE_MM = 400.0
+# Doit dépasser la course réelle : course de l'essai 3 (268,6 mm) + 10 % (15/12).
+COURSE_MAX_RECHERCHE_MM = 295.0
 # Marge avant la position enregistrée à partir de laquelle la passe rapide ralentit
 # (seulement si l'état enregistré est fiable, LOGIQUE.md § 4). [H]
 MARGE_ORIGINE_RAPIDE_MM = 10.0
@@ -324,7 +327,7 @@ A_VERIFIER = {
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 (vitesses) : \"train\" (tx_pulse) sans à-coups au moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 (vitesses) : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
-    "COURSE_NOMINALE_MM": "essai_03 ou essai_04 : course entre les deux fins de course",
+    "COURSE_NOMINALE_MM": "essai_03 à 5 mm/s : affiner 268,8 mm (mesuré à 10 mm/s le 15/12)",
     "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",

@@ -51,16 +51,15 @@ Dans un terminal du mini PC (Ubuntu) :
 ```
 ssh-keygen -t ed25519                     # Entrée à chaque question (une seule fois sur ce PC)
 ssh-copy-id bebl@192.168.10.2             # mot de passe de bebl sur la RPi, une dernière fois
-ssh -t bebl@192.168.10.2 "cd /home/bebl/Desktop/Vitis_vision && git pull && cd rpi && sudo cp vitis-rpi.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now vitis-rpi.service"
+ssh -t bebl@192.168.10.2 "cd /home/bebl/Desktop/Vitis_vision && git pull && cd machine/vitis_machine/rpi && sudo cp vitis-rpi.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now vitis-rpi.service && sudo systemctl restart vitis-rpi.service"
 ```
-Ensuite le programme de la RPi démarre tout seul à chaque allumage de la RPi.
-**Course de la translation** : tant que `COURSE_NOMINALE_MM` vaut `None` dans `rpi/vitis_rpi/config.py` de la RPi, toute
-translation est refusée (E11, sécurité de Julien). Elle se mesure une fois avec l'essai 3, lancé depuis le mini PC :
+Ensuite le programme de la RPi démarre tout seul à chaque allumage de la RPi, **depuis la copie** `/home/bebl/Desktop/Vitis_vision/machine/vitis_machine/rpi` (le `rpi/` de Julien n'est jamais lancé ni modifié).
+**Course de la translation** : mesurée à l'essai 3 du 15/12/2026 et déjà écrite dans la copie `rpi/vitis_rpi/config.py` : `COURSE_NOMINALE_MM = 268.6`, `POSITION_INTERMEDIAIRE_MM = 135.8`, `COURSE_MAX_RECHERCHE_MM = 295.0`. Pour refaire la mesure plus tard (depuis le mini PC) :
 ```
-ssh -t bebl@192.168.10.2 "sudo systemctl stop vitis-rpi.service; cd /home/bebl/Desktop/Vitis_vision/rpi && python3 essais/essai_03_origine_course.py"
-ssh -t bebl@192.168.10.2 "nano /home/bebl/Desktop/Vitis_vision/rpi/vitis_rpi/config.py"      # reporter les valeurs affichées
+ssh -t bebl@192.168.10.2 "sudo systemctl stop vitis-rpi.service; cd /home/bebl/Desktop/Vitis_vision/machine/vitis_machine/rpi && python3 essais/essai_03_origine_course.py"
 ssh -t bebl@192.168.10.2 "sudo systemctl start vitis-rpi.service"
 ```
+puis reporter les valeurs dans `machine/vitis_machine/rpi/vitis_rpi/config.py` (sur Windows, git push, puis git pull sur la RPi).
 
 ## Lancer (chaque jour, mini PC seulement)
 ```
@@ -83,7 +82,12 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 ## Origine des fichiers (15/12/2026)
 - `pc/methodes/profil_coupe_0p01mm.py`, `classification.py`, `calibration.json`, `pc/VitisIHM/*` : **copies** de `machine/classification_diametre` (qui reste intact, en secours). L'IHM a en plus la barre machine (`Machine.cs` + 3 branchements).
 - `pc/methodes/main.py`, `serveur_ihm.py`, `rpi_v1.py` : de `machine/vision_machine_ihm`, avec la validation de chaque réponse et l'étape de détection.
-- `rpi/` : **copie exacte** de `Vitis_vision/rpi` (Julien) du 15/12/2026. **La référence reste `Vitis_vision/rpi`** tant que Julien n'a pas décidé de passer ici : recopier ce dossier quand il change.
+- `rpi/` : copie de `Vitis_vision/rpi` (Julien), remise à jour le 15/12/2026 au soir. **C'est elle que la RPi exécute.** `Vitis_vision/rpi` reste l'original de Julien, jamais modifié. Différences avec l'original :
+  - `vitis_rpi/config.py` : course 268.6, capteur intermédiaire 135.8, recherche max 295.0 (essai 3) ;
+  - `tests/test_config.py` : attend ces valeurs (268.6, limite 267.6) ;
+  - `tesnim/rpi_serveur_julien.py` : version corrigée (borne de vitesse) + ligne 2 dans `tesnim/README.md` ;
+  - `vitis-rpi.service` : lance depuis `machine/vitis_machine/rpi`.
+  Quand Julien change son `rpi/` : recopier ses fichiers ici, sans écraser ces 4 changements.
 - `protocole/rpi_serveur_julien.py` : version corrigée (borne de vitesse, rapport de Julien du 15/12). Julien la prend dans `rpi/tesnim/` selon `rpi/tesnim/README.md`.
 
 ## Essais faits (15/12/2026, sans machine)

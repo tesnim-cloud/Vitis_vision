@@ -23,7 +23,7 @@ After=network-online.target
 Type=simple
 User=bebl
 SupplementaryGroups=i2c gpio
-WorkingDirectory=/home/bebl/Desktop/Vitis_vision/rpi
+WorkingDirectory=/home/bebl/Desktop/Vitis_vision/machine/vitis_machine/rpi
 ExecStart=/usr/bin/python3 -m vitis_rpi.main --sans-console
 Environment=PYTHONUNBUFFERED=1
 

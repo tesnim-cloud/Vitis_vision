@@ -47,7 +47,7 @@ T = cfg.AXE_TRANSLATION
 O, I, F = cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_INTERMEDIAIRE, cfg.CAPTEUR_FIN
 NOMS = {O: "origine", I: "intermédiaire", F: "fin"}
 ALLERS_RETOURS_DEFAUT = 3
-VITESSE_MESURE_MM_S = 1.0     # choix de l'essai (15/12) : en tx_pulse, position juste à v x 0,05 s = 0,05 mm
+VITESSE_MESURE_MM_S = 5.0     # choix de l'essai (15/12) : galet situé à v / FREQUENCE_LECTURE_ENTREES_HZ près
 
 
 class Espion:
@@ -64,7 +64,7 @@ class Espion:
 
     def __call__(self) -> dict:
         etats = lire_capteurs_bruts(self.materiel)
-        pas = self.axes.generateurs[T].pas
+        pas = self.axes.generateurs[T].pas_estimes   # palier en cours compris (tx_pulse)
         if self.precedent is not None:
             for nom, valeur in etats.items():
                 if valeur != self.precedent[nom]:
@@ -215,8 +215,9 @@ def mesurer(axes: Axes, espion: Espion, rapport: ce.Rapport) -> None:
     marge_fin = ce.nombre("Place libre après le galet de FIN (mm)", None, 0.0, 1000.0)
     marge_origine = ce.nombre("Place libre après le galet d'ORIGINE (mm)", None, 0.0, 1000.0)
     v_max = cfg.vitesse_max_mm_s()
-    ce.info(f"Précision d'une position de galet : vitesse x {cfg.DUREE_SEGMENT_TRAIN_S:g} s "
-            f"(tx_pulse) ; à {VITESSE_MESURE_MM_S:g} mm/s : {VITESSE_MESURE_MM_S * cfg.DUREE_SEGMENT_TRAIN_S:.2f} mm.")
+    ce.info(f"Précision d'une position de galet : vitesse / lecture des galets "
+            f"({cfg.FREQUENCE_LECTURE_ENTREES_HZ} par s, à vérifier) ; à {VITESSE_MESURE_MM_S:g} mm/s : "
+            f"{VITESSE_MESURE_MM_S / cfg.FREQUENCE_LECTURE_ENTREES_HZ:.3f} mm.")
     v = ce.nombre("Vitesse constante des passages (mm/s ; lente = mesure plus fine)",
                   max(cfg.VITESSE_ORIGINE_LENTE_MM_S, min(VITESSE_MESURE_MM_S, v_max)),
                   cfg.VITESSE_ORIGINE_LENTE_MM_S, v_max)

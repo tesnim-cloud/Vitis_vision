@@ -2,6 +2,15 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 15/12/2026 11:30 : notice DM860T, étalonnage
+Julien : drivers = DM860T V3.0 StepperOnline (notice PDF fournie), les 2 identiques, SW9 off (PUL/DIR), SW10 on (lissage 12 ms) ; saccade de la rotation plutôt à l'accélération ; déplacement réel du test de sens inconnu. Fait : notice dans `rpi/docs/`, synthèse `memoire/12_DRIVER_DM860T.md` ; ENA avant DIR 200 ms (notice § 10) dans config.py et les essais ; `DIR_SENS_POSITIF[translation] = 1` reporté ; rampe de rotation des essais = 2 s (config) ; essai 1 : test de sens en 1/4 de tour moteur, puis étalonnage (1 tour exact, avance mesurée, propose `PAS_VIS_MM`). Points ouverts : S2 (5 / 24 V, B8), symbole du schéma JKDM860H (B18), sortie ALM (B19).
+
+## 15/12/2026 (11:30) : rapport du défaut de vitesse pour Tesnim (Julien)
+Julien demande un rapport propre, lisible par la session Claude de Tesnim, sur le défaut de borne de vitesse de son `verifier()` (lignes 282-285 : `q.get("vitesse_mm_s", 1)` comparé au plafond pour tous les ordres). Reproduit sur son fichier seul avec un plafond de 0,31 mm/s : ordres 4, 5, 6, 7, 10 refusés E03 ; 1 et 2 OK. Fait : `rpi/memoire/RAPPORT_DEFAUT_VITESSE_TESNIM.md` (code, effet, reproduction, correction proposée en 2 lignes, contournement côté RPi, prise de la nouvelle version). Petit message de chat donné à Julien. Rien envoyé à Tesnim. Aucune décision.
+
+## 15/12/2026 11:10 : essais 0 et 1 sur la machine
+Essai 0 : tout OK (PC vision éteint). Essai 1 translation : DIR 0 rapproche de l'origine, donc DIR_SENS_POSITIF[translation] = 1. Les 2 essais de vitesse (aller-retour de 20 puis 18 mm, place libre 50 puis 20 mm) ont touché le galet d'origine : le chariot parcourt plus que la consigne. Julien pense que l'échelle mm est fausse. Pistes (à vérifier) : pas de vis réel ≠ 1,5 mm, ou micro-pas du driver 2 ≠ 6400. Essai 1 rotation : DIR 0 = antihoraire vu de l'arrière du moteur ; 10 et 15 tr/min propres, 20 tr/min saccade (2133 pas/s). Rampe du banc 0,5 s, la V3 utilisait 2 s en rotation.
+
 ## 15/12/2026 (11:00) : CLAUDE.md racine mis à jour (Julien)
 Julien demande de mettre à jour le CLAUDE.md racine en regardant tous les dossiers (les siens et ceux de Tesnim). Fait : schéma de la machine (PC maître, RPi esclave), carte des 7 dossiers (essais `camera/` 0 à 10, `machine/vision` + `ihm`, `classification_diametre`, `vision_machine_ihm`, `connection/`, `vitis_ihm/`, `.gitignore` racine du 15/12), section « Programme de la RPi » (D 14/12 : fichier de Tesnim tel quel dans `rpi/tesnim/`, modules de Julien autour, `rpi/old/`, relecture), lecture conseillée à la session de Tesnim (GUIDE_TESNIM d'abord, simulation), sessions parallèles de Julien, tests de la RPi, dernier brouillon du schéma, chemins (PC, RPi, PC vision). Règles inchangées. Aucun fichier de Tesnim modifié. Aucune décision.
 

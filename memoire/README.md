@@ -17,6 +17,7 @@ Créée le 30/11/2026 (nuit, Claude Code, sans Julien) à partir de `PROMPT_INIT
 | [09_HISTORIQUE_PROTOTYPES.md](09_HISTORIQUE_PROTOTYPES.md) | Prototypes V1-V3 (dépôt `Vitis-Optima`) : client, principe, historique, ce qui a marché ou non |
 | [10_CODE_RPI_PROTOTYPES.md](10_CODE_RPI_PROTOTYPES.md) | Code RPi des prototypes : brochage MCP23017, drivers, timings, défauts, journal, service systemd |
 | [11_CONTEXTE_CODE.md](11_CONTEXTE_CODE.md) | Contexte du code à venir : contrôle RPi, options de liaison RPi ↔ PC vision, entrées attendues par la vision de Tesnim |
+| [12_DRIVER_DM860T.md](12_DRIVER_DM860T.md) | Drivers pas-à-pas DM860T (StepperOnline) : notice, réglages DIP de la machine, délais, ce que ça change pour la RPi |
 | [DECISIONS.md](DECISIONS.md) | Décisions datées avec statut |
 | [JOURNAL_ECHANGES.md](JOURNAL_ECHANGES.md) | Un paragraphe par échange |
 | [QUESTIONS_POUR_JULIEN.md](QUESTIONS_POUR_JULIEN.md) | Questions en attente de réponse, par thème |

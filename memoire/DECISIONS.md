@@ -2,6 +2,14 @@
 
 Statuts : [D] décision de Julien, [C] confirmé, [H] hypothèse de l'assistant, [?] ouvert. La plus récente en haut.
 
+## 15/12/2026 (11:30) : drivers DM860T, essais 0 et 1
+- [D] Modèle exact des 2 drivers : **DM860T V3.0 de StepperOnline** (pas DM860H). Notice dans `rpi/docs/`, synthèse `12_DRIVER_DM860T.md`.
+- [D] Les 2 drivers réglés pareil : 4,86 A efficace, 6400 pas/tr, SW9 off (PUL/DIR), SW10 on (lissage 12 ms).
+- [C] Translation (driver 2) : DIR 0 rapproche de l'origine, donc `DIR_SENS_POSITIF[translation] = 1` (reporté dans config.py).
+- [C] Rotation (driver 1) : DIR 0 = antihoraire vu de l'arrière du moteur ; 10 et 15 tr/min propres, 20 tr/min saccade à l'accélération (rampe 0,5 s).
+- [C] Le chariot parcourt bien plus que la distance commandée : l'avance par tour n'est pas 1,5 mm (à étalonner). Julien : étalonnage 1 tour moteur ajouté à l'essai 1.
+- [D] Délai ENA avant DIR : 200 ms (notice § 10), au lieu de 10 ms (V3). Rampe de rotation des essais : 2 s (config, comme la V3).
+
 ## 15/12/2026 (01:00) : schéma v2, choix de dessin (nuit, N5)
 - [H] 5 V (QF4) et prise RPi (QF5) sous les pôles de KM1, sur le f10, à côté de QF2 et QF3 ; XD1 dessinée sur le f22. Raison : un seul endroit pour tout ce que l'AU coupe.
 - [H] Prise du PC vision (QF6 / XD2) laissée avant KM1 : la décision cite la RPi, pas le PC (05 B16).

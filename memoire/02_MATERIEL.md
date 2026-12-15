@@ -22,7 +22,7 @@ Repères : proposés par l'assistant le 30/11 [H], sur la règle TTK (lettres de
 | G1 | Alimentation 48 V (drivers) | [?] | [D] 48 V | NDR-240-48 utilisée sur la V2 : ne pas la supposer achetée |
 | G2 | Alimentation 24 V (électrovannes) | [?] | [D] 24 V | |
 | G3 | Alimentation 5 V (RPi via PCB) | [?] | [H] | Existence et modèle à confirmer |
-| U1, U2 | Drivers pas-à-pas | Jkongmotor JK-DM860H (2 ×) | [D] | Dans l'armoire si la place le permet, sinon dehors. ENA actif (1) = moteur libre ; 0 = moteur excité ; PUL sur front descendant [D] |
+| U1, U2 | Drivers pas-à-pas | **StepperOnline DM860T V3.0** (2 ×), notice `rpi/docs/DM860T_V3.0.pdf`, voir `12_DRIVER_DM860T.md` (avant le 15/12 : « JK-DM860H ») | [D] 15/12 | Dans l'armoire si la place le permet, sinon dehors. ENA actif (1) = moteur libre ; 0 = moteur excité ; PUL sur front descendant [D] |
 | X… | Borniers de distribution, goulottes | à fournir | [D] | |
 
 ## Hors armoire

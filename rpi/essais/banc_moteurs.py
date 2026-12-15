@@ -4,7 +4,7 @@
 banc_moteurs.py : accès direct aux deux moteurs pour les essais 1 et 2 (pas un essai).
 
 Machine vision 1 (14/12, config.py) : driver 2 = TRANSLATION (PUL GPIO 27), driver 1 =
-ROTATION (PUL GPIO 17). Les deux DM860H : 6400 pas/tr, 4,86 A efficace. Vis 1,5 mm.
+ROTATION (PUL GPIO 17). Les deux DM860T (StepperOnline) : 6400 pas/tr, 4,86 A efficace. Vis 1,5 mm (avance à étalonner).
 
 Émission des pas : lgpio.tx_pulse (cadencé en C par lgpio). Essai 1 partie A du 14/12 :
 le fil Python de la V3 n'atteint pas 1324 pas/s et saccade ; tx_pulse donne la fréquence
@@ -97,13 +97,13 @@ ENA_MOTEUR_EXCITE = 0                     # config.py l. 253 (étage non inverse
 ENA_MOTEUR_LIBRE = 1                      # config.py l. 254
 ENA_TOUS_LIBRES = 0xFF                    # les 8 drivers libres (libs/materiel.py l. 47)
 
-LARGEUR_IMPULSION_US = 50                 # config.py l. 284 (fiche DM860H : mini 2,5 µs)
+LARGEUR_IMPULSION_US = 50                 # config.py l. 284 (notice DM860T : mini 2,5 µs)
 LARGEUR_MIN_US = 2.5                      # config.py l. 284 (fiche, à vérifier)
-ENA_AVANT_DIR_S = 0.010                   # config.py l. 281
+ENA_AVANT_DIR_S = 0.200                   # notice DM860T § 10 : ENA avant DIR, mini 200 ms
 DIR_AVANT_PAS_S = 0.005                   # config.py l. 282 (fiche : mini 5 µs)
 
-PAS_PAR_TOUR_DEFAUT = 6400                # D 14/12 : les deux DM860H réglés à 6400 pas/tr (SW5-SW8)
-# Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860H à 4,86 A efficace.
+PAS_PAR_TOUR_DEFAUT = 6400                # D 14/12 : les deux DM860T réglés à 6400 pas/tr (SW5-SW8)
+# Moteurs (D 14/12) : StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, 5,0 A/phase ; DM860T à 4,86 A efficace.
 VITESSE_DEMARRAGE_DEG_S = 1.0             # config.py l. 354 (« à ajuster » en V3)
 DUREE_RAMPE_S = 2.0                       # config.py l. 355
 PAS_VIS_MM = 1.5                          # vis de la translation (memoire/11 § 6, décision du 09/12)
@@ -565,7 +565,9 @@ def profil_pas(v0: float, v_cible: float, rampe_s: float, pas: int) -> list[floa
 # BCM de l'entrée (par exemple 22, broche 15 : libre sur le PCB, à vérifier). None = pas
 # de fil : seuls les pas ENVOYÉS sont connus.
 GPIO_BOUCLAGE: int | None = None
-RAMPE_S = 0.5                             # choix des essais : rampes courtes, essais rapides
+RAMPE_S = 0.5                             # translation : choix des essais (config : 0,5 s aussi)
+# Rotation : DUREE_RAMPE_ROTATION_S de config.py (2 s, comme la V3). Le 15/12, 0,5 s faisait
+# saccader le mandrin dès 20 tr/min, à l'accélération.
 
 
 class Mouvement:
@@ -590,6 +592,7 @@ class Banc:
         self.cfg = cfg
         self.T, self.R = cfg.AXE_TRANSLATION, cfg.AXE_ROTATION
         self.bouclage: Bouclage | None = None
+        self.mm_par_tour: float | None = None   # avance mesurée (étalonnage, essai 1) ; None = config
 
     # ── ouverture / fermeture
     def ouvrir(self) -> None:
@@ -621,7 +624,12 @@ class Banc:
         return int(self.cfg.PAS_PAR_TOUR[axe])
 
     def pas_par_mm(self) -> float:
-        return self.pas_par_tour(self.T) / self.cfg.PAS_VIS_MM
+        return self.pas_par_tour(self.T) / (self.mm_par_tour or self.cfg.PAS_VIS_MM)
+
+    def rampe_s(self, axe: str) -> float:
+        if axe == self.R:
+            return float(getattr(self.cfg, "DUREE_RAMPE_ROTATION_S", RAMPE_S))
+        return RAMPE_S
 
     def exciter(self, axe: str) -> None:
         self.m.ecrire_ena(DRIVERS[self.numero_driver(axe)]["bit_ena"], excite=True)
@@ -632,10 +640,12 @@ class Banc:
 
     # ── mouvement
     def deplacer(self, axe: str, niveau_dir: int, pas: int, v_sps: float,
-                 rampe_s: float = RAMPE_S) -> Mouvement:
+                 rampe_s: float | None = None) -> Mouvement:
         """`pas` impulsions sur le driver de l'axe, DIR = niveau_dir, rampe en S.
         Translation : galets surveillés, arrêt immédiat si l'un est actionné."""
         d = DRIVERS[self.numero_driver(axe)]
+        if rampe_s is None:
+            rampe_s = self.rampe_s(axe)
         v0 = min(VITESSE_DEMARRAGE_DEG_S * self.pas_par_tour(axe) / 360.0, v_sps)
         periodes = profil_pas(v0, v_sps, rampe_s, pas)
         self.m.ecrire_dir(d["bit_dir"], niveau_dir)

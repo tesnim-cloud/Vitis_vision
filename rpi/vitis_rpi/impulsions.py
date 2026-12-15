@@ -470,7 +470,7 @@ class GenerateurImpulsions:
 
     def _boucle_fil(self, profil: Profil, budget: int) -> str:
         """Méthode « fil » : un pas = PUL haut, attente active, PUL bas (le front
-        descendant fait le pas, fiche DM860H)."""
+        descendant fait le pas, notice DM860T)."""
         h, m, d = self.horloge, self.materiel, self.driver
         largeur_s = cfg.MOTEUR_LARGEUR_IMPULSION_US * 1e-6
         echeance = h.maintenant() + cfg.MOTEUR_DIR_AVANT_PAS_S   # DIR stable avant le 1er front

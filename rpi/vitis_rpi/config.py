@@ -94,7 +94,8 @@ GPIO_SORTIES_A_ZERO = (16, 20, 26)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  DRIVERS DM860H  (MCP 0x25 pour DIR / ENA, GPIO pour PUL)
+#  DRIVERS DM860T V3.0, StepperOnline  (MCP 0x25 pour DIR / ENA, GPIO pour PUL)
+#  Notice : rpi/docs/DM860T_V3.0.pdf ; synthèse : memoire/12_DRIVER_DM860T.md
 # ═══════════════════════════════════════════════════════════════════════════
 # Câblage du PCB : DIR driver n → port A bit (8 − n), ENA driver n → port B bit (n − 1)
 # (V3 l. 241-243). Seuls les drivers 1 et 2 sont câblés (D 10/12).
@@ -107,18 +108,20 @@ DRIVERS_PCB = {
 # GPIO 17) = rotation, driver 2 (PUL GPIO 27) = translation. (D 10/12 supposait l'inverse.)
 DRIVER_DE_L_AXE = {AXE_TRANSLATION: 2, AXE_ROTATION: 1}
 
-# ENA du DM860H : actif = moteur désactivé. Étage du PCB non inverseur. V3 l. 250-254.
+# ENA du DM860T : actif = moteur désactivé (notice § 3.1). Étage du PCB non inverseur. V3 l. 250-254.
 ENA_MOTEUR_EXCITE = 0
 ENA_MOTEUR_LIBRE = 1
 
 # Niveau de DIR qui fait avancer l'axe dans le sens positif (P § 3 : translation
 # positive en s'éloignant de l'origine ; rotation positive à fixer au banc).
-# À VÉRIFIER (essai_03). [H] 0 pour les deux.
-DIR_SENS_POSITIF = {AXE_TRANSLATION: 0, AXE_ROTATION: 0}
+# Translation : mesuré le 15/12 (essai 1) : DIR 0 rapproche de l'origine, donc + = 1.
+# Rotation : DIR 0 = antihoraire vu de l'arrière du moteur (15/12) ; sens + à convenir
+# avec Tesnim, [H] 0 en attendant.
+DIR_SENS_POSITIF = {AXE_TRANSLATION: 1, AXE_ROTATION: 0}
 
-MOTEUR_LARGEUR_IMPULSION_US = 50   # V3 l. 284 : état haut de PUL (fiche : mini 2,5 µs)
+MOTEUR_LARGEUR_IMPULSION_US = 50   # V3 l. 284 : état haut de PUL (notice DM860T : mini 2,5 µs)
 MOTEUR_DIR_AVANT_PAS_S = 0.005     # V3 l. 282 : DIR stable avant le 1er front
-MOTEUR_ENA_AVANT_DIR_S = 0.010     # V3 l. 281 : rotor calé après excitation
+MOTEUR_ENA_AVANT_DIR_S = 0.200     # notice DM860T § 10 : ENA avant DIR, mini 200 ms (V3 : 10 ms)
 
 # Les moteurs restent excités en défaut (une remise sous tension décale le rotor,
 # V3 : libs/machine.py l. 209 ; memoire/10). Libres à l'arrêt du programme.
@@ -126,8 +129,9 @@ MOTEURS_EXCITES_EN_DEFAUT = True
 
 # Moteurs (D 14/12, plaque relevée par Julien) : 2 × StepperOnline 24IP65-30, NEMA 24,
 # 3,0 N·m, 5,0 A par phase (identiques au moteur de la V3, V3 l. 526).
-# DM860H (D 14/12, réglés par Julien, les deux pareils) : courant 4,86 A EFFICACE (RMS,
-# précisé par Julien le 14/12) sur le tableau SW1-SW3 ; 6400 pas/tr.
+# DM860T (D 14/12 et 15/12, réglés par Julien, les deux pareils) : 4,86 A EFFICACE = 5,83 A
+# crête (SW1 off, SW2 on, SW3 off) ; 6400 pas/tr (SW5 on, SW6 on, SW7 off, SW8 on) ;
+# SW9 off = PUL/DIR ; SW10 on = lissage de la commande 12 ms (15/12).
 #
 # Carte des E/S de la machine vision 1 (Julien, 14/12, relevée par essai_02) : tout le reste
 # du PCB est inutilisé (drivers 3 à 8, relais GPA4 à GPA7, autres entrées).
@@ -170,6 +174,8 @@ ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 #  TRANSLATION M1
 # ═══════════════════════════════════════════════════════════════════════════
 
+# AVANCE du chariot par tour moteur (= pas x nombre de filets si la vis a plusieurs filets).
+# Le 15/12, essai 1 : le chariot parcourt bien plus que commandé. À ÉTALONNER (essai 1).
 PAS_VIS_MM = 1.5   # vis trapézoïdale, D 09/12
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
@@ -301,7 +307,8 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 # ═══════════════════════════════════════════════════════════════════════════
 
 A_VERIFIER = {
-    "DIR_SENS_POSITIF": "essai_01 : sens des moteurs",
+    "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
+    "PAS_VIS_MM": "essai_01 : étalonnage, avance du chariot pour 1 tour moteur (15/12 : bien plus que 1,5 mm)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 partie B : \"train\" (tx_pulse) propre avec le moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 partie B : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",

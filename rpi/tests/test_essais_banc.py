@@ -173,10 +173,14 @@ class TestBanc(_BaseBanc):
 class TestEssai01SensVitesse(_BaseBanc):
     def test_translation_sens_et_vitesses(self):
         e1 = importlib.import_module("essai_01_sens_vitesse")
-        t = self.jouer(e1, ["t", "40", "", "e", "", "o", "", "s", "f"])
+        t = self.jouer(e1, ["t", "40", "", "e", "", "5", "", "o", "", "s", "f"])
         self.assertIn("DIR = 0 ÉLOIGNE du galet d'origine", t)
         self.assertIn("DIR_SENS_POSITIF[AXE_TRANSLATION] = 0", t)
-        self.assertIn("FREQUENCE_PAS_MAX_SPS = 3413", t)            # 80 % de 4267 (1 mm/s)
+        self.assertIn("avance = 5.000 mm par tour moteur", t)
+        self.assertIn("PAS_VIS_MM = 5.000", t)
+        self.assertIn("FREQUENCE_PAS_MAX_SPS = 1024", t)            # 80 % de 1280 (1 mm/s à 5 mm/tr)
+        # 1/4 tour aller-retour, 1 tour aller-retour, puis 2 vitesses x 20 mm aller-retour à 1280 pas/mm
+        self.assertEqual(sum(self.pas_sur(27)), 2 * 1600 + 2 * 6400 + 2 * 2 * 25600)
         self.assertIn('METHODE_IMPULSIONS = "train"', t)
         self.assertEqual(set(self.pas_sur(17)), set())
 

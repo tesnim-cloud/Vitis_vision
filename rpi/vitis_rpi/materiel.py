@@ -136,7 +136,7 @@ class InterfaceMateriel:
 
     # ── Impulsions (PUL, GPIO direct, sans I2C)
     def ecrire_pul(self, driver: int, niveau: int) -> None:
-        """Niveau de PUL. Le front descendant fait un pas (fiche DM860H). Appelée
+        """Niveau de PUL. Le front descendant fait un pas (notice DM860T). Appelée
         par le fil d'impulsions : pas de verrou, pas d'I2C."""
         raise NotImplementedError
 

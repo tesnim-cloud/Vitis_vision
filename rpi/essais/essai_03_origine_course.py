@@ -161,7 +161,7 @@ def main(argv=None) -> int:
         axes._lire_capteurs = espion
         ce.info(f"Translation : {cfg.PAS_PAR_TOUR[T]} pas/tr, vis {cfg.PAS_VIS_MM} mm "
                 f"= {cfg.pas_par_mm():.1f} pas/mm ; vitesse max {cfg.vitesse_max_mm_s():.2f} mm/s.")
-        ce.info("Vérifier que les DIP des DM860H donnent bien ces pas par tour.")
+        ce.info("Vérifier que les DIP des DM860T donnent bien ces pas par tour.")
         ce.info(f"Translation sur le driver {cfg.DRIVER_DE_L_AXE[T]}, rotation sur le driver "
                 f"{cfg.DRIVER_DE_L_AXE[R]} (config.py). La rotation est tenue, elle ne tourne pas.")
         try:

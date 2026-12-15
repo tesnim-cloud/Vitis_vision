@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 (11:00) : CLAUDE.md racine mis à jour (Julien)
+Julien demande de mettre à jour le CLAUDE.md racine en regardant tous les dossiers (les siens et ceux de Tesnim). Fait : schéma de la machine (PC maître, RPi esclave), carte des 7 dossiers (essais `camera/` 0 à 10, `machine/vision` + `ihm`, `classification_diametre`, `vision_machine_ihm`, `connection/`, `vitis_ihm/`, `.gitignore` racine du 15/12), section « Programme de la RPi » (D 14/12 : fichier de Tesnim tel quel dans `rpi/tesnim/`, modules de Julien autour, `rpi/old/`, relecture), lecture conseillée à la session de Tesnim (GUIDE_TESNIM d'abord, simulation), sessions parallèles de Julien, tests de la RPi, dernier brouillon du schéma, chemins (PC, RPi, PC vision). Règles inchangées. Aucun fichier de Tesnim modifié. Aucune décision.
+
 ## 15/12/2026 (matin) : récapitulatif de la nuit (Julien)
 Julien demande un récapitulatif de la nuit. Résumé fait d'après `RAPPORT_2026-12-15.md` et le suivi : N1 à N6 faites, 254 tests verts, schéma v2 avec un contrôle non à 0 (symboles CUSTOM absents de WinRelais sur ce PC). Constat du matin : les commits de la nuit ont été rebasés sur les commits de Tesnim du 15/12 (camera/, machine/) par une autre session ; `main` a 10 commits d'avance, non poussés. Le fichier `rpi_serveur_julien.py` de Tesnim n'a pas changé (copie de `rpi/tesnim/` toujours identique). Aucune décision.
 Julien autorise le push des commits de la nuit (15/12, matin).

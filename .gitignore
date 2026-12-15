@@ -1,0 +1,29 @@
+# .gitignore du dépôt Vitis_vision (racine).
+# Fichiers régénérés à la compilation ou à l'exécution : jamais dans le dépôt.
+# Les .gitignore des sous-dossiers (camera/, machine/, rpi/, schema_elec/...) restent valables.
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+
+# .NET / Avalonia (VitisIHM)
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Éditeurs et outils
+.idea/
+.vscode/
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini

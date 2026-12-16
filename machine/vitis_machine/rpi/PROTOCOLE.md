@@ -1,6 +1,6 @@
 # Protocole RPi ↔ PC vision : version 1 (10/12/2026)
 
-Échange des ordres entre le PC vision (programme de Tesnim, **maître**) et la Raspberry Pi 5 (programme de Julien, **esclave**).
+Échange des ordres entre le PC vision (programme de Tesnim, **maître**) et la Raspberry Pi 5 (programme `rpi/`, écrit par Julien, repris par Tesnim le 15/12/2026, **esclave**).
 Statut : **v1 validée par Julien le 10/12/2026**, transmise à Tesnim. Points marqués [H] : choix proposés, ajustables après les essais. Toute modification après le 14/12/2026 garde la compatibilité (champs ajoutés, jamais retirés) ou change le numéro de version.
 Décisions de fond : `memoire/DECISIONS.md` (09-10/12/2026). Logique interne de la RPi : `rpi/LOGIQUE.md` (à écrire).
 
@@ -105,7 +105,7 @@ Valeurs par défaut, bornes et vitesses : dans `config.py` de la RPi, **à régl
 | 4 | `ROTATION_REL` | `angle_deg`* (signé) ; `vitesse_deg_s` ; `stabilisation_s` | puissance ; pas de défaut | `angle_deg` cumulé |
 | 5 | `MANDRIN_SERRER` | `duree_s` (temps de manœuvre) | puissance ; axes arrêtés | `mandrin` = `serre` |
 | 6 | `MANDRIN_DESSERRER` | `duree_s` | axes arrêtés | `mandrin` = `desserre` |
-| 7 | `COUPE` | `attente_avant_s` ; `duree_coupe_s` ; `attente_apres_s` | puissance ; mandrin serré ; axes arrêtés | `lame` = `haute` |
+| 7 | `COUPE` | `attente_avant_s` ; `duree_coupe_s` ; `attente_apres_s` | puissance ; mandrin serré ; axes arrêtés ; chariot entre le capteur intermédiaire et le galet de coupe, ou sur ce galet (D Julien 15/12) | `lame` = `haute` |
 | 8 | `ARRET` | aucun | **toujours accepté** | l'ordre en cours finit en `ERR` `E23` ; électrovannes inchangées |
 | 9 | `ACQUITTER` | aucun | causes du défaut disparues (sinon `ERR` avec la cause) | défauts effacés ; l'origine peut rester à refaire |
 | 10 | `ZERO_ROTATION` | aucun | axes arrêtés | `angle_deg` = 0 |
@@ -146,7 +146,7 @@ La RPi relit sa dernière position enregistrée et la destination de l'ordre en 
   "angle_deg": 270.0,
   "mandrin": "serre",
   "lame": "haute",
-  "capteurs": {"fdc_origine": false, "fdc_fin": false, "intermediaire": true},
+  "capteurs": {"fdc_origine": false, "fdc_fin": false, "intermediaire": true},   // fdc_fin = galet de COUPE (renommé côté RPi le 15/12, nom gardé dans le protocole v1)
   "ordre_en_cours": null,
   "defauts": [],
   "heure_rpi": "...",
@@ -177,6 +177,7 @@ La RPi relit sa dernière position enregistrée et la destination de l'ordre en 
 | E12 | PUISSANCE_ABSENTE | contact de l'AU ouvert |
 | E13 | MANDRIN_DESSERRE | coupe demandée mandrin desserré |
 | E14 | EN_DEFAUT | ordre refusé tant que le défaut n'est pas acquitté |
+| E15 | HORS_ZONE_COUPE | coupe demandée hors de la zone : avant le capteur intermédiaire, ou position inconnue (ajouté le 15/12, D Julien) |
 | E20 | FIN_DE_COURSE | fin de course atteint pendant un mouvement (hors prise d'origine) |
 | E21 | ORIGINE_NON_TROUVEE | fin de course d'origine non vu sur la course maximale |
 | E22 | CAPTEURS_INCOHERENTS | deux fins de course actionnés ensemble, ou capteur intermédiaire vu au mauvais endroit |

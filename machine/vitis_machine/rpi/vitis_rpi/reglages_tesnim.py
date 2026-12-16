@@ -15,7 +15,8 @@ tourner avec une valeur oubliée.
 
 Contournements de la relecture N2 (rpi/memoire/RELECTURE_SERVEUR_TESNIM.md), tous
 dans ce fichier, par sous-classes (ServiceVitis, ServeurVitis) et par l'horloge
-monotone : n° 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 15, 18. Son fichier reste intact.
+monotone : n° 1, 2, 3, 4, 5, 6, 7, 8 (origine en 2 passes, 15/12), 9, 10, 11, 15, 18.
+Son fichier reste intact.
 """
 
 from __future__ import annotations
@@ -31,10 +32,24 @@ from pathlib import Path
 
 from vitis_rpi import config as cfg
 from vitis_rpi import journal
+from vitis_rpi import regles_ev
 from vitis_rpi.materiel_tesnim import FONCTIONS_DU_CONTRAT
 
-FICHIER_TESNIM = cfg.RACINE_RPI / "tesnim" / "rpi_serveur_julien.py"
+# UNE seule copie du serveur dans le dépôt : celle de Tesnim (D Julien 15/12/2026).
+# Lue directement dans son dossier, jamais copiée ni modifiée côté RPi.
+# COPIE vitis_machine : rpi/ est dans vitis_machine/, le serveur est dans vitis_machine/protocole/.
+_DANS_LA_COPIE = cfg.RACINE_RPI.parent / "protocole" / "rpi_serveur_julien.py"
+_DANS_JULIEN = cfg.RACINE_RPI.parent / "machine" / "vitis_machine" / "protocole" / "rpi_serveur_julien.py"
+FICHIER_TESNIM = _DANS_LA_COPIE if _DANS_LA_COPIE.exists() else _DANS_JULIEN
 NOM_MODULE = "rpi_serveur_julien"
+
+# Versions de son fichier déjà essayées avec ce programme (empreinte → note).
+# Une autre version démarre quand même si le contrat est respecté (son travail
+# n'est pas bloqué) ; le journal le signale pour que Julien la relise.
+VERSIONS_ESSAYEES = {
+    "45191a16ec44": "v1, 14/12/2026 (commit 98458d9)",
+    "785bf72c6eab": "v2, 15/12/2026 (commit eaa0141) : borne de vitesse corrigée",
+}
 
 
 class ErreurContrat(Exception):
@@ -42,10 +57,10 @@ class ErreurContrat(Exception):
 
 
 def charger(chemin: Path | None = None):
-    """Importe le fichier de Tesnim (copie de rpi/tesnim/). Ne lance rien."""
+    """Importe le fichier de Tesnim, dans son dossier. Ne lance rien."""
     chemin = chemin or FICHIER_TESNIM
     if not chemin.is_file():
-        raise ErreurContrat(f"fichier de Tesnim absent : {chemin}")
+        raise ErreurContrat(f"fichier de Tesnim absent : {chemin} (dépôt cloné en entier ? git pull ?)")
     spec = importlib.util.spec_from_file_location(NOM_MODULE, chemin)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -53,9 +68,15 @@ def charger(chemin: Path | None = None):
 
 
 def empreinte(chemin: Path | None = None) -> str:
-    """SHA-256 (12 premiers caractères) : dit au journal quelle version tourne."""
+    """SHA-256 (12 premiers caractères) : dit au journal quelle version tourne.
+    Fins de ligne ramenées à LF : même empreinte sur Windows (CRLF) et sur la RPi (LF)."""
     chemin = chemin or FICHIER_TESNIM
-    return hashlib.sha256(chemin.read_bytes()).hexdigest()[:12]
+    return hashlib.sha256(chemin.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12]
+
+
+def version_essayee(chemin: Path | None = None) -> str | None:
+    """Note de la version si elle a déjà été essayée, sinon None."""
+    return VERSIONS_ESSAYEES.get(empreinte(chemin))
 
 
 def course_mm() -> float:
@@ -109,9 +130,15 @@ STABILISATION_MAX_S = cfg.DUREE_EV_MAX_S        # [H] N3 14/12 : même borne (10
 SOCKET_DELAI_FACTEUR = 2                        # [H] N3 14/12 : socket fermé après 2 × CHIEN_DE_GARDE_S sans rien
 CODES_INTERRUPTION = ("E12", "E20", "E22", "E24", "E25")   # vrais codes d'un arrêt vu comme E23
 
+# Origine en 2 passes (n° 8) : sortie du capteur après le 0, valeur reprise de son
+# _origine (« quitte le capteur », 1,0 mm). Marge de durée : la sienne (1,2 et 10 s).
+SORTIE_CAPTEUR_MM = 1.0
+MARGE_DUREE_ORIGINE = 1.2
+MARGE_DUREE_ORIGINE_S = 10.0
+
 # Fonctions de son fichier que nos sous-classes entourent : contrôlées au lancement.
-FONCTIONS_SERVICE = ("verifier", "executer", "defaut", "_origine", "_mandrin",
-                     "_translation_abs", "_rotation_rel")
+FONCTIONS_SERVICE = ("verifier", "executer", "defaut", "duree_max", "_origine", "_mandrin",
+                     "_translation_abs", "_rotation_rel", "_bouger", "lire_entrees")
 FONCTIONS_SERVEUR = ("_lire", "_traiter", "repondre", "err", "_executer")
 
 _log = journal.obtenir("tesnim")
@@ -132,6 +159,18 @@ def _fini(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def duree_max_origine(module, v_recherche: float, v_ordre: float) -> float:
+    """Pire cas de l'ordre 1 en 2 passes (s) : recherche sur sa course × 1,1, dégagement
+    et recul au plus, passe lente sur recul + tolérance, sortie du capteur (avec
+    rattrapage du jeu). Même marge que sa formule (× 1,2 + 10 s)."""
+    recul_max = cfg.DEGAGEMENT_MAX_MM + cfg.RECUL_ORIGINE_MM
+    t = (module.COURSE_MAX_MM * 1.1 / v_recherche
+         + recul_max / cfg.VITESSE_ORIGINE_DEGAGEMENT_MM_S
+         + (recul_max + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM) / cfg.VITESSE_ORIGINE_LENTE_MM_S
+         + (SORTIE_CAPTEUR_MM + 2 * module.JEU_MM) / v_ordre)
+    return t * MARGE_DUREE_ORIGINE + MARGE_DUREE_ORIGINE_S
+
+
 def service_vitis(module):
     """Sous-classe de son Service, installée à la place du sien (son Serveur crée
     `Service(...)` au lancement). Ajouts, sans toucher son fichier :
@@ -141,7 +180,8 @@ def service_vitis(module):
       - relecture N2 : n° 3 (mandrin « inconnu » pendant la manœuvre), n° 6 (départ et
         cible notés avant chaque mouvement), n° 9 (cible sous JEU_MM en descendant
         refusée), n° 10 (un seul EVT par défaut), n° 11 (vrai code d'un arrêt),
-        n° 15 (nombres finis, durées bornées)."""
+        n° 15 (nombres finis, durées bornées), n° 8 (origine en 2 passes : recherche,
+        recul, passe lente ; sa durée max agrandie en conséquence)."""
     base = module.Service
 
     class ServiceVitis(base):
@@ -167,6 +207,16 @@ def service_vitis(module):
                 if cible < depart and cible - module.JEU_MM < 0:
                     raise module.ErreurOrdre("E11", f"cible {cible:.3f} mm atteinte en descendant : le "
                                                     f"rattrapage du jeu ({module.JEU_MM} mm) passerait sous 0")
+            if n == 7:
+                # D Julien 15/12 : coupe seulement entre le capteur intermédiaire et le galet de
+                # COUPE, ou sur ce galet (regles_ev.py). Galets lus maintenant, pas l'état en cache.
+                try:
+                    capteurs = self.m.lire_capteurs()
+                except Exception:                            # noqa: BLE001 : lecture impossible = refus
+                    capteurs = {}
+                raison = regles_ev.refus_coupe(self.etat, capteurs)
+                if raison is not None:
+                    raise module.ErreurOrdre(regles_ev.CODE_HORS_ZONE_COUPE, raison)
             return q
 
         def defaut(self, code, texte):
@@ -207,14 +257,78 @@ def service_vitis(module):
             self._noter(module.ROTATION, self.etat["angle_deg"], self.etat["angle_deg"] + q["angle_deg"])
             return super()._rotation_rel(q)
 
+        def duree_max(self, n, q):
+            """Ordre 1 en 2 passes (n° 8) : sa durée max (1 passe à la vitesse de l'ordre)
+            ne couvre pas la passe lente ; on prend la plus longue des deux."""
+            duree = super().duree_max(n, q)
+            if n == 1:
+                duree = max(duree, duree_max_origine(module, self._vitesse_recherche(q), q["vitesse_mm_s"]))
+            return duree
+
+        def _vitesse_recherche(self, q):
+            """Position inconnue (aucun état relu) : VITESSE_ORIGINE_RECHERCHE_MM_S
+            (commit 93455c6) ; sinon la vitesse de l'ordre 1."""
+            if self.etat["position_mm"] is None:
+                return cfg.VITESSE_ORIGINE_RECHERCHE_MM_S
+            return q["vitesse_mm_s"]
+
         def _origine(self, q):
-            self._noter(module.TRANSLATION, self.etat["position_mm"], "origine")
-            resultat = super()._origine(q)
-            if cfg.COURSE_NOMINALE_MM is None:
-                with self.verrou:
-                    self.etat["course_mm"] = None
-                resultat = {**resultat, "course_mm": None}
-            return resultat
+            """Ordre 1 en 2 passes (écart n° 8, décision de Julien du 15/12) : sa version
+            fait une seule passe à la vitesse de l'ordre (arrêt jusqu'à 0,25 mm après le
+            galet à 5 mm/s). Ici, comme axes.py (LOGIQUE.md § 5.2) :
+              1. passe de recherche vers le galet (sautée si déjà dessus) ;
+              2. dégagement par pas de RECUL_ORIGINE_MM jusqu'au relâchement (au plus
+                 DEGAGEMENT_MAX_MM, sinon E22), puis RECUL_ORIGINE_MM de plus ;
+              3. passe lente (VITESSE_ORIGINE_LENTE_MM_S) : son arrêt fixe le 0 ;
+              4. 0 mm, puis sortie du capteur comme sa version (SORTIE_CAPTEUR_MM).
+            Galet jamais vu (passe de recherche ou lente) : E21, comme elle."""
+            self._noter(module.TRANSLATION, self.etat["position_mm"], "origine")   # n° 6
+            v_recherche = self._vitesse_recherche(q)
+            with self.verrou:
+                self.etat.update(position_mm=self.etat["position_mm"] or 0.0,
+                                 origine_faite=False, position_douteuse=True)
+            self.lire_entrees()
+            if not self.etat["capteurs"].get("fdc_origine"):
+                _log.info("origine : passe de recherche à %.3f mm/s", v_recherche)
+                self._bouger(module.TRANSLATION, -(module.COURSE_MAX_MM * 1.1), v_recherche, origine=True)
+                self._galet_vu_ou_e21("fin de course d'origine non vu sur la course maximale")
+            recule = self._degager()
+            _log.info("origine : passe lente à %.3f mm/s", cfg.VITESSE_ORIGINE_LENTE_MM_S)
+            self._bouger(module.TRANSLATION, -(recule + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM),
+                         cfg.VITESSE_ORIGINE_LENTE_MM_S, origine=True)
+            self._galet_vu_ou_e21(f"origine non confirmée par la passe lente (recul {recule:.3f} mm "
+                                  f"+ tolérance {cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM} mm)")
+            course = module.COURSE_MAX_MM if cfg.COURSE_NOMINALE_MM is not None else None
+            with self.verrou:
+                self.etat.update(position_mm=0.0, origine_faite=True, position_douteuse=False, course_mm=course)
+            _log.info("origine : position 0 fixée")
+            self._translation_abs({"position_mm": SORTIE_CAPTEUR_MM, "vitesse_mm_s": q["vitesse_mm_s"]})
+            return {"position_mm": self.etat["position_mm"], "course_mm": self.etat["course_mm"]}
+
+        def _galet_vu_ou_e21(self, texte):
+            self.lire_entrees()
+            if not self.etat["capteurs"].get("fdc_origine"):
+                self.defaut("E21", texte)
+                raise module.ErreurOrdre("E21", texte)
+
+        def _degager(self):
+            """Vers + par pas de RECUL_ORIGINE_MM jusqu'au relâchement du galet d'origine
+            (au plus DEGAGEMENT_MAX_MM, sinon E22), puis RECUL_ORIGINE_MM de plus : au
+            moins RECUL_ORIGINE_MM après le relâchement. Renvoie la distance reculée (mm)."""
+            v, pas = cfg.VITESSE_ORIGINE_DEGAGEMENT_MM_S, cfg.RECUL_ORIGINE_MM
+            recule = 0.0
+            while self.etat["capteurs"].get("fdc_origine"):
+                if recule >= cfg.DEGAGEMENT_MAX_MM:
+                    texte = (f"galet d'origine encore actionné après {recule:.2f} mm "
+                             "(moteur qui ne tourne pas, sens inversé ou capteur collé)")
+                    self.defaut("E22", texte)
+                    raise module.ErreurOrdre("E22", texte)
+                d = min(pas, cfg.DEGAGEMENT_MAX_MM - recule)
+                self._bouger(module.TRANSLATION, d, v)
+                recule += d
+                self.lire_entrees()
+            self._bouger(module.TRANSLATION, pas, v)
+            return recule + pas
 
         def _mandrin(self, serrer, q):
             """État « inconnu » avant de commander l'électrovanne (n° 3) : un ordre 5 / 6

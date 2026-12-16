@@ -88,7 +88,7 @@ def galets_config() -> dict | None:
         cfg = _config()
         return {nom: (e["mcp"], e["port"], e["bit"], e["contact"])
                 for nom, e in cfg.CAPTEURS_TRANSLATION.items()
-                if nom in (cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_FIN)}
+                if nom in (cfg.CAPTEUR_ORIGINE, cfg.CAPTEUR_COUPE)}
     except Exception:                          # noqa: BLE001
         return None
 

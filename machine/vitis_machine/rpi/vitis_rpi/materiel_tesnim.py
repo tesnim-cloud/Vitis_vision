@@ -40,6 +40,10 @@ FONCTIONS_DU_CONTRAT = ("demarrer", "impulsions", "lire_capteurs", "lire_puissan
 PERIODE_PROGRESSION_S = 0.05     # son contrat : progression() au moins toutes les 0,1 s
 
 
+# Nom du galet de coupe dans le protocole v1 et le fichier de Tesnim (PROTOCOLE.md § 7).
+CLE_PROTOCOLE_COUPE = "fdc_fin"
+
+
 class MaterielVitis:
     """Le Materiel du fichier de Tesnim, sur le PCB réel ou simulé.
 
@@ -78,7 +82,7 @@ class MaterielVitis:
             return 0
         galet = None
         if axe == cfg.AXE_TRANSLATION:
-            galet = cfg.CAPTEUR_FIN if sens_positif else cfg.CAPTEUR_ORIGINE
+            galet = cfg.CAPTEUR_COUPE if sens_positif else cfg.CAPTEUR_ORIGINE
             if lire_capteurs_bruts(self.pcb)[galet]:
                 return 0                                  # déjà sur le galet : aucun pas
         self._exciter_moteurs()
@@ -120,8 +124,13 @@ class MaterielVitis:
 
     # ── 3. lire_capteurs ────────────────────────────────────────────────────
     def lire_capteurs(self) -> dict:
-        """{"fdc_origine", "fdc_fin", "intermediaire"} : True = galet actionné (NO / NF de config.py)."""
-        return lire_capteurs_bruts(self.pcb)
+        """{"fdc_origine", "fdc_fin", "intermediaire"} : True = galet actionné (NO / NF de config.py).
+        « fdc_fin » est le nom du protocole et du fichier de Tesnim pour le galet de COUPE
+        (renommé chez nous le 15/12, CAPTEUR_COUPE = "fdc_coupe") : traduit ici."""
+        etats = lire_capteurs_bruts(self.pcb)
+        return {cfg.CAPTEUR_ORIGINE: etats[cfg.CAPTEUR_ORIGINE],
+                CLE_PROTOCOLE_COUPE: etats[cfg.CAPTEUR_COUPE],
+                cfg.CAPTEUR_INTERMEDIAIRE: etats[cfg.CAPTEUR_INTERMEDIAIRE]}
 
     # ── 4. lire_puissance ───────────────────────────────────────────────────
     def lire_puissance(self):

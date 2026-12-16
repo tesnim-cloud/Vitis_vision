@@ -3,7 +3,7 @@
 simulateur_rpi.py : la RPi simulée sur le PC (réglages FICTIFS).
 
 Depuis le 14/12/2026, le programme de la RPi est le fichier de Tesnim
-(rpi/tesnim/) sur le matériel de Julien : ce script lance simplement
+(machine/vitis_machine/protocole/) sur le matériel de Julien : ce script lance simplement
 `python -m vitis_rpi.main --simulation`. L'ancien simulateur (exécuteur + serveur
 de la nuit N8) est dans rpi/old/.
 

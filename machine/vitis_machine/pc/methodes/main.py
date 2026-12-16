@@ -22,7 +22,8 @@ PAS À PAS (bouton à côté de DÉPART, ou touche l) : le cycle s'arrête aprè
 le bouton SUIVANT. Pour les premiers essais sur la machine. ARRÊT marche toujours.
 
 Cycle d'une branche (bouton DÉPART) :
-    [ORIGINE si pas faite] → SERRER → ZÉRO ROTATION → TRANSLATION vers caméra 1 → DÉTECTION DE LA POSITION DE COUPE
+    [ORIGINE si pas faite] → SERRER → ZÉRO ROTATION → TRANSLATION vers caméra 1
+    → ANALYSE EN ROTATION (26 × 10°, une mesure par angle, retour au meilleur angle) → DÉTECTION DE LA POSITION DE COUPE
     → TRANSLATION vers la lame → COUPE → TRANSLATION vers caméra 2 → MESURE FACE COUPÉE (comparaison cam 1 / cam 2)
     → TRANSLATION vers le chargement → DESSERRER.
 """
@@ -55,6 +56,16 @@ CAM2_OBLIGATOIRE = False        # True = pas de comparaison caméra 2 → cycle 
 JOG_MAX_MM = 50.0               # [à confirmer avec Julien] déplacement manuel max en translation
 JOG_MAX_DEG = 90.0              # [à confirmer avec Julien] déplacement manuel max en rotation
 
+# ANALYSE EN ROTATION (moteur 2) devant la caméra 1 (guide de Julien du 15/12 : 26 × 10° = 260°, une image après chaque DONE)
+ROTATION_PAS_DEG = 10.0         # rotation entre 2 images
+ROTATION_NB_PAS = 26            # 26 × 10° = 260°
+ROTATION_TOLERANCE_DEG = 0.1    # écart max angle demandé / angle renvoyé (arrondi des pas : ~0,0125° par ordre)
+ATTENTE_VISION_ANGLE_S = 10.0   # temps max pour une mesure STABLE à chaque angle (sinon l'angle est sauté)
+# [À CONFIRMER par Tesnim] meilleur angle = celui où cette mesure de la face coupée PRÉDITE est la plus grande
+# ("surface", "grand_D" ou "petit_D") ; ROTATION_CHERCHER_MAX = False pour garder la plus petite.
+ROTATION_CRITERE = "surface"
+ROTATION_CHERCHER_MAX = True
+
 
 class CycleArrete(Exception):
     """ARRÊT appuyé pendant le cycle."""
@@ -72,6 +83,7 @@ class Machine:
         self.etape, self.texte = "attente", "Prêt"      # étape affichée dans la barre MACHINE
         self.erreur = None                              # dernière erreur {source, code, texte}
         self.detection = None                           # dernier résultat de détection (caméra 1)
+        self.rotation = None                            # dernière analyse en rotation (angles, meilleur angle)
         self.n_branches = 0                             # branches coupées dans cette session
         self._fil = None                                # fil du cycle
         self._stop = threading.Event()                  # ARRÊT demandé
@@ -265,7 +277,7 @@ class Machine:
             raise ErreurValidation("origine non confirmée par la RPi")
         return res
 
-    def _commande(self, nom, texte, action, verification):
+    def _commande(self, nom, texte, action, verification, pause=True):
         """
         UNE étape du cycle = UNE requête à la RPi + SA réponse vérifiée.
         action()       : appel bloquant de rpi_v1 (ACK puis DONE ; ErreurRPi sur ERR ; ErreurLiaison sur délai)
@@ -277,7 +289,8 @@ class Machine:
         verification(res)
         self.texte = f"{texte} : OK"
         print(f"[cycle] {self.texte}  {res}")
-        self._pause()                                                   # pas à pas : attendre SUIVANT
+        if pause:
+            self._pause()                                               # pas à pas : attendre SUIVANT
         return res
 
     def _pause(self):
@@ -329,6 +342,44 @@ class Machine:
             self.etape, self.texte = "erreur", "Erreur du programme PC"
             self._erreur("PC", type(e).__name__, str(e))
 
+    @staticmethod
+    def _verifier_angle(res, attendu):
+        a = res.get("angle_deg")
+        if a is None or abs(a - attendu) > ROTATION_TOLERANCE_DEG:
+            raise ErreurValidation(f"angle renvoyé {a} ° au lieu de {attendu:.2f} °")
+        return res
+
+    def _analyse_rotation(self):
+        """MOTEUR 2 : 26 rotations de 10°, une mesure caméra 1 STABLE après chaque DONE (branche immobile),
+        puis retour au MEILLEUR angle (ROTATION_CRITERE). Chaque rotation est vérifiée (angle renvoyé).
+        Pas à pas : une seule pause, après le retour au meilleur angle (pas 26 pauses)."""
+        r = self.rpi
+        mesures = []                                                    # (angle, valeur du critère, vue)
+        angle = 0.0                                                     # ZÉRO ROTATION vient d'être fait
+        for k in range(1, ROTATION_NB_PAS + 1):
+            angle = round(angle + ROTATION_PAS_DEG, 6)
+            self._commande("rotation", f"Rotation {k}/{ROTATION_NB_PAS} ({angle:.0f} deg)",
+                           lambda: r.rotation_rel(ROTATION_PAS_DEG, stabilisation_s=STABILISATION_S),
+                           lambda res, a=angle: self._verifier_angle(res, a), pause=False)
+            t_done = time.time()                                        # image prise APRÈS l'arrêt du moteur
+            v = self._attendre_vision(lambda v: v["ok"] and v["stable"], ATTENTE_VISION_ANGLE_S, t_done)
+            val = None if v is None else v.get(ROTATION_CRITERE)
+            mesures.append((angle, val, v))
+            print(f"[cycle] angle {angle:.0f} deg : {ROTATION_CRITERE} = {val}")
+        valides = [m for m in mesures if m[1] is not None]
+        if not valides:
+            raise ErreurValidation(f"rotation : aucune mesure de {ROTATION_CRITERE} sur {ROTATION_NB_PAS} angles "
+                                   "(branche dans le champ ? éclairage ? caméra 1 calibrée ?)")
+        meilleur = (max if ROTATION_CHERCHER_MAX else min)(valides, key=lambda m: m[1])
+        retour = round(meilleur[0] - angle, 6)                          # négatif : on revient en arrière
+        self.rotation = {"angles": [(a, v) for a, v, _ in mesures], "meilleur_deg": meilleur[0],
+                         "valeur": meilleur[1], "critere": ROTATION_CRITERE}
+        self._commande("rotation", f"Retour au meilleur angle {meilleur[0]:.0f} deg "
+                                   f"({ROTATION_CRITERE} = {meilleur[1]:.3f}, {len(valides)}/{ROTATION_NB_PAS} angles mesures)",
+                       lambda: r.rotation_rel(retour, stabilisation_s=STABILISATION_S),
+                       lambda res: self._verifier_angle(res, meilleur[0]))
+        return meilleur[0]
+
     def _detection_position_coupe(self, pos_cam1, apres):
         """DÉTECTION (vision PC) : position de coupe en mm + catégorie, diamètres, surface. Vérifiée avant la suite."""
         self._etape("detection", "Detection de la position de coupe (camera 1)")
@@ -363,6 +414,7 @@ class Machine:
         res = self._commande("camera1", "Translation vers la camera 1",
                              lambda: r.translation_abs(POS_CAMERA1_MM, stabilisation_s=STABILISATION_S),
                              lambda res: self._verifier_position(res, POS_CAMERA1_MM))
+        self._analyse_rotation()                                        # moteur 2 : 26 × 10°, puis meilleur angle
         t_done = time.time()                                            # une image prise APRÈS l'arrêt
         cmp_avant = (self._vue or {}).get("cmp_branche")
         d = self._detection_position_coupe(res["position_mm"], t_done)  # vérifiée : sinon on n'avance pas

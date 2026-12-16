@@ -1,12 +1,12 @@
 # Logique du programme de la RPi 5 (machine vision 1)
 
-Écrit le 10/12/2026 (tâche de nuit N1, sans Julien). Statut : **brouillon**, à reprendre après le banc du 11/12.
+Écrit le 10/12/2026 (tâche de nuit N1, sans Julien). **Mis à jour le 15/12/2026** : depuis le 14/12, le réseau et le service d'ordres sont le fichier de Tesnim (`machine/vitis_machine/protocole/rpi_serveur_julien.py`) ; les § 1 et 2 décrivent l'architecture actuelle. Les § 3 et suivants (états, translation, sécurités) restent la logique de référence, mise en œuvre dans `axes.py` (essais) et dans `materiel_tesnim.py` / `reglages_tesnim.py` (programme).
 Interface avec le PC : `PROTOCOLE.md` (référence). Réglages : `vitis_rpi/config.py`. Exigences : `memoire/EXIGENCES.md`.
 Inspiration (sans copie) : `Vitis-Optima/indus_V3/LOGIQUE.md`. Statuts : [D] décision de Julien, [H] choix de l'assistant.
 
 ## 1. En une page
 - La RPi exécute des **ordres** du PC (0 à 10, `PROTOCOLE.md` § 5). Le PC mène le cycle [D 10/12].
-- Trois couches : pilotage technique (`materiel`, `impulsions`, `axes`, `actionneurs`), service d'ordres (`executeur`), transport (`serveur`). Chacune se teste seule.
+- Trois couches : transport et service d'ordres = **fichier de Tesnim** (`Serveur`, `Service`, `machine/vitis_machine/protocole/rpi_serveur_julien.py`), entouré par `reglages_tesnim.py` (réglages de `config.py`, contournements, origine en 2 passes, règles des EV) ; pilotage technique = `materiel_tesnim.py` (ses 7 fonctions) sur `materiel`, `impulsions`. Lancement et arrêt sûr : `main.py`. L'ancien exécuteur / serveur / actionneurs est dans `rpi/old/`.
 - Un seul processus, des fils, des files `queue.Queue` (`PROTOCOLE.md` § 12).
 - Matériel : translation sur le driver 2 (vis : pas 2 mm, avance 8 mm par tour [H] ; 3 galets), rotation sur le driver 1 (sans capteur, infinie), EV mandrin et coupe (1 bobine), contact de KM1 (optionnel, pas câblé au 10/12).
 - **Pas de butée mécanique après les fins de course** [D 09/12] : la translation est l'axe dangereux. Tout ce document en découle.
@@ -15,8 +15,7 @@ Inspiration (sans copie) : `Vitis-Optima/indus_V3/LOGIQUE.md`. Statuts : [D] dé
 | Fil | Rôle | Échange |
 |---|---|---|
 | principal (`main`) | démarrage, mise en sécurité finale (`finally`) | lance et arrête les autres |
-| réseau (`serveur`) | lit les lignes, répond `HELLO` / `PONG`, chien de garde, écrit les réponses et `EVT` | file d'ordres → exécuteur ; file de sortie ← tous |
-| exécuteur | un ordre à la fois : vérifie, `ACK`, exécute, `DONE` / `ERR`, base | lit la file d'ordres ; `ETAT` et `ARRET` traités tout de suite (§ 6) |
+| serveur de Tesnim (`serveur-tesnim`) | lit les lignes, `HELLO` / `PONG`, chien de garde, réponses et `EVT` ; son `Service` traite un ordre à la fois (vérifie, `ACK`, exécute, `DONE` / `ERR`) | `ETAT` et `ARRET` traités tout de suite (§ 6) |
 | entrées | lit les MCP à 1 kHz (V3 l. 471), anti-rebond, détecte les changements, puissance (KM1), relecture des MCP ; pose le drapeau d'arrêt sur coupure de puissance et sur E30. [H, N6] L'arrêt sur fin de course pendant un mouvement est fait par `axes.py` (lectures brutes, § 5.3) | drapeau d'arrêt ; `EVT CAPTEUR` / `PUISSANCE` ; défauts E12, E22 (deux fins de course au repos), E30 |
 | impulsions | un fil par mouvement : pas sur PUL, rampe, budget de pas | drapeau d'arrêt ; compteur de pas lu sous verrou |
 

@@ -17,7 +17,7 @@ Pour Julien ou Tesnim, sur la machine réelle. Ordre à respecter. Chaque essai 
 - [ ] Service arrêté : `sudo systemctl stop vitis-rpi.service` (s'il est installé).
 - [x] **Plaque des moteurs** (14/12, Julien) : 2 × StepperOnline 24IP65-30, NEMA 24, 3,0 N·m, **5,0 A** par phase.
 - [x] **Réglage des DM860T (StepperOnline, notice `rpi/docs/DM860T_V3.0.pdf`)** (14/12, Julien, les deux pareils) : **4,86 A efficace (RMS)** sur le tableau SW1-SW3 (précisé par Julien le 14/12) ; **6400 pas/tr** sur les deux (`PAS_PAR_TOUR` de config.py mis à jour). Courant à l'arrêt (SW4) : à décider à l'essai 3 (échauffement).
-- **Vitesses (15/12)** : tous les essais envoient les pas en **tx_pulse**. Plafond 8 000 pas/s [H] = 10 mm/s (essai 2 : aucun pas perdu à 21 333 pas/s). Essais 3 et 4 (config.py) : 5 mm/s (recherche de l'origine, passe rapide, défaut), 0,2 mm/s (passe lente qui fixe le 0). 300 mm prennent environ 1 min. **Saccades à 10 mm/s (essai 3, 15/12)** : trou entre deux paquets de pas, corrigé le 15/12 (un paquet d'avance en file, comme les essais 1 et 2). Un arrêt sur galet arrive jusqu'à 0,1 s plus tard (0,5 mm à 5 mm/s). La position d'un galet est notée à la lecture (1 000 par s) : 0,005 mm à 5 mm/s.
+- **Vitesses (15/12)** : tous les essais envoient les pas en **tx_pulse**. Plafond 8 000 pas/s [H] = 10 mm/s (essai 2 : aucun pas perdu à 21 333 pas/s). Essais 3 et 4 (config.py) : 5 mm/s (recherche de l'origine, passe rapide, défaut), 0,2 mm/s (passe lente qui fixe le 0). 300 mm prennent environ 1 min. **Saccades à 10 mm/s (essai 3, 15/12)** : trou entre deux paquets de pas, corrigé le 15/12 (un paquet d'avance en file, comme les essais 1 et 2) ; vérifié par Julien : aucune saccade jusqu'à 50 mm/s. Plafond gardé à 10 mm/s : un galet d'origine ou de fin ne doit **jamais être dépassé** (arrêt jusqu'à v x 0,1 s plus loin) ; dépassé = défaut E22. Un arrêt sur galet arrive jusqu'à 0,1 s plus tard (0,5 mm à 5 mm/s). La position d'un galet est notée à la lecture (1 000 par s) : 0,005 mm à 5 mm/s.
 
 ## 1. Essai 0 : le système est-il prêt ? (aucun mouvement)
 `python3 essais/essai_00_verification_systeme.py` → tout OK, sauf PC / Internet si absents. Corriger les ÉCHEC avant de continuer.
@@ -59,10 +59,18 @@ Sans menu : prise d'origine, puis avance jusqu'au galet de fin (mesurer **avant*
 
 ## 6. Essai 4 : distances entre les galets (lanceur, choix 4)
 Après l'essai 3.
-1. Mesurer à la main la place libre après chaque galet (fin et origine).
+1. Mesurer à la main la place libre après chaque galet (coupe et origine ; 15/12 : environ 10 mm, `SURCOURSE_GALET_MM`).
 2. Prise d'origine, puis N allers-retours lents entre les galets (3 par défaut). Le chariot s'arrête sur chaque galet, comme en production.
-3. Bilan : origine ↔ intermédiaire ↔ fin dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
+3. Bilan : origine ↔ intermédiaire ↔ coupe dans les deux sens (moyenne, mini, maxi, dispersion), écart aller / retour de chaque capteur (largeur actionnée ou hystérésis, plus le jeu de la vis), distance d'arrêt après chaque galet.
 **Reporter** : `COURSE_NOMINALE_MM`, `POSITION_INTERMEDIAIRE_MM`, `TOLERANCE_INTERMEDIAIRE_MM`, `COURSE_MAX_RECHERCHE_MM`. Durée : 2 × N × course / vitesse (à 5 mm/s, vitesse proposée, environ 2 min par aller-retour sur 270 mm).
+
+## 6 bis. Essai 5 : validation de la translation (lanceur, choix 5)
+Les essais 3 et 4 en un seul lancement, sans réglage (15/12). Fermer le programme de Tesnim, puis taper `VALIDATION`.
+1. Origine chronométrée (objectif 90 s [H]).
+2. 3 allers-retours à 5 mm/s entre le galet d'origine et le galet de **coupe** (ancien « fin », renommé le 15/12).
+3. Bilan : course comparée à `COURSE_NOMINALE_MM` (± 0,5 mm [H]), intermédiaire dans les deux sens (galet à roulette : position selon le sens), arrêt après chaque galet au plus `SURCOURSE_GALET_MM` / 2 et galet encore actionné (**origine et coupe jamais dépassés**), origine revue au retour.
+4. Origine finale. Durée : environ 8 min.
+**Reporter** : les lignes « CONFIG PROPOSÉE » (intermédiaire, tolérance, course si l'écart est en échec).
 
 ## 7. Électrovannes : temps réels
 Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --adresse 0.0.0.0` ou sur 192.168.10.2) : ordres 5, 6, 7. Chronométrer la fermeture des mors et la course de la lame ; reporter `TEMPS_MANOEUVRE_MANDRIN_S`, `TEMPS_COUPE_S` si les valeurs de la V3 ne suffisent pas.
@@ -70,7 +78,7 @@ Avec `outils/maintenance.py` (programme lancé : `python3 -m vitis_rpi.main --ad
 ## 8. Mise en service
 - `python3 -m vitis_rpi.main` : écoute sur 192.168.10.2:5005. Le PC de Tesnim se connecte avec `client_pc/vitis_client.py`.
 - Si tout va bien : installer le service (README § Service).
-- Commiter `config.py` depuis la RPi (Julien) avec les valeurs mesurées et la date, pour que le dépôt garde les vrais réglages.
+- Commiter `config.py` (Tesnim, depuis le 15/12) avec les valeurs mesurées et la date, pour que le dépôt garde les vrais réglages.
 
 ## Ce qui reste « à vérifier » après ces essais
 La liste est affichée par `python3 -m vitis_rpi.main --verifier` et écrite dans le journal à chaque démarrage. Hors essais : jeu de la vis (précision 0,1 mm visée), positions de la caméra 1, de la lame et de la caméra 2 dans le repère de la translation (à donner à Tesnim).

@@ -61,7 +61,7 @@ class CablageSimule:
     km1_contact: str = field(default_factory=lambda: cfg.KM1_CONTACT)
 
     # Géométrie FICTIVE (mm), repère du protocole : 0 = galet d'origine.
-    course_mm: float = 300.0                 # galet de fin actionné à partir d'ici
+    course_mm: float = 300.0                 # galet de coupe actionné à partir d'ici
     position_intermediaire_mm: float = 150.0
     largeur_intermediaire_mm: float = 2.0    # zone où le galet intermédiaire est actionné
     hysteresis_mm: float = 0.5               # relâchement des galets d'origine et de fin
@@ -93,7 +93,7 @@ class MaterielSimule(InterfaceMateriel):
         self.pas_emis = {n: 0 for n in cfg.DRIVERS_PCB}   # fronts descendants reçus
         self.puissance = True
         self.sortie_de_course = False
-        self._galet = {cfg.CAPTEUR_ORIGINE: False, cfg.CAPTEUR_FIN: False}
+        self._galet = {cfg.CAPTEUR_ORIGINE: False, cfg.CAPTEUR_COUPE: False}
         self._mettre_a_jour_galets()
         # Pannes injectables.
         self.panne_i2c = False
@@ -153,9 +153,9 @@ class MaterielSimule(InterfaceMateriel):
         elif x > c.hysteresis_mm:
             self._galet[cfg.CAPTEUR_ORIGINE] = False
         if x >= c.course_mm:
-            self._galet[cfg.CAPTEUR_FIN] = True
+            self._galet[cfg.CAPTEUR_COUPE] = True
         elif x < c.course_mm - c.hysteresis_mm:
-            self._galet[cfg.CAPTEUR_FIN] = False
+            self._galet[cfg.CAPTEUR_COUPE] = False
 
     def capteur_actionne(self, nom: str) -> bool:
         """État PHYSIQUE d'un galet (avant câblage, polarité, pannes)."""
@@ -447,6 +447,7 @@ REGLAGES_SIMULATEUR = {
     "VITESSE_ORIGINE_RAPIDE_MM_S": 30.0,
     "VITESSE_ORIGINE_LENTE_MM_S": 10.0,
     "VITESSE_ORIGINE_RECHERCHE_MM_S": 10.0,
+    "VITESSE_ORIGINE_DEGAGEMENT_MM_S": 10.0,
     "VITESSE_ROTATION_DEFAUT_DEG_S": 180.0,
     "VITESSE_ROTATION_DEMARRAGE_DEG_S": 10.0,
     "DUREE_RAMPE_ROTATION_S": 0.2,

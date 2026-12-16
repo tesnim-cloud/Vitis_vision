@@ -30,9 +30,11 @@ AXE_ROTATION = "rotation"         # M2, sur le chariot, sans capteur (D 09/12)
 AXES = (AXE_TRANSLATION, AXE_ROTATION)
 
 CAPTEUR_ORIGINE = "fdc_origine"          # noms repris de P § 7 (champ "capteurs")
-CAPTEUR_FIN = "fdc_fin"
+# Galet du bout côté lame : « fin » renommé « coupe » (Julien, 15/12). Le protocole v1 et le
+# fichier de Tesnim l'appellent encore "fdc_fin" : traduit dans materiel_tesnim.lire_capteurs.
+CAPTEUR_COUPE = "fdc_coupe"
 CAPTEUR_INTERMEDIAIRE = "intermediaire"
-CAPTEURS = (CAPTEUR_ORIGINE, CAPTEUR_FIN, CAPTEUR_INTERMEDIAIRE)
+CAPTEURS = (CAPTEUR_ORIGINE, CAPTEUR_COUPE, CAPTEUR_INTERMEDIAIRE)
 
 EV_MANDRIN = "mandrin"
 EV_COUPE = "coupe"
@@ -145,7 +147,10 @@ PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 # Plafond de toutes les vitesses (pas/s). V3 : 1 324 pas/s au plus haut essai (fil Python).
 # 15/12, essai 2 (tx_pulse, translation) : 21 333 pas à 21 333 pas/s donnent 26,12 mm, soit
 # les 3,33 tours attendus (7,85 mm/tr) : aucun pas perdu à cette vitesse.
-# [H] 8 000 pas/s (10 mm/s à 8 mm/tr ; 75 tr/min) : marge large. À CONFIRMER : essai 1 (vitesses).
+# 15/12 (Julien) : aucune saccade jusqu'à 50 mm/s (40 000 pas/s) après la correction des paquets.
+# [H] Gardé à 8 000 pas/s (10 mm/s) : un arrêt sur galet arrive jusqu'à v x 0,1 s plus loin
+# (1 mm à 10 mm/s, 5 mm à 50 mm/s) et un galet d'origine ou de fin ne doit jamais être dépassé.
+# À monter seulement avec la surcourse des galets mesurée (rampe d'approche près des bouts).
 FREQUENCE_PAS_MAX_SPS = 8000
 
 # Méthode d'émission des pas (impulsions.py) :
@@ -184,22 +189,33 @@ ATTENTE_MAX_SANS_CONTROLE_S = 0.01
 # 7,4 à 7,8 mm par tour (26,12 mm pour 3,33 tours ; 9,89 mm pour 1,33 tour).
 # 8 mm = pas de 2 mm x 4 filets (vis du type Tr8x8). Confirmé le 15/12 (essai 2, pied à
 # coulisse tenu à la main) : 5 tours = 39,27 mm (7,85 mm/tr) ; -10 mm = 9,91 mm (-0,9 %).
-# À AFFINER : comparateur sur support fixe, grande distance (essai 2).
+# Comparateur sur support fixe : abandonné (Julien, 15/12) ; 8 mm gardé.
 PAS_VIS_MM = 8.0
 
 # Course entre l'origine (0) et le fin de course de fin. None = inconnue : toute
 # translation (ordres 2 et 3) est refusée (E11) tant qu'elle n'est pas écrite ici.
-# Essai 3 du 15/12 à 10 mm/s : galet de fin vu à 268,78 mm (confirmé par Julien). Mesure avant la correction des saccades, galet situé à 0,5 mm près.
-# Essai 3 du 15/12 (Tesnim) à 2 mm/s : galet de fin vu à 268,62 mm, arrêt 0,151 mm après le galet, place libre 2 mm
-# (rapport essais/resultats/essai_03_2026-12-15_154325.txt). Valeur retenue : 268,6 mm.
+# Essai 3 du 15/12 à 10 mm/s : galet de coupe vu à 268,78 mm (avant la correction des saccades,
+# à 0,5 mm près), puis 268,99 mm (après, à 0,01 mm près). Galet à roulette : position vue
+# selon le sens d'arrivée ; ici toujours en allant vers la fin (Julien, 15/12).
+# COPIE vitis_machine (Tesnim) : on garde la mesure de Tesnim, plus prudente (limite haute plus basse de 0,4 mm).
+# Essai 3 du 15/12 (Tesnim, 2 mm/s) : galet de fin vu à 268,62 mm. Julien : 269,0 (10 mm/s).
 COURSE_NOMINALE_MM = 268.6
+
+# Surcourse des galets d'origine et de coupe : place encore libre après leur actionnement
+# (Julien, 15/12, à la main : environ 10 mm des deux côtés). Un arrêt sur galet doit rester
+# loin en deçà : au plus la moitié [H] (vitesse max x 2 paliers tx_pulse, contrôlé plus bas).
+SURCOURSE_GALET_MM = 10.0
 
 # Limites logicielles : cible autorisée dans [MARGE, course − MARGE]. [H] À VÉRIFIER.
 MARGE_LIMITE_LOGICIELLE_MM = 1.0
 
 # Position du capteur intermédiaire dans le repère (mm). None = inconnue : pas de
-# contrôle de cohérence. À MESURER (essai_03).
-POSITION_INTERMEDIAIRE_MM = 135.8         # essai 3 du 15/12 (Tesnim, 2 mm/s) : actionné à 135,76, relâché à 140,77 mm
+# contrôle de cohérence, et la coupe (ordre 7) est refusée.
+# Essai 3 du 15/12 par Tesnim, à 2 mm/s : actionné à 135,76 mm, relâché à 140,77 mm
+# (relevé dans sa copie machine/vitis_machine/rpi/vitis_rpi/config.py). Elle y notait
+# aussi course 268,6 et recherche 295 : non repris, la course de Julien (268,99 mm à
+# 0,01 mm près, après correction des saccades) est plus précise.
+POSITION_INTERMEDIAIRE_MM = 135.8
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
 
 # Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS = 8 000 pas/s = 10 mm/s à 8 mm/tr).
@@ -215,12 +231,14 @@ VITESSE_ORIGINE_LENTE_MM_S = 0.2         # [H] 160 pas/s, arrêt à 0,01 mm prè
 # vitesse lente sur toute la course (400 mm à 0,2 mm/s : 33 min). Puis recul et passe lente :
 # la précision du 0 ne dépend pas de cette vitesse. Arrêt jusqu'à 0,5 mm après le galet (2 paliers à 5 mm/s).
 VITESSE_ORIGINE_RECHERCHE_MM_S = 5.0     # [H] 4 000 pas/s ; 270 mm en 1 min (15/12). À VÉRIFIER
+# Dégagement du galet d'origine et recul : ne fixent pas le 0 (Julien, 15/12 : plus vite).
+VITESSE_ORIGINE_DEGAGEMENT_MM_S = 2.0    # [H] 1 600 pas/s ; avant : 0,2 mm/s (~30 s de plus). À VÉRIFIER
 RECUL_ORIGINE_MM = 2.0                   # [H] doit relâcher le galet. À VÉRIFIER
 TOLERANCE_CONFIRMATION_ORIGINE_MM = 3.0  # [H] hystérésis du galet (V3 : 10° nécessaires, l. 377-381). À VÉRIFIER
 DEGAGEMENT_MAX_MM = 5.0                  # [H] galet encore actionné après ça → E22 (moteur qui ne tourne pas). À VÉRIFIER
 # Distance maximale parcourue en cherchant l'origine (budget de pas, borne dure).
-# Doit dépasser la course réelle : course de l'essai 3 (268,6 mm) + 10 % (15/12).
-COURSE_MAX_RECHERCHE_MM = 295.0
+# Doit dépasser la course réelle : course de l'essai 3 (268,8 mm) + 10 % (15/12).
+COURSE_MAX_RECHERCHE_MM = 295.0   # copie vitis_machine : 268,6 + 10 %
 # Marge avant la position enregistrée à partir de laquelle la passe rapide ralentit
 # (seulement si l'état enregistré est fiable, LOGIQUE.md § 4). [H]
 MARGE_ORIGINE_RAPIDE_MM = 10.0
@@ -259,7 +277,7 @@ ANGLE_MAX_PAR_ORDRE_DEG = 3600.0         # [H] borne d'un ordre 4 (10 tours)
 # NF : actionné = niveau 1, fil coupé = vu actionné = arrêt (le plus sûr).
 CAPTEURS_TRANSLATION = {
     CAPTEUR_ORIGINE: {"mcp": 0x26, "port": "B", "bit": 3, "contact": "NF"},
-    CAPTEUR_FIN: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NF"},
+    CAPTEUR_COUPE: {"mcp": 0x26, "port": "B", "bit": 2, "contact": "NF"},
     CAPTEUR_INTERMEDIAIRE: {"mcp": 0x26, "port": "B", "bit": 4, "contact": "NF"},
 }
 
@@ -323,12 +341,11 @@ NOM_SERVICE_V3 = "vitis-optima.service"   # V3 l. 83 : ne doit pas tourner (D 10
 
 A_VERIFIER = {
     "DIR_SENS_POSITIF": "rotation seulement : sens + à convenir avec Tesnim (translation mesurée le 15/12)",
-    "PAS_VIS_MM": "essai_02 : affiner 8 mm/tr au comparateur fixe, sur grande distance (15/12 : 7,85 à 7,93 à la main)",
     "FREQUENCE_PAS_MAX_SPS": "essai_01 : plus haute vitesse propre",
     "METHODE_IMPULSIONS": "essai_01 (vitesses) : \"train\" (tx_pulse) sans à-coups au moteur ? sinon \"fil\"",
     "DUREE_SEGMENT_TRAIN_S": "essai_01 (vitesses) : palier de 0,05 s [H] (retard d'arrêt, raccord entre paliers)",
-    "COURSE_NOMINALE_MM": "essai_03 à 5 mm/s : affiner 268,8 mm (mesuré à 10 mm/s le 15/12)",
-    "POSITION_INTERMEDIAIRE_MM": "essai_04 : position du capteur intermédiaire (ou essai_03)",
+    "COURSE_NOMINALE_MM": "essai_03 à 5 mm/s : 269,0 mm mesuré à 10 mm/s le 15/12 ; confirmer à 5 mm/s",
+    "POSITION_INTERMEDIAIRE_MM": "135,8 mesuré par Tesnim (essai 3, 15/12, 2 mm/s) : confirmer à l'essai_04",
     "TOLERANCE_INTERMEDIAIRE_MM": "essai_04 : hystérésis + jeu + dispersion du capteur intermédiaire",
     "COURSE_MAX_RECHERCHE_MM": "essai_03 : doit dépasser la course réelle",
     "DEPASSEMENT_APPROCHE_MM": "essai_02 : +D puis -D, le retour donne le jeu à l'inversion (vis + coupleur)",
@@ -484,6 +501,7 @@ def verifier_config() -> None:
                 "TOLERANCE_INTERMEDIAIRE_MM", "VITESSE_TRANSLATION_DEFAUT_MM_S",
                 "VITESSE_TRANSLATION_DEMARRAGE_MM_S", "DUREE_RAMPE_TRANSLATION_S",
                 "VITESSE_ORIGINE_RAPIDE_MM_S", "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_ORIGINE_RECHERCHE_MM_S",
+                "VITESSE_ORIGINE_DEGAGEMENT_MM_S",
                 "RECUL_ORIGINE_MM",
                 "TOLERANCE_CONFIRMATION_ORIGINE_MM", "DEGAGEMENT_MAX_MM", "COURSE_MAX_RECHERCHE_MM",
                 "MARGE_ORIGINE_RAPIDE_MM", "DEPASSEMENT_APPROCHE_MM",
@@ -528,7 +546,7 @@ def verifier_config() -> None:
     vmax_mm, vmax_deg = vitesse_max_mm_s(), vitesse_max_deg_s()
     for nom in ("VITESSE_TRANSLATION_DEFAUT_MM_S", "VITESSE_ORIGINE_RAPIDE_MM_S",
                 "VITESSE_ORIGINE_LENTE_MM_S", "VITESSE_ORIGINE_RECHERCHE_MM_S",
-                "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
+                "VITESSE_ORIGINE_DEGAGEMENT_MM_S", "VITESSE_TRANSLATION_DEMARRAGE_MM_S"):
         if globals()[nom] > vmax_mm + 1e-9:
             erreurs.append(f"{nom} = {globals()[nom]} mm/s > plafond {vmax_mm:.3f} mm/s "
                            f"(FREQUENCE_PAS_MAX_SPS)")
@@ -537,6 +555,11 @@ def verifier_config() -> None:
             erreurs.append(f"{nom} = {globals()[nom]} °/s > plafond {vmax_deg:.1f} °/s")
     if not VITESSE_ORIGINE_LENTE_MM_S < VITESSE_ORIGINE_RAPIDE_MM_S:
         erreurs.append("VITESSE_ORIGINE_LENTE_MM_S doit être < VITESSE_ORIGINE_RAPIDE_MM_S")
+    # Dégagement en « train » : jusqu'à 2 paliers de plus après le relâchement ; la passe lente
+    # (budget recul + tolérance) doit couvrir ce surplus.
+    if METHODE_IMPULSIONS_AXES == "train" and \
+            VITESSE_ORIGINE_DEGAGEMENT_MM_S * 2 * DUREE_SEGMENT_TRAIN_S >= TOLERANCE_CONFIRMATION_ORIGINE_MM:
+        erreurs.append("VITESSE_ORIGINE_DEGAGEMENT_MM_S trop haute pour TOLERANCE_CONFIRMATION_ORIGINE_MM")
     if not VITESSE_ORIGINE_LENTE_MM_S <= VITESSE_ORIGINE_RECHERCHE_MM_S <= VITESSE_ORIGINE_RAPIDE_MM_S:
         erreurs.append("VITESSE_ORIGINE_RECHERCHE_MM_S doit être entre la vitesse lente et la rapide")
     if not VITESSE_TRANSLATION_DEMARRAGE_MM_S <= VITESSE_TRANSLATION_DEFAUT_MM_S:
@@ -546,6 +569,12 @@ def verifier_config() -> None:
     # Impulsion haute plus courte qu'une demi-période à la fréquence maximale (V3 l. 697).
     if MOTEUR_LARGEUR_IMPULSION_US * 1e-6 >= 0.5 / FREQUENCE_PAS_MAX_SPS:
         erreurs.append("MOTEUR_LARGEUR_IMPULSION_US trop grand pour FREQUENCE_PAS_MAX_SPS")
+
+    # ── Galets jamais dépassés (Julien, 15/12) : arrêt à la vitesse max ≤ moitié de la surcourse
+    arret_max_mm = vmax_mm * 2 * DUREE_SEGMENT_TRAIN_S
+    if arret_max_mm > SURCOURSE_GALET_MM / 2:
+        erreurs.append(f"arrêt sur galet jusqu'à {arret_max_mm:.2f} mm à {vmax_mm:.1f} mm/s : plus que la "
+                       f"moitié de SURCOURSE_GALET_MM ({SURCOURSE_GALET_MM} mm). Baisser FREQUENCE_PAS_MAX_SPS")
 
     # ── Géométrie de la translation
     if COURSE_NOMINALE_MM is not None:

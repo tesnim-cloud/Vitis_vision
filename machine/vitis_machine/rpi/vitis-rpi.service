@@ -1,23 +1,23 @@
 # vitis-rpi.service : lance le programme de la RPi au démarrage (machine vision 1).
 # Modèle : indus_V3/vitis-optima.service (memoire/10). Installation : rpi/README.md.
 #
-# Utilisateur bebl et clone complet dans /home/bebl/Desktop/Vitis_vision
-# (relevés sur la RPi par Julien le 14/12/2026). À adapter si le dépôt bouge.
+# User et WorkingDirectory sont remplacés par service.sh selon l'endroit
+# du dépôt (sur la RPi de la machine : bebl, /home/bebl/Desktop/Vitis_vision, relevé le 14/12/2026).
 #
-#   sudo cp vitis-rpi.service /etc/systemd/system/
-#   sudo systemctl daemon-reload
-#   sudo systemctl enable --now vitis-rpi.service
+# Ne pas copier ce fichier à la main : sh service.sh installer (User et
+# WorkingDirectory sont remplis d'après l'endroit du dépôt). Ensuite :
+#   sh service.sh maj        après un git pull (vérifie, puis redémarre)
+#   sh service.sh etat       tourne ? journal
+#   sh service.sh arreter    avant un essai de banc ; sh service.sh demarrer après
 #   journalctl -u vitis-rpi.service -f        (journal en direct ; aussi rpi/logs/)
-#
-# Essais (rpi/essais/) et service ne tournent jamais ensemble :
-#   sudo systemctl stop vitis-rpi.service     avant un essai
-#   sudo systemctl start vitis-rpi.service    après
 
 [Unit]
 Description=Vitis Optima machine vision 1 : programme de la RPi (esclave du PC vision)
 # L'écoute se fait sur l'adresse Ethernet 192.168.10.2 : attendre le réseau.
 Wants=network-online.target
 After=network-online.target
+# Ne jamais abandonner les relances (câble absent au démarrage, I2C pas prêt...).
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -27,11 +27,14 @@ WorkingDirectory=/home/bebl/Desktop/Vitis_vision/machine/vitis_machine/rpi
 ExecStart=/usr/bin/python3 -m vitis_rpi.main --sans-console
 Environment=PYTHONUNBUFFERED=1
 
-# Relance sur erreur (bus I2C, adresse Ethernet pas encore prête : code 4).
-# Pas de relance sur config.py incorrect (2) ni autre programme sur le PCB (3).
+# Relance sur erreur, toutes les 5 s, sans limite : bus I2C, adresse Ethernet pas
+# encore prête (4), essai de banc qui occupe le PCB (3 : le service revient seul
+# quand l'essai est fini ; il ne touche à rien tant que le PCB est pris).
+# Pas de relance sur config.py incorrect ou fichier de Tesnim incompatible (2) :
+# rien ne changerait sans intervention ; le journal dit pourquoi.
 Restart=on-failure
 RestartSec=5
-RestartPreventExitStatus=2 3
+RestartPreventExitStatus=2
 
 # Arrêt : SIGTERM, main.py remet relais et moteurs en sécurité.
 KillSignal=SIGTERM

@@ -20,7 +20,7 @@ Gravité : **critique** = sécurité, ou RPi bloquée jusqu'au redémarrage ; **
 | 5 | important | 347, 449, 517, 527, 596, 603 | 4.5 | **Durées mesurées sur l'heure murale** (`time.time()`). Un saut d'heure (synchronisation NTP après le démarrage, RPi sans pile d'horloge, à vérifier) fausse le chien de garde : saut en avant = E24 intempestif ; saut en arrière = chien de garde aveugle (liaison perdue non vue). L'E25 (`threading.Timer`) n'est pas touché. | lu | Dans son fichier, `time.time()` ne sert qu'aux durées (les heures passent par `datetime`) : `reglages_tesnim` peut remplacer `module.time` par un objet dont `time()` = `time.monotonic()`. À faire en N3. À lui signaler. |
 | 6 | important | 319-328 | CLAUDE.md rpi (règle), 6.6 | **Position enregistrée après l'ordre seulement, et jamais sur ERR** (E20, E23, E24…). Règle de la RPi : dernière position connue **et** destination notées **avant** chaque mouvement. Déjà contourné en partie : `materiel_tesnim` note axe, pas, sens et heure avant chaque train d'impulsions (`mouvement_en_cours.json`). Manquent la position de départ en mm et la destination. | lu | `ServiceVitis._bouger` (ou `_translation_abs`) : écrire position de départ et cible avant d'appeler le sien. À faire en N3. |
 | 7 | important | 477, 565-567 | 6.3 | **Réponse rangée sous la session courante, pas sous celle de l'ordre.** PC qui redémarre (nouvelle session) pendant un ordre long : le DONE de l'ancien ordre est rangé sous la nouvelle session. Quand le nouveau programme atteint le même `id` (rpi_v1 recommence à 1), il reçoit l'ancien DONE : **l'ordre n'est pas fait**, le PC le croit fait (translation, coupe). | lu | Sous-classe de `Serveur` : session notée à l'ACK, réponse rangée sous cette session. À faire en N3 si simple. À lui signaler. |
-| 8 | important | 383-399 | 5 (ordre 1) | **Origine en une seule passe**, à la vitesse de l'ordre 1, sans approche lente ni confirmation (`config.py` prévoit `VITESSE_ORIGINE_LENTE_MM_S`, recul, confirmation). Répétabilité de l'origine = vitesse × délai de détection (lecture à 1 kHz, 2 lectures). À 0,3 mm/s : moins de 1 µm (0,3 mm/s × 2 ms), sans gravité ; l'écart grandit avec la vitesse après l'essai 1. | lu | Possible dans `ServiceVitis._origine` (passe rapide, recul, passe lente). Choix de Julien (question 1 du suivi). |
+| 8 | important | 383-399 | 5 (ordre 1) | **Origine en une seule passe**, à la vitesse de l'ordre 1, sans approche lente ni confirmation (`config.py` prévoit `VITESSE_ORIGINE_LENTE_MM_S`, recul, confirmation). Répétabilité de l'origine = vitesse × délai de détection (lecture à 1 kHz, 2 lectures). À 0,3 mm/s : moins de 1 µm (0,3 mm/s × 2 ms), sans gravité ; l'écart grandit avec la vitesse après l'essai 1. | lu | **Contourné le 15/12 (16:00)** : `ServiceVitis._origine` (recherche, dégagement + recul, passe lente) et `duree_max` (D Julien 15/12, voir § 4). À lui signaler. |
 | 9 | important | 364-366, 295 | 5 (ordres 2, 3) | **Cible sous `JEU_MM` atteinte en descendant : dépassement sous 0** (cible − jeu < 0) → galet d'origine actionné → arrêt et défaut E20. Ex. : depuis 50 mm, ordre 2 à 0,2 mm avec un jeu de 0,5 mm. Son `verifier()` accepte toute cible de 0 à la course. | lu | `ServiceVitis.verifier` : refus E11 (texte clair) si cible < `JEU_MM` et qu'on descend. À faire en N3. À lui signaler (bornes réelles : `JEU_MM` à la course). |
 | 10 | important | 222-228, 247-248, 509 | 4.4 | **Défaut répété = EVT DEFAUT à chaque appel.** E22 (deux galets actionnés) envoie un EVT complet 50 fois par seconde tant que la cause dure ; or avec des galets NF, un fil commun coupé donne exactement ce cas. E30 : un EVT par seconde. Le PC est noyé. | lu | `ServiceVitis.defaut` : EVT seulement si le code est nouveau. À faire en N3. À lui signaler. |
 | 11 | mineur | 331-332, 353-354 | 8 | **Code d'ERR trompeur** : un mouvement arrêté par E24, E25, E22 ou E12 finit en `ERR E23 « ordre interrompu par l'ordre 8 »`. Le vrai code est dans `etat.defauts`. | lu | Possible dans `ServiceVitis` (lire `defauts` avant de lever). À lui signaler. |
@@ -57,7 +57,7 @@ Gravité : **critique** = sécurité, ou RPi bloquée jusqu'au redémarrage ; **
 - Translation et rotation ensemble : impossible (un ordre à la fois). Code reçu exécuté : jamais (que des nombres).
 
 ## 4. Pour la tâche N3 (contournements dans notre code, sans toucher son fichier)
-Par ordre de priorité : n° 2, 1, 3, 4, 5, 10, 9, 6, 15, puis 7, 11, 16, 18 si simple. Chaque contournement a son test (essais ci-dessus à reprendre dans `rpi/tests/test_tesnim.py`). Le n° 8 attend la réponse de Julien.
+Par ordre de priorité : n° 2, 1, 3, 4, 5, 10, 9, 6, 15, puis 7, 11, 16, 18 si simple. Chaque contournement a son test (essais ci-dessus à reprendre dans `rpi/tests/test_tesnim.py`). Le n° 8 est fait depuis le 15/12 (voir plus bas).
 
 **Fait par N3 (14/12, 21:31-21:41)**, tout dans `vitis_rpi/reglages_tesnim.py` (et `noter_destination` dans `materiel_tesnim.py`), son fichier intact, un test par point (`test_tesnim.Relecture`) :
 | N° | Contournement |
@@ -74,7 +74,13 @@ Par ordre de priorité : n° 2, 1, 3, 4, 5, 10, 9, 6, 15, puis 7, 11, 16, 18 si 
 | 11 | `ServiceVitis.executer` : E23 remplacé par le défaut apparu pendant l'ordre (E12, E20, E22, E24, E25). Course possible : défaut posé après l'arrêt → E23 reste |
 | 15 | `ServiceVitis.verifier` : nombres finis ; durées 0 à `DUREE_EV_MAX_S` (10 s) ; `stabilisation_s` 0 à 10 s [H] |
 | 18 | écart heure RPi − heure PC écrit au journal sur HELLO (horloge non réglée) |
-Pas faits : 8 (question à Julien), 16 (renvoi pendant l'ordre : rare, PC seulement si `renvoi_id`), 12 (côté PC), 13, 14, 17, 19 à 24 (mineurs ou rien à faire).
+Pas faits : 16 (renvoi pendant l'ordre : rare, PC seulement si `renvoi_id`), 12 (côté PC), 13, 14, 17, 19 à 24 (mineurs ou rien à faire).
+
+**Fait le 15/12 (16:00) : n° 8** (D Julien 15/12, question 1 réglée), dans `reglages_tesnim.py`, son fichier intact, tests `test_tesnim.OrigineEnDeuxPasses` :
+| N° | Contournement |
+|---|---|
+| 8 | `ServiceVitis._origine` : passe de recherche (`VITESSE_ORIGINE_RECHERCHE_MM_S` si position inconnue, sinon vitesse de l'ordre 1 ; sautée si déjà sur le galet) ; dégagement par pas de `RECUL_ORIGINE_MM` jusqu'au relâchement (au plus `DEGAGEMENT_MAX_MM`, sinon E22), puis `RECUL_ORIGINE_MM` ; passe lente `VITESSE_ORIGINE_LENTE_MM_S` sur recul + `TOLERANCE_CONFIRMATION_ORIGINE_MM` ; 0 mm ; sortie du capteur à 1,0 mm comme sa version. E21 si le galet n'est pas vu (recherche ou passe lente). `origine_faite` faux pendant l'ordre. `ServiceVitis.duree_max` (ordre 1) : pire cas des 2 passes × 1,2 + 10 s (sa marge). Contrat : `duree_max`, `_bouger`, `lire_entrees` ajoutés à `FONCTIONS_SERVICE`. |
+Son matériel ne s'arrête pas au relâchement d'un galet : d'où le dégagement par pas [H]. À vérifier au banc : répétabilité de l'origine ≤ 0,05 mm.
 
 ## 5. Message prêt à envoyer à Tesnim
 > Bonjour Tesnim,
@@ -89,6 +95,7 @@ Pas faits : 8 (question à Julien), 16 (renvoi pendant l'ordre : rare, PC seulem
 > 8. Un défaut qui dure (deux galets actionnés) envoie un EVT DEFAUT 50 fois par seconde. Un seul EVT par nouveau défaut suffit.
 > 9. Un mouvement arrêté par E24 ou E25 finit en ERR « E23 interrompu par l'ordre 8 ». Le vrai code serait plus clair.
 > 10. `NaN` est accepté comme paramètre (ex. `angle_deg`). Il faudrait refuser les nombres non finis et borner les durées.
+> 11. L'origine se fait en une seule passe, à la vitesse de l'ordre 1. À 5 mm/s, l'arrêt varie jusqu'à 0,25 mm après le galet : plus que tes 0,05 mm. Je la fais en 2 passes de mon côté (recherche, recul, passe lente à 0,2 mm/s) ; tu peux garder ta version.
 > Côté PC (`rpi_v1.py`) : après E24, la RPi attend un nouveau HELLO et répond E05 à tout. Ton client devrait se reconnecter (même session) sur EVT E24 ou ERR E05, puis lire l'état.
 > Petits points : ACK envoyé pour les ordres 0 et 8 (le protocole dit DONE seul ; ton client accepte les deux, je peux changer le protocole) ; `open()` sans `with` l. 210 et 217.
 > Merci ! Julien

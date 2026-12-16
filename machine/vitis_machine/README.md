@@ -79,6 +79,23 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 | moteurs, électrovannes, galets, vitesses, course | `rpi/vitis_rpi/config.py` (Julien) |
 | un ordre du protocole (nouveau, modifié) | `protocole/` : Tesnim et Julien ensemble, puis les deux côtés |
 
+## Changements du 16/12 (passation de Julien : rpi/GUIDE_TESNIM.md)
+- **Julien quitte le projet, la RPi est à Tesnim.** Choix de Tesnim : on GARDE la copie `vitis_machine/rpi/` (c'est elle que la RPi exécute).
+  Elle est remise à jour avec TOUT le `rpi/` de Julien du 15/12 au soir (origine en 2 passes, arrêt aux galets, règle de la zone de
+  coupe E15, `regles_ev.py`, `service.sh`, essai 5, 275 tests), avec nos changements :
+  - `vitis_rpi/config.py` : course 268,6 mm et recherche 295 mm (mesure de Tesnim, plus prudente ; Julien : 269,0) ;
+  - `vitis_rpi/reglages_tesnim.py` : le serveur est lu dans `vitis_machine/protocole/rpi_serveur_julien.py` (à côté de la copie) ;
+  - `tests/test_config.py`, `tests/test_tesnim.py` : valeurs et chemins de la copie ;
+  - `vitis-rpi.service` : `machine/vitis_machine/rpi` ; `essais/essai_relais_ev.py` : test des relais.
+  - `rpi/tesnim/rpi_serveur_julien.py` n'existe plus (une seule copie du serveur : `protocole/`).
+- Installer / mettre à jour le service (sur la RPi, depuis la copie) : `cd /home/bebl/Desktop/Vitis_vision/machine/vitis_machine/rpi && sh service.sh maj`
+  (vérifie puis redémarre ; `etat`, `arreter`, `demarrer`). La 1re fois : `sh service.sh installer`.
+- `pc/methodes/rpi_v1.py` (client) : après E24 (ou E05), il se reconnecte tout seul avec la même session (écart n° 12 de Julien) ;
+  ids de départ pris sur l'heure (écart n° 7). Le défaut E24 reste à ACQUITTER (bouton).
+- `pc/methodes/main.py` (cycle) : **analyse en rotation** après la caméra 1 : 26 × 10° (moteur 2), une mesure stable caméra 1 après
+  chaque rotation, retour au meilleur angle (`ROTATION_CRITERE`, à confirmer), puis détection et coupe.
+  Coupe : la RPi refuse avant le capteur intermédiaire (135,8 mm, E15) : la lame doit être après.
+
 ## Changements du 15/12 après l'essai sur la machine
 - Caméras inversées à l'écran : n° de série échangés dans `pc/lancer_vitis.sh` (coupe = 42057811, oblong = 41968012).
 - IHM, accueil : 2 boutons seulement, **OPÉRATEUR** et **MAINTENANCE** (ancien ADMIN, même identifiant / mot de passe).

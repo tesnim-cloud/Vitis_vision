@@ -315,7 +315,14 @@ class Materiel(InterfaceMateriel):
         self.puce = self._ouvrir_puce()
         broches = [d["pul_gpio"] for d in cfg.DRIVERS_PCB.values()] + list(cfg.GPIO_SORTIES_A_ZERO)
         for broche in broches:
-            self._lg.gpio_claim_output(self.puce, broche, 0)
+            try:
+                self._lg.gpio_claim_output(self.puce, broche, 0)
+            except Exception as e:                    # noqa: BLE001 (lgpio.error : « GPIO busy »)
+                # 15/12 (essai 4) : sortie tenue par un autre programme encore ouvert.
+                raise OSError(
+                    f"GPIO {broche} déjà pris ({e}) : un autre programme tient les sorties "
+                    "(essai encore ouvert dans une autre fenêtre, autre lancer.py, vitis-rpi). "
+                    "Voir : ps aux | grep python ; le fermer, puis relancer.") from e
             self._broches.append(broche)
 
     def _ouvrir_puce(self) -> int:

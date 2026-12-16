@@ -41,6 +41,7 @@ REGLAGES_TEST = {
     "VITESSE_ORIGINE_RAPIDE_MM_S": 30.0,
     "VITESSE_ORIGINE_LENTE_MM_S": 15.0,
     "VITESSE_ORIGINE_RECHERCHE_MM_S": 15.0,   # fictif : comme la lente (tests d'avant le 15/12)
+    "VITESSE_ORIGINE_DEGAGEMENT_MM_S": 15.0,
     "RECUL_ORIGINE_MM": 1.0,
     "TOLERANCE_CONFIRMATION_ORIGINE_MM": 1.0,
     "DEGAGEMENT_MAX_MM": 2.0,
@@ -120,17 +121,17 @@ class TestLectureCapteurs(BaseAxes):
     def test_polarite_no(self):
         self.creer(cablage_test(position_initiale_mm=-0.1))
         etats = ax.lire_capteurs_bruts(self.sim)
-        self.assertEqual(etats, {cfg.CAPTEUR_ORIGINE: True, cfg.CAPTEUR_FIN: False,
+        self.assertEqual(etats, {cfg.CAPTEUR_ORIGINE: True, cfg.CAPTEUR_COUPE: False,
                                  cfg.CAPTEUR_INTERMEDIAIRE: False})
 
     def test_polarite_nf(self):
         capteurs = {k: dict(v) for k, v in cfg.CAPTEURS_TRANSLATION.items()}
-        capteurs[cfg.CAPTEUR_FIN]["contact"] = "NF"
+        capteurs[cfg.CAPTEUR_COUPE]["contact"] = "NF"
         with mock.patch.object(cfg, "CAPTEURS_TRANSLATION", capteurs):
             self.creer(cablage_test(capteurs={k: dict(v) for k, v in capteurs.items()},
                                     position_initiale_mm=30.5))
             etats = ax.lire_capteurs_bruts(self.sim)
-        self.assertTrue(etats[cfg.CAPTEUR_FIN])
+        self.assertTrue(etats[cfg.CAPTEUR_COUPE])
         self.assertFalse(etats[cfg.CAPTEUR_ORIGINE])
 
 
@@ -140,8 +141,9 @@ class TestTrainAxes(BaseAxes):
     def setUp(self):
         super().setUp()
         # Recherche à 5 mm/s (position inconnue), passe lente à 1 mm/s : le 0 reste précis.
+        # Dégagement à 2 mm/s (comme la machine) : il dépasse le relâchement de 0,2 mm au plus.
         p = mock.patch.multiple(cfg, METHODE_IMPULSIONS_AXES="train", VITESSE_ORIGINE_LENTE_MM_S=1.0,
-                                VITESSE_ORIGINE_RECHERCHE_MM_S=5.0)
+                                VITESSE_ORIGINE_RECHERCHE_MM_S=5.0, VITESSE_ORIGINE_DEGAGEMENT_MM_S=2.0)
         p.start()
         self.addCleanup(p.stop)
 
@@ -246,7 +248,7 @@ class TestOrigine(BaseAxes):
     def test_deux_fins_de_course(self):
         self.creer()
         self.sim.forcer_capteur(cfg.CAPTEUR_ORIGINE, True)
-        self.sim.forcer_capteur(cfg.CAPTEUR_FIN, True)
+        self.sim.forcer_capteur(cfg.CAPTEUR_COUPE, True)
         with self.assertRaises(ax.ErreurAxe) as e:
             self.axes.origine()
         self.assertEqual(e.exception.code, "E22")
@@ -481,6 +483,25 @@ class TestFinsDeCourse(BaseAxes):
         with self.assertRaises(ax.Refus):
             self.axes.translation_abs(10.0)
         self.faire_origine()
+
+    def test_galet_de_fin_jamais_depasse(self):
+        # Règle de Julien (15/12) : relâché moteur arrêté = galet dépassé = défaut.
+        self.creer(cablage_test(course_mm=20.0))
+        self.faire_origine()
+        lire = self.axes._lire_capteurs
+        gen = self.axes.generateurs[cfg.AXE_TRANSLATION]
+
+        def lire_depasse():
+            etats = dict(lire())
+            if not gen.en_marche:
+                etats[cfg.CAPTEUR_COUPE] = False       # le chariot est passé au-delà du galet
+            return etats
+        self.axes._lire_capteurs = lire_depasse
+        with self.assertRaises(ax.ErreurAxe) as e:
+            self.axes.translation_abs(25.0)
+        self.assertEqual(e.exception.code, "E22")
+        self.assertIn("dépassé", e.exception.texte)
+        self.assertFalse(self.axes.origine_faite)
 
     def test_fin_de_course_derriere_ne_bloque_pas(self):
         self.creer()

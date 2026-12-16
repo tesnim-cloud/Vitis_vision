@@ -2,6 +2,63 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 15/12/2026 (vers 17:25) : vérification et mise à jour pour la passation (Julien)
+Julien : tout vérifier et mettre à jour. Fait : `CLAUDE.md` racine (Tesnim mène tout, une seule version de chaque chose, règles pour toute session, `machine/vitis_machine/`) ; `rpi/CLAUDE.md`, `rpi/memoire/README.md`, `AVANCEMENT.md` (réécrit), `QUESTIONS.md`, `rpi/README.md`, `LOGIQUE.md` § 1-2 (architecture actuelle), `PROTOCOLE.md` (en-tête), `PROCEDURE_BANC.md` ; `memoire/01_PROJET.md`, `memoire/CLAUDE.md`, `schema_elec/CLAUDE.md` (responsable). Test du dialogue avec son client pointé sur `machine/vitis_machine/pc/methodes/rpi_v1.py` (identique à l'ancien). `--verifier` compatible ; 275 tests verts, dont le dialogue avec son client. Restent chez Tesnim : supprimer `machine/vitis_machine/rpi/` (après avoir déplacé `essai_relais_ev.py`), installer le service par `service.sh`.
+
+## 15/12/2026 (vers 17:30) : passation à Tesnim (Julien)
+Julien : les 3 points, puis il arrête le projet ; Tesnim continue seule. Fait : capteur intermédiaire 135,8 mm dans `config.py` (sa mesure ; course et recherche gardées, plus précises chez Julien) ; `rpi/GUIDE_TESNIM.md` réécrit (une seule version de chaque chose, `service.sh`, état au 15/12, sa copie `machine/vitis_machine/rpi/` à supprimer, `essai_relais_ev.py` à déplacer) ; `CLAUDE.md` racine : passation. 275 tests verts. Message court pour Tesnim donné à Julien.
+
+## 15/12/2026 (17:00) : mouvements mandrin desserré (Julien)
+Julien : translation et rotation permises mandrin serré ou desserré ; jamais les deux en même temps (déjà garanti : un ordre à la fois). Rien à changer dans le code.
+
+## 15/12/2026 (vers 17:05) : tout est-il à jour ? Tesnim peut-elle travailler ? (Julien)
+Tour du dépôt : à jour avec GitHub ; `--verifier` compatible (v2 `785bf72c6eab`) ; 275 tests verts (dont le travail non commité de l'autre session sur les règles des EV). Tesnim peut travailler en simulation et sur son PC. Point bloquant pour la machine : son README (`machine/vitis_machine/README.md`) installe le service depuis sa copie `machine/vitis_machine/rpi/` (plus ancienne : sans origine 2 passes, sans arrêt aux galets `eb43944`, sans `service.sh`), où elle ajoute aussi des essais (`essai_relais_ev.py`, « mandrin qui ne serre pas »). Ce qui tourne réellement sur la RPi n'est pas connu d'ici. À mettre à jour : `GUIDE_TESNIM.md` § 2 (périmé), `config.py` (ses 3 valeurs de l'essai 3, capteur intermédiaire absent). Question posée à Julien sur la copie exécutée.
+
+## 15/12/2026 (vers 16:45) : les ordres conviennent-ils au projet ? (Julien)
+Avis demandé sur les ordres 0 à 10 et le fichier de Tesnim. Constat : son cycle PC (`machine/vitis_machine/pc/methodes/main.py`) utilise 1, 2, 5, 6, 7, 10, plus 0, 8, 9 et 3, 4 en déplacement manuel ; la rotation n'est pas utilisée dans le cycle aujourd'hui ; l'ordre 10 remet seulement le compteur d'angle à 0 (pas de capteur, conforme au protocole). Avis : protocole adapté, à ne pas changer maintenant ; améliorations côté RPi seulement (zone de coupe pour l'ordre 7, en cours dans une autre session, à écrire aussi dans `PROTOCOLE.md`) ; un ordre de rotation continue seulement si la vision le demande un jour (v2). Aucune décision.
+
+## 15/12/2026 (16:50) : règles des électrovannes (Julien)
+Julien : coupe seulement si le chariot est entre le capteur intermédiaire et le galet de COUPE, ou sur ce galet ; translation et rotation ensemble jamais ; « relâcher ou ouvrir » = serrer / desserrer ; pousser tout. Fait : tout poussé (`4b02d79`, avec les 3 commits de la session architecture rebasés) ; `regles_ev.refus_coupe` branché dans `ServiceVitis.verifier` (accord de la session architecture) : refus E15 HORS_ZONE_COUPE avant l'ACK ; position du capteur intermédiaire inconnue = coupe refusée sauf sur le galet de coupe. Protocole : E15 ajouté (à annoncer à Tesnim). Valeurs de l'essai 3 dans la copie de Tesnim (course 268,6, intermédiaire 135,8) : pas reportées sans accord.
+
+## 15/12/2026 (16:40) : essai de validation, galet COUPE, surcourse, électrovannes (Julien)
+Julien : un essai précis pour les points 1 et 2 ; surcourse d'environ 10 mm après les galets d'origine et de fin ; renommer le galet FIN en COUPE ; comment tester vite la rotation ; oublier l'essai 2 au comparateur ; faire la logique des électrovannes (1 ordre de coupe, 2 ordres de mandrin, selon l'état de la RPi) ; regarder l'autre session ; tout consigner, commiter, pousser. Fait : `essai_05_validation_translation.py` (choix 5 : origine chronométrée, 3 allers-retours à 5 mm/s, course comparée, galets jamais dépassés, origine finale) ; `CAPTEUR_COUPE = "fdc_coupe"` partout chez nous, traduit en `"fdc_fin"` (nom du protocole v1 et du fichier de Tesnim) dans `materiel_tesnim.lire_capteurs` ; `SURCOURSE_GALET_MM = 10.0` et contrôle (arrêt à la vitesse max ≤ moitié). Électrovannes : ordres 5, 6, 7 déjà servis par le fichier de Tesnim (coupe refusée mandrin desserré, E13) ; règles d'état à préciser avec Julien. Session « Architecture main » : serveur lu dans le dossier de Tesnim, fichiers séparés des nôtres.
+
+## 15/12/2026 (16:00) : galets jamais dépassés, saccades réglées, dégagement plus rapide (Julien)
+Julien : origine et fin ne sont jamais dépassés, seul l'intermédiaire se traverse (galets à roulette, position selon le sens) ; « GPIO busy » de l'essai 4 = programme de Tesnim ; aucune saccade jusqu'à 50 mm/s ; oui pour un dégagement plus rapide. Fait (`eb43944`) : moteur arrêté sur un galet d'origine ou de fin, il doit être encore actionné, sinon E22 ; `VITESSE_ORIGINE_DEGAGEMENT_MM_S = 2.0` ; plafond gardé à 10 mm/s.
+
+## 15/12/2026 (15:40) : essai 3 après la correction : course 268,99 mm
+Essai 3 à 10 mm/s : origine 54 s, coupe vue à 268,99 mm, arrêt 0,79 mm après, intermédiaire 136,37 → 141,12 mm (vrai doigt). « 278 » était une faute de frappe (268,78). Fait (`b63d27d`) : `COURSE_NOMINALE_MM = 269.0`, « GPIO busy » → message clair (OSError).
+
+## 15/12/2026 (15:20) : saccades à 10 mm/s
+Julien : fortes saccades à 10 mm/s (essai 3). Cause : `impulsions.py` attendait la fin de chaque paquet tx_pulse avant le suivant (trou toutes les 50 ms) ; les essais 1 et 2 mettaient déjà le suivant en file. Anciens projets (Vitis-Optima, Clean-and-Protech) : pas de solution, pas en Python lents. Doc lgpio : tx_pulse accepte une file (sous-agent). Fait (`343b2f7`) : un paquet d'avance en file, compte en direct pour situer les galets, essai 4 à 5 mm/s, course 268,8 mm, recherche d'origine à 5 mm/s.
+
+## 15/12/2026 (15:00) : essai 3 lent, rapports hors git, check-up
+Julien : recherche de l'origine très lente (position inconnue au banc, 0,2 mm/s) → `VITESSE_ORIGINE_RECHERCHE_MM_S` (`93455c6`) ; rapports des essais ignorés par git (`15234f3`) ; check-up des notes de `rpi/` ; tx_pulse sur tous les essais (`1dc8eb0`).
+
+## 15/12/2026 (16:20) : architecture : une seule copie du serveur, lancement par service.sh (Julien)
+Julien recadre : architecture, main, liaison avec le serveur ; pas les essais de déplacement. Décisions dans `memoire/DECISIONS.md`. Fait : serveur lu dans `machine/vitis_machine/protocole/rpi_serveur_julien.py` (copie de `rpi/tesnim/` supprimée) ; empreinte sans fins de ligne, versions essayées notées (v1 `45191a16ec44`, v2 `785bf72c6eab`) ; `rpi/service.sh` ; `vitis-rpi.service` (relances sans limite, code 3 relancé) ; README, CLAUDE.md (racine et rpi), GUIDE_TESNIM, `tesnim/README.md`. 269 tests verts sur une copie propre avec ces seuls changements. Constat : Tesnim prévoit que la RPi tourne sur sa copie `machine/vitis_machine/rpi/` : question posée à Julien. Message échangé avec la session « Récapitulatif du projet » (électrovannes à elle, fichiers séparés).
+
+## 15/12/2026 (16:00) : origine en 2 passes côté RPi (écart n° 8)
+Tâche donnée par la session principale (Julien, 15/12 : traiter l'écart n° 8, question 1 de `rpi/memoire/QUESTIONS.md`). Fait dans `rpi/vitis_rpi/reglages_tesnim.py`, fichier de Tesnim intact. `ServiceVitis._origine` : passe de recherche (`VITESSE_ORIGINE_RECHERCHE_MM_S` si position inconnue, sinon vitesse de l'ordre 1) ; dégagement par pas de `RECUL_ORIGINE_MM` jusqu'au relâchement (au plus `DEGAGEMENT_MAX_MM`, sinon E22), puis `RECUL_ORIGINE_MM` ; passe lente `VITESSE_ORIGINE_LENTE_MM_S` ; 0 mm ; sortie à 1,0 mm comme sa version. E21 si le galet n'est pas vu ; E14 inchangé. `duree_max` entouré (ordre 1 : pire cas des 2 passes). Contrat : `duree_max`, `_bouger`, `lire_entrees` ajoutés. 7 tests (`test_tesnim.OrigineEnDeuxPasses`) ; 267 tests verts. Aucun réglage nouveau dans `config.py`. Reste : répétabilité au banc (≤ 0,05 mm).
+
+## 15/12/2026 (16:00) : version 2 du fichier de Tesnim prise ; sens de la rotation (Julien)
+Julien : prendre sa version corrigée. Fait selon `rpi/tesnim/README.md` : copie exacte de `machine/vision_machine_ihm/rpi_serveur_julien.py` (commit `eaa0141`, identique à `machine/vitis_machine/protocole/`), empreinte `ddebcec16d6b`, `--verifier` compatible. Tests : 259 verts sur une copie propre du dépôt avec ce seul changement ; dans le dossier de travail, 1 erreur dans `test_axes` (travail non commité d'une autre session sur `axes.py`), sans lien. Contournement de la borne de vitesse gardé (sans effet). Julien : le sens positif de la rotation se dira « horaire » ou « antihoraire » vu de la lame [D] ; lequel est + reste à convenir avec Tesnim. Origine en 2 passes confiée à une autre session (Julien).
+
+## 15/12/2026 (vers 15:45) : que reste-t-il avant de lancer la RPi pour Tesnim ? (Julien)
+Julien demande un avis sur tout le dépôt. Constats : Tesnim a corrigé la borne de vitesse (`eaa0141`, empreinte `ddebcec16d6b`, compatible avec notre contrat, pas encore copiée dans `rpi/tesnim/`) ; elle a monté `machine/vitis_machine/` (PC maître, séquenceur, client `rpi_v1.py`, installation du service et essai 3 par SSH depuis le mini PC, copie complète de `rpi/` qu'elle dit non de référence) ; `--verifier` : config correcte, course 269 mm, 8 mm/tr, 10 mm/s. Avis donné : 4 points avant de lui ouvrir la RPi (prendre sa version, origine en 2 passes car 5 mm/s → jusqu'à 0,25 mm d'écart, service installé par Julien avec redémarrage sans mot de passe limité au service, sens + de la rotation à convenir) ; mesures de précision (essai 2, positions caméras et lame) en parallèle, avant la production. Aucune décision.
+
+## 15/12/2026 17:15 : arrêt à ce stade
+Julien : risque s'il s'arrête là ? Réponse : aucun ; seules des commandes de lecture ont été passées (mesures, `ps`, `ls`), rien n'est modifié sur la RPi. Reprise possible à l'étape 1 (fiche `OPTIMISATION_SYSTEME.md`).
+
+## 15/12/2026 17:10 : appareils 1-Wire vus
+`ls /sys/bus/w1/devices/` : `00-680000000000`, `00-a80000000000`, `00-e80000000000`, `w1_bus_master1`. Code de famille 00 et numéros presque nuls : pas la forme d'une sonde réelle (DS18B20 = `28-…`) ; ressemble à du bruit sur une ligne sans sonde [H]. GPIO 4 absent du projet (code et mémoire). Contrôles demandés : `ls` répété (numéros qui changent = bruit) et vérification physique de la broche 7.
+
+## 15/12/2026 17:00 : processus de la mesure « avant »
+`ps --sort=-%cpu` (moyenne depuis le lancement, Connect bureau ouvert) : `labwc` 11,7 %, **`w1_bus_master1` 9,2 %** (bus 1-Wire de `dtoverlay=w1-gpio`, GPIO 4), `rpi-connectd` 1,3 %, `wayvnc` 1,0 %, le reste ≤ 0,2 %. Le 1-Wire est le plus gros gain possible ; retrait si aucune sonde n'est vue (`ls /sys/bus/w1/devices/`) et rien câblé sur GPIO 4. `labwc` et `wayvnc` : bureau et Connect, gardés (D).
+
+## 15/12/2026 16:50 : mesure « avant » confirmée
+Julien : seule l'étape 0 est faite ; la mesure de 14:32 (47,7 °C, 576 Mo, 201 tâches) est donc l'« avant ». Suite donnée : `ps --sort=-%cpu` avant les changements, puis étapes 1 à 14.
+
 ## 15/12/2026 15:30 : essai 3 trop lent
 Julien : la recherche de l'essai 3 reste très lente ; demande une explication simple. Cause : position inconnue, donc recherche à la vitesse lente (0,2 mm/s) sur toute la course. Fait : `VITESSE_ORIGINE_RECHERCHE_MM_S = 2.0` [H] (config, axes.py, contrôles, tests, simulation).
 
@@ -44,7 +101,7 @@ Julien : les 2 drivers sont correctement réglés (revérifiés). Noté dans `me
 ## 15/12/2026 12:15 : étalonnage, essai 2 simplifié
 Julien : `v` OK ; étalonnage essai 1 : 1 tour = 1,49 mm au pied à coulisse (1,5 confirmé, à vérifier sur plus grande distance). Demande un essai de translation essentiel : distance + sens + vitesse, mouvement, puis la distance réelle mesurée ; sans les capteurs. Fait : essai 2 réécrit (galets non lus, Entrée reprend la valeur précédente, bilan proportionnel / constant, propose `PAS_VIS_MM`). Arrêts sur le galet de ce matin : point ouvert B20.
 
-## 15/12/2026 (11:45) : où en est la RPi ? (Julien)
+## 15/12/2026 (vers 11:35) : où en est la RPi ? (Julien)
 Julien attend le retour de Tesnim et demande l'état. Résumé d'après `AVANCEMENT.md`, `QUESTIONS.md` et les derniers commits : programme fait et testé en simulation, pas encore sur la vraie RPi ; échelle mm de la translation à éclaircir d'abord (essai 1 du 15/12, calibrage sur un tour ajouté) ; puis essais 2, 3, 4 et les réglages « à vérifier ». Aucune décision.
 
 ## 15/12/2026 11:45 : S2 sur 5 V, push

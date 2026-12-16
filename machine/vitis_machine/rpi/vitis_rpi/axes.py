@@ -336,14 +336,13 @@ class Axes:
         """Pire cas raisonnable : recherche sur toute la course de recherche si la
         position n'est pas connue, sinon passe rapide puis marge en lent."""
         lente = cfg.VITESSE_ORIGINE_LENTE_MM_S
-        lent_mm = (2 * cfg.DEGAGEMENT_MAX_MM + 2 * cfg.RECUL_ORIGINE_MM
-                   + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM)
-        rapide = 0.0
+        lent_mm = cfg.RECUL_ORIGINE_MM + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM
+        rapide = 2 * (cfg.DEGAGEMENT_MAX_MM + cfg.RECUL_ORIGINE_MM) / cfg.VITESSE_ORIGINE_DEGAGEMENT_MM_S
         if self._indication_mm is not None and self._indication_mm > cfg.MARGE_ORIGINE_RAPIDE_MM:
-            rapide = (self._indication_mm - cfg.MARGE_ORIGINE_RAPIDE_MM) / vitesse_mm_s
+            rapide += (self._indication_mm - cfg.MARGE_ORIGINE_RAPIDE_MM) / vitesse_mm_s
             lent_mm += cfg.MARGE_ORIGINE_RAPIDE_MM
         else:
-            rapide = cfg.COURSE_MAX_RECHERCHE_MM / cfg.VITESSE_ORIGINE_RECHERCHE_MM_S
+            rapide += cfg.COURSE_MAX_RECHERCHE_MM / cfg.VITESSE_ORIGINE_RECHERCHE_MM_S
         retour = (cfg.MARGE_LIMITE_LOGICIELLE_MM + cfg.DEPASSEMENT_APPROCHE_MM) / vitesse_mm_s
         return rapide + lent_mm / lente + retour + 2 * cfg.DUREE_RAMPE_TRANSLATION_S
 
@@ -363,7 +362,7 @@ class Axes:
         with self._mouvement_exclusif():
             self._exciter_moteurs()
             etats = self._lire_confirme()
-            if etats[cfg.CAPTEUR_ORIGINE] and etats[cfg.CAPTEUR_FIN]:
+            if etats[cfg.CAPTEUR_ORIGINE] and etats[cfg.CAPTEUR_COUPE]:
                 self._perdre_origine("deux fins de course actionnés")
                 raise ErreurAxe("E22", "les deux fins de course sont actionnés",
                                 origine_perdue=True, details={"capteurs": etats})
@@ -375,7 +374,7 @@ class Axes:
             # 3. Déjà sur l'origine : dégager, reculer.
             if etats[cfg.CAPTEUR_ORIGINE]:
                 _log.info("origine : galet d'origine déjà actionné, dégagement")
-                total += self._degager_et_reculer(lente_sps, echeance)
+                total += self._degager_et_reculer(echeance)
                 indication = None           # position proche de 0 : passe lente directe
 
             # 4. Passe de recherche (rapide si la position supposée est fiable).
@@ -406,7 +405,7 @@ class Axes:
                                             "ou position supposée fausse : refaire l'origine)")
 
             # 5. Relâchement puis recul compté depuis le relâchement.
-            total += self._degager_et_reculer(lente_sps, echeance)
+            total += self._degager_et_reculer(echeance)
 
             # 6. Passe lente : son arrêt fixe la position 0.
             budget = round((cfg.RECUL_ORIGINE_MM + cfg.TOLERANCE_CONFIRMATION_ORIGINE_MM) * ppm)
@@ -516,10 +515,12 @@ class Axes:
             total += res.pas
         return total
 
-    def _degager_et_reculer(self, lente_sps: float, echeance: float | None) -> int:
+    def _degager_et_reculer(self, echeance: float | None) -> int:
         """Vers + jusqu'au relâchement du galet d'origine (au plus DEGAGEMENT_MAX_MM,
-        sinon E22), puis RECUL_ORIGINE_MM comptés depuis le relâchement."""
+        sinon E22), puis RECUL_ORIGINE_MM comptés depuis le relâchement. À
+        VITESSE_ORIGINE_DEGAGEMENT_MM_S : ne fixe pas le 0 (15/12, avant : vitesse lente)."""
         ppm = cfg.pas_par_mm()
+        lente_sps = cfg.VITESSE_ORIGINE_DEGAGEMENT_MM_S * ppm
         budget = round(cfg.DEGAGEMENT_MAX_MM * ppm)
         res, evenement = self._mouvement(cfg.AXE_TRANSLATION, +1,
                                          imp.profil_ouvert_axe(cfg.AXE_TRANSLATION, lente_sps),
@@ -580,10 +581,10 @@ class Axes:
         compte_inter = 0
         prochaine_progression = time.monotonic() + cfg.PERIODE_PROGRESSION_S
         lectures_apres_fin = 0
-        fin_a_quitter: bool | None = None           # MODE_CHERCHER : galet de fin actionné au départ
+        fin_a_quitter: bool | None = None           # MODE_CHERCHER : galet de coupe actionné au départ
         compte_fin_relache = 0
-        devant = cfg.CAPTEUR_FIN if sens > 0 else cfg.CAPTEUR_ORIGINE
-        derriere = cfg.CAPTEUR_ORIGINE if sens > 0 else cfg.CAPTEUR_FIN
+        devant = cfg.CAPTEUR_COUPE if sens > 0 else cfg.CAPTEUR_ORIGINE
+        derriere = cfg.CAPTEUR_ORIGINE if sens > 0 else cfg.CAPTEUR_COUPE
         derriere_au_depart: bool | None = None      # MODE_TRAJET : état du galet opposé au départ
         try:
             while True:
@@ -607,7 +608,7 @@ class Axes:
                     for nom in cfg.CAPTEURS:
                         compte[nom] = compte[nom] + 1 if etats[nom] else 0
                     vu = {nom: compte[nom] >= n_vus for nom in cfg.CAPTEURS}
-                    if vu[cfg.CAPTEUR_ORIGINE] and vu[cfg.CAPTEUR_FIN]:
+                    if vu[cfg.CAPTEUR_ORIGINE] and vu[cfg.CAPTEUR_COUPE]:
                         erreur = ErreurAxe("E22", "les deux fins de course sont actionnés",
                                            origine_perdue=True, details={"capteurs": etats})
                         break
@@ -626,21 +627,21 @@ class Axes:
                                                origine_perdue=True, details={"capteurs": etats})
                             break
                     if mode == MODE_CHERCHER and fin_a_quitter is None:
-                        # Chariot sur le galet de fin au départ (après un E20 par
+                        # Chariot sur le galet de coupe au départ (après un E20 par
                         # exemple) : la recherche vers − doit le relâcher.
-                        fin_a_quitter = etats[cfg.CAPTEUR_FIN]
+                        fin_a_quitter = etats[cfg.CAPTEUR_COUPE]
                     if mode == MODE_CHERCHER and fin_a_quitter:
-                        compte_fin_relache = 0 if etats[cfg.CAPTEUR_FIN] else compte_fin_relache + 1
+                        compte_fin_relache = 0 if etats[cfg.CAPTEUR_COUPE] else compte_fin_relache + 1
                         if compte_fin_relache >= n_vus:
                             fin_a_quitter = False
-                            _log.info("origine : galet de fin relâché")
+                            _log.info("origine : galet de coupe relâché")
                         elif gen.pas > cfg.DEGAGEMENT_MAX_MM * cfg.pas_par_mm():
-                            erreur = ErreurAxe("E22", "galet de fin encore actionné après "
+                            erreur = ErreurAxe("E22", "galet de coupe encore actionné après "
                                                       f"{cfg.DEGAGEMENT_MAX_MM} mm vers l'origine "
                                                       "(sens du moteur inversé ou capteur collé ?)",
                                                origine_perdue=True, details={"capteurs": etats})
                             break
-                    elif mode in (MODE_CHERCHER, MODE_DEGAGER) and vu[cfg.CAPTEUR_FIN]:
+                    elif mode in (MODE_CHERCHER, MODE_DEGAGER) and vu[cfg.CAPTEUR_COUPE]:
                         erreur = ErreurAxe("E22", "fin de course de fin vu pendant la prise d'origine "
                                                   "(sens du moteur ou capteurs inversés ?)",
                                            origine_perdue=True, details={"capteurs": etats})
@@ -686,6 +687,22 @@ class Axes:
                                                duree_s=0.0, retard_max_s=0.0, pas_exacts=False)
             self._fin_mouvement(axe, sens, res.pas)
 
+        # Règle de Julien (15/12) : les galets d'origine et de coupe ne sont JAMAIS dépassés.
+        # Arrêté sur l'un d'eux : il doit encore être actionné moteur arrêté. Sinon le chariot
+        # est passé au-delà (arrêt trop long, vitesse trop haute) : défaut.
+        sur_galet = None
+        if translation and arrete:
+            if isinstance(erreur, ErreurAxe) and erreur.code == "E20":
+                sur_galet = devant
+            elif evenement == VU:
+                sur_galet = cfg.CAPTEUR_ORIGINE
+        if sur_galet is not None:
+            depasse = self._galet_depasse(sur_galet)
+            if depasse:
+                evenement = None
+                erreur = ErreurAxe("E22", f"galet {sur_galet} dépassé : relâché moteur arrêté "
+                                          "(arrêt trop long après le galet, vitesse trop haute ?)",
+                                   origine_perdue=True, details={"galet_depasse": sur_galet})
         if not arrete:
             erreur = ErreurAxe("E31", "le fil d'impulsions ne s'arrête pas (PUL forcé à 0)",
                                origine_perdue=True)
@@ -710,6 +727,20 @@ class Axes:
                          res.pas, erreur.details["position_mm"])
             raise erreur
         return res, evenement
+
+    def _galet_depasse(self, nom: str) -> bool:
+        """True si le galet est relâché sur CAPTEUR_LECTURES_ARRET lectures de suite,
+        moteur arrêté (le chariot l'a dépassé). Lecture impossible : False (déjà signalé ailleurs)."""
+        periode = 1.0 / cfg.FREQUENCE_LECTURE_ENTREES_HZ
+        for _ in range(cfg.CAPTEUR_LECTURES_ARRET):
+            try:
+                if self._lire_capteurs()[nom]:
+                    return False
+            except OSError:
+                return False
+            time.sleep(periode)
+        _log.error("galet %s dépassé : relâché moteur arrêté", nom)
+        return True
 
     def _controler_intermediaire(self, actionne: bool) -> ErreurAxe | None:
         """Changement du capteur intermédiaire : E22 s'il est loin de sa position

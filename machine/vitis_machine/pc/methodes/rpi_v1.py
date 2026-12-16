@@ -75,7 +75,10 @@ class ClientRPi:
         self._verrou_attente = threading.Lock()                # protège le dictionnaire des attentes
         self._attentes = {}                                    # id -> queue.Queue des réponses ACK/DONE/ERR
         self._file_hello = queue.Queue()                       # réponse au HELLO
-        self._prochain_id = 1                                  # id unique et croissant dans la session (§ 4.2)
+        # id unique et croissant (§ 4.2). Départ sur l'heure, pas à 1 : si le PC redémarre pendant un long
+        # ordre, l'ancien DONE ne peut pas être pris pour la réponse d'un nouvel ordre de même id
+        # (relecture de Julien, écart n° 7).
+        self._prochain_id = int(time.time() * 10) % 1_000_000_000
         self._dernier_envoi = 0.0                              # pour savoir quand envoyer PING
         self._arret_fils = threading.Event()                   # demande d'arrêt des fils
         self.connecte = False                                  # vrai entre HELLO réussi et coupure
@@ -185,7 +188,28 @@ class ClientRPi:
             self._evt_vers_etat(msg)                           # PROGRESSION met à jour position / angle
             self.evenements.put(msg)
             self._prevenir(msg)
+            if msg.get("code") == "DEFAUT" and (msg.get("detail") or {}).get("code") == "E24":
+                self._refaire_hello("E24 : la RPi a perdu la liaison")
+        if t == "ERR" and msg.get("code") == "E05" and self.connecte:
+            self._refaire_hello("E05 : la RPi attend un nouveau HELLO")
         # PONG : rien à faire, sa simple arrivée prouve que la RPi vit
+
+    def _refaire_hello(self, raison):
+        """Après E24, la RPi garde la liaison ouverte mais répond E05 à tout tant qu'il n'y a pas de
+        nouveau HELLO (relecture de Julien, écart n° 12). On ferme : surveiller_liaison() (main.py)
+        reconnecte aussitôt avec la MÊME session. Le défaut E24 reste à ACQUITTER par l'opérateur."""
+        if not self.connecte:
+            return                                             # déjà en cours de reconnexion
+        vieux = self._socket                                   # la liaison à fermer (pas une future)
+        self._arret_fils.set()                                 # PING et lecture s'arrêtent sans bruit
+        if vieux is not None:
+            try:
+                vieux.shutdown(socket.SHUT_RDWR)               # la lecture sort de sa boucle
+            except OSError:
+                pass
+        self._reveiller_attentes(raison)                       # l'ordre en attente reçoit ErreurLiaison
+        self.connecte = False                                  # EN DERNIER : surveiller_liaison peut reconnecter
+        self._prevenir({"type": "LIAISON", "connecte": False, "texte": raison})
 
     def _evt_vers_etat(self, msg):
         """Un EVT PROGRESSION sans état complet met quand même à jour position et angle."""

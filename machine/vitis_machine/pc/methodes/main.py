@@ -52,8 +52,8 @@ POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 10 mm)
 DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
 ZONE_COUPE_MIN_MM = 135.8       # la RPi refuse la coupe avant le capteur intermédiaire (E15, config.py POSITION_INTERMEDIAIRE_MM)
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
-# −1 : relevé sur la machine le 16/12 (alignement de 10 → 7,31 mm : le nœud s'est ÉLOIGNÉ du milieu, 2,7 → 5,4 mm).
-SENS_IMAGE_X = -1.0             # +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
+# +1 : PROUVÉ sur la machine le 16/12 à 14:44 (corrections successives : 2,58 → 0,42 → 0,54 → … mm, l'écart diminue).
+SENS_IMAGE_X = +1.0             # +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
 STABILISATION_S = 0.3           # [BANC] attente RPi après l'arrêt moteur, avant DONE (image nette)
 TOLERANCE_POSITION_MM = 0.05    # écart max accepté entre la position demandée et celle renvoyée par la RPi
 ATTENTE_VISION_S = 20.0         # temps max pour une mesure STABLE caméra 1 (anti-vibration 30 images)
@@ -74,6 +74,16 @@ ATTENTE_VISION_NOEUD_S = 20.0   # temps max pour voir le nœud (mesure STABLE) a
 
 
 MESURES_FAITES = {}             # distances vraiment mesurées sur la machine (reglages_machine.json)
+# Bornes de vraisemblance des mesures (une mesure hors bornes = erreur de manipulation, elle est refusée / ignorée).
+BORNES_REGLAGES = {"DECALAGE_CAM1_LAME_MM": (50.0, 300.0), "DECALAGE_LAME_CAM2_MM": (1.0, 200.0),
+                   "POS_CAMERA1_MM": (1.0, 267.0), "SENS_IMAGE_X": (-1.0, 1.0)}
+
+
+def _plausible(nom, valeur):
+    bas, haut = BORNES_REGLAGES.get(nom, (float("-inf"), float("inf")))
+    if nom == "SENS_IMAGE_X":
+        return valeur in (-1.0, 1.0)
+    return bas <= valeur <= haut
 
 
 def charger_reglages():
@@ -84,6 +94,8 @@ def charger_reglages():
     except (OSError, ValueError):
         return {}
     lus = {k: float(d[k]) for k in REGLAGES_MESURABLES if isinstance(d.get(k), (int, float))}
+    for k in [k for k, v in lus.items() if not _plausible(k, v)]:     # ex. 0,0 mm (REPÈRE au même endroit) : ignoré
+        print(f"[machine] reglage {k} = {lus.pop(k)} IGNORE (hors bornes {BORNES_REGLAGES.get(k)}) : a remesurer")
     MESURES_FAITES.update(lus)
     globals().update(lus)                                               # POS_CAMERA1_MM, DECALAGE_… du module
     if lus:
@@ -92,7 +104,10 @@ def charger_reglages():
 
 
 def enregistrer_reglage(nom, valeur):
-    """Écrit UNE valeur mesurée dans reglages_machine.json et l'applique tout de suite."""
+    """Écrit UNE valeur mesurée dans reglages_machine.json et l'applique tout de suite (refusée si absurde)."""
+    if not _plausible(nom, float(valeur)):
+        raise ErreurValidation(f"{nom} = {float(valeur):.2f} refuse (hors bornes {BORNES_REGLAGES.get(nom)}) : "
+                               "repere mal place ? rien n'est enregistre")
     try:
         with open(FICHIER_REGLAGES, encoding="utf-8") as f:
             d = json.load(f)

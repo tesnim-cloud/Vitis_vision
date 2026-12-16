@@ -52,7 +52,8 @@ POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 10 mm)
 DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
 ZONE_COUPE_MIN_MM = 135.8       # la RPi refuse la coupe avant le capteur intermédiaire (E15, config.py POSITION_INTERMEDIAIRE_MM)
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
-SENS_IMAGE_X = +1.0             # [BANC] +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
+# −1 : relevé sur la machine le 16/12 (alignement de 10 → 7,31 mm : le nœud s'est ÉLOIGNÉ du milieu, 2,7 → 5,4 mm).
+SENS_IMAGE_X = -1.0             # +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
 STABILISATION_S = 0.3           # [BANC] attente RPi après l'arrêt moteur, avant DONE (image nette)
 TOLERANCE_POSITION_MM = 0.05    # écart max accepté entre la position demandée et celle renvoyée par la RPi
 ATTENTE_VISION_S = 20.0         # temps max pour une mesure STABLE caméra 1 (anti-vibration 30 images)
@@ -104,6 +105,21 @@ def enregistrer_reglage(nom, valeur):
     globals()[nom] = d[nom]
     MESURES_FAITES[nom] = d[nom]
     print(f"[machine] {nom} = {d[nom]} mm (enregistre dans reglages_machine.json)")
+
+
+def oublier_reglage(nom):
+    """Retire une mesure devenue fausse de reglages_machine.json (elle sera redemandée)."""
+    try:
+        with open(FICHIER_REGLAGES, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    d.pop(nom, None)
+    d.pop("date_" + nom, None)
+    with open(FICHIER_REGLAGES, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+    MESURES_FAITES.pop(nom, None)
+    print(f"[machine] {nom} oublie (a remesurer)")
 
 
 JOG_MAX_MM = 50.0               # [à confirmer avec Julien] déplacement manuel max en translation
@@ -511,6 +527,24 @@ class Machine:
         perigee_mm = SENS_IMAGE_X * (v["perigee_x"] - v["rouge_x"]) * k   # périgée / point rouge (repère machine)
         return v, rouge_mm, perigee_mm
 
+    def _corriger(self, ecart):
+        """Une translation qui amène le point rouge au milieu du cadre (écart en mm, repère machine)."""
+        r = self.rpi
+        depart = r.etat.get("position_mm")
+        cible = round(depart - ecart, 3)
+        bas, haut = self._limites()
+        if not bas <= cible <= haut:
+            raise ErreurValidation(f"alignement : il faudrait aller a {cible:.2f} mm, hors course ({bas:.1f} a {haut:.1f} mm) : "
+                                   f"POS_CAMERA1_MM ({POS_CAMERA1_MM} mm) ou position de la branche dans le mandrin")
+        self._commande("alignement", f"Alignement : point rouge a {ecart:+.2f} mm du milieu",
+                       lambda: r.translation_abs(cible, stabilisation_s=STABILISATION_S),
+                       lambda res: self._verifier_position(res, cible), pause=False)
+
+    def _limites(self):
+        """Course utilisable de la translation : [1,0 ; course − 1,0] mm (limites de la RPi)."""
+        course = self.rpi.etat.get("course_mm") or 268.6
+        return 1.0, course - 1.0
+
     def _aligner_noeud(self):
         """Amène le POINT ROUGE au MILIEU du cadre 50 × 50 mm de la caméra 1 : UNE mesure, UNE correction de
         translation, puis on passe à la suite (Tesnim 16/12). L'écart nœud → périgée vient de cette même mesure
@@ -521,11 +555,22 @@ class Machine:
         if abs(ecart) > CADRE_CAMERA1_MM / 2:
             raise ErreurValidation(f"point rouge a {ecart:+.1f} mm du milieu : hors du cadre {CADRE_CAMERA1_MM:.0f} x "
                                    f"{CADRE_CAMERA1_MM:.0f} mm (POS_CAMERA1_MM ?)")
-        if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:                        # une seule correction
-            depart = r.etat.get("position_mm")
-            self._commande("alignement", f"Alignement : point rouge a {ecart:+.2f} mm du milieu",
-                           lambda: r.translation_abs(depart - ecart, stabilisation_s=STABILISATION_S),
-                           lambda res: self._verifier_position(res, depart - ecart), pause=False)
+        if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:                        # UNE correction
+            self._corriger(ecart)
+            # CONTRÔLE (une image, aucun mouvement) : si le point rouge s'est ÉLOIGNÉ, le sens de l'image est faux.
+            avant = ecart
+            v, ecart, perigee_mm = self._mesure_noeud(time.time())
+            if abs(ecart) > abs(avant) + 0.5:
+                global SENS_IMAGE_X
+                SENS_IMAGE_X = -SENS_IMAGE_X
+                enregistrer_reglage("SENS_IMAGE_X", SENS_IMAGE_X)
+                if "DECALAGE_CAM1_LAME_MM" in MESURES_FAITES:          # mesurée avec un nœud mal centré : fausse
+                    oublier_reglage("DECALAGE_CAM1_LAME_MM")
+                self._erreur("PC", "SENS_IMAGE", f"sens de l'image faux : corrige ({SENS_IMAGE_X:+.0f}, enregistre), "
+                                                 "distance camera -> lame a remesurer (LAME ICI)")
+                v, ecart, perigee_mm = self._mesure_noeud(time.time())   # même image, bon sens
+                self._corriger(ecart)                                   # la correction dans le bon sens
+                v, ecart, perigee_mm = self._mesure_noeud(time.time())
         pos = r.etat.get("position_mm")
         if "DECALAGE_CAM1_LAME_MM" not in MESURES_FAITES:              # jamais mesurée : on la mesure maintenant (1 fois)
             self._mesurer_lame(pos)
@@ -652,6 +697,13 @@ class Machine:
         t_done = time.time()
         # 5. point rouge au milieu du cadre (translation), nœud → périgée, + décalage caméra → lame = position de coupe.
         pos_coupe = self._aligner_noeud()
+        bas, haut = self._limites()
+        if pos_coupe > haut:                                            # E11 sinon : on explique ce qu'il faut faire
+            manque = pos_coupe - haut
+            raise ErreurValidation(f"coupe a {pos_coupe:.2f} mm, au-dela de la course ({haut:.1f} mm) de {manque:.1f} mm : "
+                                   f"la coupe (perigee) est trop loin derriere le noeud pour cette machine ; "
+                                   f"camera -> lame {DECALAGE_CAM1_LAME_MM:.1f} mm, noeud -> perigee "
+                                   f"{(self.alignement or {}).get('noeud_perigee_mm')} mm")
         if pos_coupe < ZONE_COUPE_MIN_MM:                               # la RPi refuserait la coupe (E15) : on le dit tout de suite
             raise ErreurValidation(f"coupe calculee a {pos_coupe:.2f} mm, avant la zone de coupe de la RPi "
                                    f"({ZONE_COUPE_MIN_MM} mm, capteur intermediaire) : distance camera -> lame "

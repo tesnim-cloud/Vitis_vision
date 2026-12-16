@@ -2304,7 +2304,7 @@ def main():
                     res = analyser(img, calib)
                 else:                                                 # image brute : ni détection, ni dessin, ni enregistrement
                     res = {"img": calib.corriger(img), "P": {"contraste_min": CONTRASTE_MIN}, "ok": False,
-                           "msg": "Analyse en attente (camera 1 pas encore atteinte)", "masque": None, "contour": None}
+                           "msg": "Analyse arretee (hors cycle, ou avant VALIDER)", "masque": None, "contour": None}
                 mes2 = None                                               # CAMÉRA 2 : lue et mesurée à CHAQUE image
                 if src2 is not None:                                      # (affichée en direct à côté de la caméra 1)
                     img2 = src2.lire()

@@ -525,17 +525,21 @@ class Machine:
         return v, rouge_mm, perigee_mm
 
     def _corriger(self, ecart):
-        """Une translation qui amène le point rouge au milieu du cadre (écart en mm, repère machine)."""
+        """UNE translation qui amène le point rouge au milieu du cadre (écart en mm, repère machine).
+        Cible hors course (ex. 0,90 mm < 1,0 mm) : on va à la LIMITE (1,00 mm) au lieu de s'arrêter (Tesnim 16/12).
+        Renvoie le RESTE : écart du point rouge au milieu APRÈS la translation (0 si la cible était dans la course)."""
         r = self.rpi
         depart = r.etat.get("position_mm")
-        cible = round(depart - ecart, 3)
+        voulu = round(depart - ecart, 3)
         bas, haut = self._limites()
-        if not bas <= cible <= haut:
-            raise ErreurValidation(f"alignement : il faudrait aller a {cible:.2f} mm, hors course ({bas:.1f} a {haut:.1f} mm) : "
-                                   f"POS_CAMERA1_MM ({POS_CAMERA1_MM} mm) ou position de la branche dans le mandrin")
+        cible = min(max(voulu, bas), haut)                              # bornée à la course de la RPi
+        if cible != voulu:
+            print(f"[cycle] alignement : {voulu:.2f} mm hors course -> {cible:.2f} mm (reste {cible - voulu:+.2f} mm, "
+                  "compte dans le calcul de la coupe)")
         self._commande("alignement", f"Alignement : point rouge a {ecart:+.2f} mm du milieu",
                        lambda: r.translation_abs(cible, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, cible), pause=False)
+        return round(ecart + (cible - depart), 3)                      # point rouge / milieu après le mouvement
 
     def _limites(self):
         """Course utilisable de la translation : [1,0 ; course − 1,0] mm (limites de la RPi)."""
@@ -552,18 +556,21 @@ class Machine:
         if abs(ecart) > CADRE_CAMERA1_MM / 2:
             raise ErreurValidation(f"point rouge a {ecart:+.1f} mm du milieu : hors du cadre {CADRE_CAMERA1_MM:.0f} x "
                                    f"{CADRE_CAMERA1_MM:.0f} mm (POS_CAMERA1_MM ?)")
+        reste = ecart                                                   # écart point rouge / milieu sans translation
         if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:                        # UNE translation, sans autre contrôle
-            self._corriger(ecart)
+            reste = self._corriger(ecart)
         pos = r.etat.get("position_mm")
         # Le milieu du cadre arrive au point de coupe de la lame après +120 mm. La périgée est à perigee_mm du point
         # rouge (négatif = côté mandrin, cas de Tesnim) : déplacement = 120 + |distance| = 120 − perigee_mm.
-        pos_coupe = round(pos + DECALAGE_CAM1_LAME_MM - perigee_mm, 3)
-        self.alignement = {"position_noeud_mm": pos, "ecart_corrige_mm": round(ecart, 3),
+        # Un point à o mm du milieu (côté lame +) arrive sous la lame après 120 − o. Périgée : o = reste + perigee_mm.
+        pos_coupe = round(pos + DECALAGE_CAM1_LAME_MM - reste - perigee_mm, 3)
+        self.alignement = {"position_noeud_mm": pos, "ecart_corrige_mm": round(ecart, 3), "reste_mm": reste,
                            "noeud_perigee_mm": round(perigee_mm, 3), "position_coupe_mm": pos_coupe}
         self.detection = {"position_coupe_mm": pos_coupe, "ecart_mm": round(ecart, 3), "categorie": v["categorie"],
                           "grand_D": v["grand_D"], "petit_D": v["petit_D"], "surface": v["surface"]}
-        self.texte = (f"Noeud aligne a {pos:.2f} mm (ecart {ecart:+.2f} mm) ; noeud -> perigee {perigee_mm:+.2f} mm ; "
-                      f"coupe a {pos:.2f} + {DECALAGE_CAM1_LAME_MM:.2f} - ({perigee_mm:+.2f}) = {pos_coupe:.2f} mm")
+        self.texte = (f"Noeud a {pos:.2f} mm (ecart {ecart:+.2f} mm, reste {reste:+.2f} mm) ; noeud -> perigee "
+                      f"{perigee_mm:+.2f} mm ; coupe a {pos:.2f} + {DECALAGE_CAM1_LAME_MM:.2f} - ({reste:+.2f}) "
+                      f"- ({perigee_mm:+.2f}) = {pos_coupe:.2f} mm")
         print(f"[cycle] {self.texte}")
         self._pause()                                                   # pas à pas : regarder le calcul
         return pos_coupe

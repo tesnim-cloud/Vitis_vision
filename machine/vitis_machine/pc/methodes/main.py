@@ -22,7 +22,8 @@ PAS À PAS (bouton à côté de DÉPART, ou touche l) : le cycle s'arrête aprè
 le bouton SUIVANT. Pour les premiers essais sur la machine. ARRÊT marche toujours.
 
 Cycle d'une branche (bouton DÉPART) :
-    [ORIGINE si pas faite] → SERRER → ZÉRO ROTATION → TRANSLATION vers caméra 1
+    DÉPART : mandrin OUVERT + ORIGINE (chariot au chargement) → attente : l'opérateur pose la branche, bouton SERRER BRANCHE
+    → mandrin FERMÉ → attente : BRANCHE OK (ou OUVRIR MANDRIN pour la replacer) → ZÉRO ROTATION → TRANSLATION vers caméra 1
     → ANALYSE EN ROTATION (26 × 10°, une mesure par angle, retour au meilleur angle) → DÉTECTION DE LA POSITION DE COUPE
     → TRANSLATION vers la lame → COUPE → TRANSLATION vers caméra 2 → MESURE FACE COUPÉE (comparaison cam 1 / cam 2)
     → TRANSLATION vers le chargement → DESSERRER.
@@ -43,8 +44,8 @@ import serveur_ihm              # LE MÊME module que celui utilisé par la visi
 # =====================================================================================================
 # RÉGLAGES MACHINE (repère de la RPi : mm, 0 = fin de course d'origine)       [BANC] = à mesurer au banc
 # =====================================================================================================
-POS_CHARGEMENT_MM = 10.0        # [BANC] position où l'opérateur pose et retire la branche
-POS_CAMERA1_MM = 120.0          # [BANC] position où la zone du nœud est dans le champ de la caméra 1
+POS_CHARGEMENT_MM = 1.0         # chargement = à l'origine (Tesnim 16/12 : DÉPART fait l'origine, branche posée là) ; 1,0 = limite basse RPi
+POS_CAMERA1_MM = 60.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 120 trop loin → 60 mm)
 DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
 SENS_IMAGE_X = +1.0             # [BANC] +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
@@ -65,6 +66,11 @@ ATTENTE_VISION_ANGLE_S = 10.0   # temps max pour une mesure STABLE à chaque ang
 # ("surface", "grand_D" ou "petit_D") ; ROTATION_CHERCHER_MAX = False pour garder la plus petite.
 ROTATION_CRITERE = "surface"
 ROTATION_CHERCHER_MAX = True
+
+
+# Boutons de l'opérateur pendant le cycle (Tesnim 16/12) : actifs seulement quand le cycle les attend.
+BOUTONS_OPERATEUR_ATTENTE = {"serrage": ("SERRER_BRANCHE",), "confirmation": ("BRANCHE_OK", "OUVRIR_MANDRIN")}
+BOUTONS_OPERATEUR = {b for t in BOUTONS_OPERATEUR_ATTENTE.values() for b in t}
 
 
 class CycleArrete(Exception):
@@ -90,6 +96,9 @@ class Machine:
         self.pas_a_pas = False                          # True = pause après chaque étape (bouton PAS À PAS)
         self._suivant = threading.Event()               # levé par le bouton SUIVANT
         self.attente_suivant = False                    # True pendant une pause du pas à pas
+        self.attente_operateur = None                   # None, "serrage" (bouton SERRER BRANCHE) ou "confirmation" (BRANCHE OK / OUVRIR)
+        self._choix = None                              # bouton appuyé pendant une attente opérateur
+        self._choix_evt = threading.Event()             # levé par ce bouton (ou ARRÊT)
         self._manuel = threading.Lock()                 # une seule commande manuelle à la fois
         self._vue = {}                                  # dernière vue de la vision
         self._vue_maj = threading.Condition()           # réveille le cycle à chaque nouvelle trame
@@ -152,6 +161,7 @@ class Machine:
         actifs = ["ARRET", "PAS_A_PAS"]                                 # ARRÊT et PAS À PAS : toujours
         if self.attente_suivant:
             actifs.append("SUIVANT")                                    # pause du pas à pas : on peut continuer
+        actifs += list(BOUTONS_OPERATEUR_ATTENTE.get(self.attente_operateur, ()))   # SERRER BRANCHE / BRANCHE OK / OUVRIR
         if e.get("mode") == "DEFAUT":
             return actifs + ["ACQUITTER"]
         if self.cycle_en_cours() or e.get("mode") != "PRET":
@@ -170,7 +180,8 @@ class Machine:
                 "defauts": e.get("defauts"), "etape": self.etape, "texte": self.texte,
                 "cycle_en_cours": self.cycle_en_cours(), "n_branches": self.n_branches,
                 "boutons_actifs": self.boutons_actifs(), "erreur": self.erreur, "detection": self.detection,
-                "pas_a_pas": self.pas_a_pas, "attente_suivant": self.attente_suivant}
+                "pas_a_pas": self.pas_a_pas, "attente_suivant": self.attente_suivant,
+                "attente_operateur": self.attente_operateur}
 
     def lignes_etat(self):
         """Lignes ajoutées à « etat » (visibles aussi dans l'IHM d'origine)."""
@@ -202,7 +213,7 @@ class Machine:
         print(f"[machine] bouton {nom}" + ("" if valeur is None else f" {valeur}"))
         if nom == "PAS_A_PAS":                                          # bascule OUI / NON, à tout moment
             self.pas_a_pas = not self.pas_a_pas
-            if not self.pas_a_pas:
+            if not self.pas_a_pas and self.attente_operateur is None:
                 self._suivant.set()                                     # on quitte le pas à pas : la pause en cours continue
             print(f"[machine] pas a pas : {'OUI' if self.pas_a_pas else 'NON'}")
             return
@@ -213,8 +224,16 @@ class Machine:
         if nom == "ARRET":                                              # priorité absolue (protocole § 6.1)
             self._stop.set()
             self._suivant.set()                                         # réveille une pause du pas à pas
+            self._choix_evt.set()                                       # réveille une attente opérateur
             if self.connecte():
                 threading.Thread(target=self._executer, args=(self.rpi.arret,), daemon=True).start()
+            return
+        if nom in BOUTONS_OPERATEUR:                                    # réponse à une attente du cycle
+            if nom in BOUTONS_OPERATEUR_ATTENTE.get(self.attente_operateur, ()):
+                self._choix = nom
+                self._choix_evt.set()
+            else:
+                self._erreur("IHM", "BOUTON", f"{nom} impossible maintenant")
             return
         if nom not in self.boutons_actifs():
             self._erreur("IHM", "BOUTON", f"{nom} impossible maintenant")
@@ -311,6 +330,24 @@ class Machine:
             raise CycleArrete()
         self.texte = texte_ok
 
+    def _attendre_bouton(self, attente, texte):
+        """Attente OBLIGATOIRE d'un bouton de l'opérateur (avec ou sans pas à pas). Renvoie le nom du bouton.
+        attente = "serrage" → SERRER_BRANCHE ; "confirmation" → BRANCHE_OK ou OUVRIR_MANDRIN. ARRÊT → CycleArrete."""
+        self._choix = None
+        self._choix_evt.clear()
+        self.attente_operateur = attente                                # ces boutons deviennent actifs
+        self.texte = texte
+        print(f"[cycle] attente operateur ({attente}) : {texte}")
+        try:
+            while not self._choix_evt.wait(0.2):                        # sans limite : c'est l'opérateur
+                pass
+        finally:
+            self.attente_operateur = None
+        if self._stop.is_set():
+            raise CycleArrete()
+        print(f"[cycle] operateur : {self._choix}")
+        return self._choix
+
     # ------------------------------------------------------------------ cycle d'une branche
     def _etape(self, nom, texte):
         if self._stop.is_set():
@@ -405,10 +442,24 @@ class Machine:
 
     def _une_branche(self):
         r = self.rpi
-        if not r.etat.get("origine_faite"):                             # origine obligatoire (protocole § 6.6)
-            self._commande("origine", "Prise d'origine", r.origine, self._verifier_origine)
-        self._commande("serrage", "Serrage du mandrin", r.mandrin_serrer,
-                       lambda res: self._verifier_egal(res, "mandrin", "serre"))
+        # 1. DÉPART = tout en état de départ : mandrin OUVERT, ORIGINE (le chariot va au galet d'origine = chargement).
+        self._commande("ouverture", "Ouverture du mandrin", r.mandrin_desserrer,
+                       lambda res: self._verifier_egal(res, "mandrin", "desserre"), pause=False)
+        self._commande("origine", "Prise d'origine", r.origine, self._verifier_origine, pause=False)
+        self._commande("chargement", "Position de chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
+                       lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
+        # 2. l'opérateur pose la branche → SERRER BRANCHE ; 3. il vérifie → BRANCHE OK (ou OUVRIR pour recommencer).
+        while True:
+            self._attendre_bouton("serrage", "Poser la branche dans le mandrin, puis appuyer sur SERRER BRANCHE")
+            self._commande("serrage", "Serrage du mandrin", r.mandrin_serrer,
+                           lambda res: self._verifier_egal(res, "mandrin", "serre"), pause=False)
+            choix = self._attendre_bouton("confirmation", "Branche bien serree ? BRANCHE OK pour continuer, "
+                                                          "OUVRIR MANDRIN pour la replacer")
+            if choix == "BRANCHE_OK":
+                break
+            self._commande("ouverture", "Ouverture du mandrin", r.mandrin_desserrer,
+                           lambda res: self._verifier_egal(res, "mandrin", "desserre"), pause=False)
+        # 4. la suite : rotation à zéro, caméra 1, analyse en rotation, détection, coupe, caméra 2, retour, ouverture.
         self._commande("zero", "Angle a zero", r.zero_rotation,
                        lambda res: self._verifier_egal(res, "angle_deg", 0.0))
         res = self._commande("camera1", "Translation vers la camera 1",

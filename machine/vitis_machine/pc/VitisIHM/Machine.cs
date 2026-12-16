@@ -4,7 +4,8 @@
 //   • boutons tactiles qui envoient « B NOM [valeur] » à Python (serveur_ihm.py → main.py → rpi_v1.py → RPi).
 // Qui voit quoi :
 //   ACCUEIL, RÉSULTATS : ARRÊT seulement (lecture seule, mais on peut toujours arrêter la machine) ;
-//   OPÉRATEUR          : DÉPART, PAS À PAS, SUIVANT, ARRÊT, ORIGINE, ACQUITTER ;
+//   OPÉRATEUR          : DÉPART, PAS À PAS, SUIVANT, ARRÊT, ORIGINE, ACQUITTER
+//                        + SERRER BRANCHE / BRANCHE OK / OUVRIR MANDRIN (visibles seulement quand le cycle les attend) ;
 //   PAS À PAS = le cycle s'arrête après chaque étape confirmée ; SUIVANT = autoriser l'étape suivante ;
 //   ADMIN              : tout (+ serrer / desserrer, zéro rotation, ±1 mm, ±10°).
 // Python décide quels boutons sont possibles (« boutons_actifs ») : les autres sont grisés. ARRÊT n'est jamais grisé.
@@ -24,6 +25,10 @@ public partial class MainWindow
     private static readonly (string nom, string texte, string style, double? valeur, ModeIhm[] modes)[] BoutonsMachine =
     {
         ("DEPART",          "DÉPART",      "vert",  null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        // pendant le cycle (Tesnim 16/12) : visibles SEULEMENT quand le cycle les attend
+        ("SERRER_BRANCHE",  "SERRER BRANCHE", "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("BRANCHE_OK",      "BRANCHE OK ✔",   "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("OUVRIR_MANDRIN",  "OUVRIR MANDRIN", "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("PAS_A_PAS",       "PAS À PAS",   "",      null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("SUIVANT",         "SUIVANT ▶",   "vert",  null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("ORIGINE",         "ORIGINE",     "",      null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
@@ -112,6 +117,9 @@ public partial class MainWindow
                 if (x.ValueKind == JsonValueKind.String) actifs.Add(x.GetString()!);
         foreach (var (nom, _, b) in _btnMachine)
             b.IsEnabled = nom == "ARRET" || actifs.Contains(nom);      // ARRÊT jamais grisé
+        foreach (var (nom, modes, b) in _btnMachine)                   // boutons d'attente : cachés hors de leur attente
+            if (nom is "SERRER_BRANCHE" or "BRANCHE_OK" or "OUVRIR_MANDRIN")
+                b.IsVisible = modes.Contains(_mode) && actifs.Contains(nom);
         bool pasAPas = MBool(m, "pas_a_pas") == true;                  // texte du bouton = état actuel
         foreach (var (nom, _, b) in _btnMachine)
             if (nom == "PAS_A_PAS") b.Content = pasAPas ? "PAS À PAS : OUI" : "PAS À PAS : NON";

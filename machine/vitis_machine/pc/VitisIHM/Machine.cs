@@ -29,9 +29,8 @@ public partial class MainWindow
         ("SERRER_BRANCHE",    "SERRER",    "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("DESSERRER_BRANCHE", "DESSERRER", "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("OK_CYCLE",          "OK ✔",      "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        // angle (Tesnim 16/12) : rotation AUTO 26 × 10°, puis l'opérateur valide le meilleur angle (ou refait)
-        ("ANGLE_OK",          "ANGLE OK ✔",       "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        ("REFAIRE_ROTATION",  "REFAIRE ROTATION", "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        // rotation (Tesnim 16/12) : essai AUTO 26 × 10°, retour à 0°, puis l'opérateur VALIDE
+        ("ANGLE_OK",          "VALIDER ✔",        "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         // 1re fois : amener le nœud sous la lame, puis LAME ICI (distance caméra → lame enregistrée)
         ("LAME_M10",          "− 10 mm",          "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("LAME_M1",           "− 1 mm",           "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
@@ -134,7 +133,7 @@ public partial class MainWindow
             b.IsEnabled = nom == "ARRET" || actifs.Contains(nom);      // ARRÊT jamais grisé
         foreach (var (nom, modes, b) in _btnMachine)                   // boutons d'attente : cachés hors de leur attente
             if (nom is "SERRER_BRANCHE" or "DESSERRER_BRANCHE" or "OK_CYCLE"
-                    or "ANGLE_OK" or "REFAIRE_ROTATION"
+                    or "ANGLE_OK"
                     or "LAME_M10" or "LAME_M1" or "LAME_P1" or "LAME_P10" or "LAME_ICI")
                 b.IsVisible = modes.Contains(_mode) && actifs.Contains(nom);
         bool pasAPas = MBool(m, "pas_a_pas") == true;                  // texte du bouton = état actuel

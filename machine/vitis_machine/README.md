@@ -79,6 +79,20 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 | moteurs, électrovannes, galets, vitesses, course | `rpi/vitis_rpi/config.py` (Julien) |
 | un ordre du protocole (nouveau, modifié) | `protocole/` : Tesnim et Julien ensemble, puis les deux côtés |
 
+## CYCLE ACTUEL (16/12, version validée par Tesnim) — page OPÉRATEUR
+| # | Étape | Qui | Contrôle |
+|---|---|---|---|
+| 1 | DÉPART → ORIGINE, chariot au chargement | auto | position ±0,05 mm |
+| 2 | Mandrin à la main : SERRER / DESSERRER, puis OK | opérateur | OK refusé si la RPi n'a pas « serre » (sinon E13 à la coupe) |
+| 3 | Angle à 0, translation vers la caméra 1 (`POS_CAMERA1_MM`) | auto | angle 0, position |
+| 4 | ESSAI DE ROTATION : 26 × 10°, puis retour à 0° et compteur remis à 0 — **sans vision** | auto | chaque pas : +10° ± 0,1° ; retour : 0° |
+| 5 | **VALIDER** | opérateur | — |
+| 6 | Analyse caméra 1 démarre (détection + enregistrement de la branche) — **pas avant** | auto | — |
+| 7 | POINT ROUGE (milieu du nœud) amené au milieu du cadre 50 × 50 mm par la translation | auto | écart ≤ 0,1 mm, 5 corrections max ; sens de l'image corrigé seul si faux |
+| 8 | 1re fois seulement : nœud amené SOUS la lame (±10 / ±1 mm), LAME ICI → `reglages_machine.json` | opérateur | distance > 0 |
+| 9 | Coupe = position + `DECALAGE_CAM1_LAME_MM` − (nœud → périgée) ; translation ; COUPE | auto | zone de coupe RPi ≥ 135,8 mm (E15) |
+| 10 | Caméra 2, retour au chargement, mandrin à la main, OK | auto + opérateur | — |
+
 ## Changements du 16/12 (passation de Julien : rpi/GUIDE_TESNIM.md)
 - **Julien quitte le projet, la RPi est à Tesnim.** Choix de Tesnim : on GARDE la copie `vitis_machine/rpi/` (c'est elle que la RPi exécute).
   Elle est remise à jour avec TOUT le `rpi/` de Julien du 15/12 au soir (origine en 2 passes, arrêt aux galets, règle de la zone de

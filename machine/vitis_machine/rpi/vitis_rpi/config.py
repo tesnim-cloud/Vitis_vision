@@ -222,11 +222,6 @@ ZONE_COUPE_LIMITEE = False
 # 0,01 mm près, après correction des saccades) est plus précise.
 POSITION_INTERMEDIAIRE_MM = 135.8
 TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFIER
-# COPIE vitis_machine (Tesnim 16/12) : le galet intermédiaire reste actionné sur ~5 mm (essai 3 du 15/12 :
-# actionné à 135,76 mm, relâché à 140,77 mm). Un changement d'état est normal partout dans
-# [POSITION_INTERMEDIAIRE_MM, + LARGEUR] ± TOLERANCE ; avant, le RELÂCHEMENT (5 mm plus loin) donnait E22
-# et arrêtait le chariot qui passait le capteur.
-LARGEUR_INTERMEDIAIRE_MM = 5.0
 
 # Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS = 8 000 pas/s = 10 mm/s à 8 mm/tr).
 # 15/12 : 8 mm/tr (800 pas/mm) et tx_pulse partout. [H]

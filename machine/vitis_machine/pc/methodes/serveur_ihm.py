@@ -60,6 +60,9 @@ QUALITE_JPEG = 85                   # qualité de l'image envoyée (85 = très b
 LARGEUR_MAX = 1920                  # image réduite si elle est plus large (moins d'octets à envoyer)
 
 MACHINE = None                      # objet Machine de main.py (None = vision seule, comme avant)
+# ANALYSE de la caméra 1 (détection nœud / périgée / coupe + enregistrement auto) : True = comme avant.
+# main.py (avec la RPi) la met à False au lancement et à True seulement après « VALIDER ANGLE » (Tesnim 16/12).
+ANALYSE = {"active": True}
 
 # Touches MACHINE (clavier du C# en mode ADMIN, ou futurs boutons tactiles avec Tag="d", "x"…).
 # Lettres libres : la vision utilise déjà q u i o j k g f p c v r a s + = -.

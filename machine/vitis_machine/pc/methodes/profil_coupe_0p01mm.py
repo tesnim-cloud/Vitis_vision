@@ -2293,7 +2293,17 @@ def main():
                 img = stab.ajouter(img)                               # image moyenne tant que la branche est immobile
             try:                                                  # une image ratée (branche qui bouge vite, flou…)
                                                                   # ne doit JAMAIS arrêter le programme
-                res = analyser(img, calib)
+                analyse_on = True                                     # main.py coupe l'analyse hors cycle (Tesnim 16/12)
+                try:
+                    import serveur_ihm as _si
+                    analyse_on = bool(_si.ANALYSE.get("active", True))
+                except ImportError:
+                    pass
+                if analyse_on:
+                    res = analyser(img, calib)
+                else:                                                 # image brute : ni détection, ni dessin, ni enregistrement
+                    res = {"img": calib.corriger(img), "P": {"contraste_min": CONTRASTE_MIN}, "ok": False,
+                           "msg": "Analyse en attente : VALIDER ANGLE", "masque": None, "contour": None}
                 mes2 = None                                               # CAMÉRA 2 : lue et mesurée à CHAQUE image
                 if src2 is not None:                                      # (affichée en direct à côté de la caméra 1)
                     img2 = src2.lire()
@@ -2418,6 +2428,10 @@ def main():
                     trame["categorie"] = cat                              # {num, nom, rapport} ou None
                     trame["comparaison"] = comparateur.etat_ihm(            # carte COMPARAISON cam 1 / cam 2
                         face1, src2 is not None, calib.ok, calib2.ok, (mes2 or {}).get("msg", ""))
+                    pc_, pg_ = res.get("point_centre"), res.get("perigee_xy")  # POINT ROUGE (milieu du nœud) et PÉRIGÉE
+                    trame["mesures"]["point_rouge_x_px"] = float(pc_[0]) if pc_ is not None else None
+                    trame["mesures"]["perigee_x_px"] = (float(0.5 * (pg_[0][0] + pg_[1][0])) if pg_ is not None else None)
+                    trame["mesures"]["image_largeur_px"] = int(dessin.shape[1])
                     trame["registre"] = {"n": registre.n, "deja": not registre.arme,
                                          "stable": bool(stable), "stab": f"{stab.n}/{N_STAB}"}
                     ihm.publier(trame, dessin)

@@ -29,6 +29,12 @@ public partial class MainWindow
         ("SERRER_BRANCHE",    "SERRER",    "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("DESSERRER_BRANCHE", "DESSERRER", "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("OK_CYCLE",          "OK ✔",      "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        // angle (Tesnim 16/12) : tourner la branche, puis VALIDER ANGLE → l'analyse caméra 1 démarre
+        ("ROT_M10",           "− 10°",     "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("ROT_M1",            "− 1°",      "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("ROT_P1",            "+ 1°",      "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("ROT_P10",           "+ 10°",     "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("VALIDER_ANGLE",     "VALIDER ANGLE ✔", "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("PAS_A_PAS",       "PAS À PAS",   "",      null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("SUIVANT",         "SUIVANT ▶",   "vert",  null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("ORIGINE",         "ORIGINE",     "",      null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
@@ -124,7 +130,8 @@ public partial class MainWindow
         foreach (var (nom, _, b) in _btnMachine)
             b.IsEnabled = nom == "ARRET" || actifs.Contains(nom);      // ARRÊT jamais grisé
         foreach (var (nom, modes, b) in _btnMachine)                   // boutons d'attente : cachés hors de leur attente
-            if (nom is "SERRER_BRANCHE" or "DESSERRER_BRANCHE" or "OK_CYCLE")
+            if (nom is "SERRER_BRANCHE" or "DESSERRER_BRANCHE" or "OK_CYCLE"
+                    or "ROT_M10" or "ROT_M1" or "ROT_P1" or "ROT_P10" or "VALIDER_ANGLE")
                 b.IsVisible = modes.Contains(_mode) && actifs.Contains(nom);
         bool pasAPas = MBool(m, "pas_a_pas") == true;                  // texte du bouton = état actuel
         foreach (var (nom, _, b) in _btnMachine)

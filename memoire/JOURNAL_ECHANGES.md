@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut.
 
+## 16/12/2026 : essai des électrovannes en ligne de commande (Julien)
+Julien : un essai simple pour piloter les 2 EV en ligne de commande, lancé depuis Geany. Fait : `rpi/essais/essai_06_electrovannes.py` (`m` mandrin, `l` lame avec avertissement, `r N` relais 2 à 7, `0` tout à 0, `q` quitte en état sûr ; refuse de démarrer si le service tient la carte) ; entrée « 6 » dans `rpi/lancer.py` ; `essais/README.md`. Essayé en simulation ; 23 tests des essais verts. Pas encore essayé sur la RPi.
+
 ## 16/12/2026 : README à la racine (Julien)
 Julien : ajouter un README à la racine du projet. Fait : `README.md` (objet de la machine, schéma PC ↔ RPi, dossiers, une seule version de chaque chose, démarrer sur la RPi, sur le PC, en simulation, tests, état au 16/12, sécurité). Tous les chemins cités vérifiés. Aucune décision.
 

@@ -2,6 +2,9 @@
 
 Un paragraphe par échange, le plus récent en haut. Résumé ; détail dans `memoire/JOURNAL_ECHANGES.md` et `memoire/11_CONTEXTE_CODE.md` § 6.
 
+## 16/12/2026 : essai des électrovannes en ligne de commande (Julien)
+Julien : un essai simple pour piloter les 2 EV en ligne de commande, lancé depuis Geany. Fait : `rpi/essais/essai_06_electrovannes.py` (`m` mandrin, `l` lame avec avertissement, `r N` relais 2 à 7, `0` tout à 0, `q` quitte en état sûr ; refuse de démarrer si le service tient la carte) ; entrée « 6 » dans `rpi/lancer.py` ; `essais/README.md`. Essayé en simulation ; 23 tests des essais verts. Pas encore essayé sur la RPi.
+
 ## 15/12/2026 (vers 17:25) : vérification et mise à jour pour la passation (Julien)
 Julien : tout vérifier et mettre à jour. Fait : `CLAUDE.md` racine (Tesnim mène tout, une seule version de chaque chose, règles pour toute session, `machine/vitis_machine/`) ; `rpi/CLAUDE.md`, `rpi/memoire/README.md`, `AVANCEMENT.md` (réécrit), `QUESTIONS.md`, `rpi/README.md`, `LOGIQUE.md` § 1-2 (architecture actuelle), `PROTOCOLE.md` (en-tête), `PROCEDURE_BANC.md` ; `memoire/01_PROJET.md`, `memoire/CLAUDE.md`, `schema_elec/CLAUDE.md` (responsable). Test du dialogue avec son client pointé sur `machine/vitis_machine/pc/methodes/rpi_v1.py` (identique à l'ancien). `--verifier` compatible ; 275 tests verts, dont le dialogue avec son client. Restent chez Tesnim : supprimer `machine/vitis_machine/rpi/` (après avoir déplacé `essai_relais_ev.py`), installer le service par `service.sh`.
 

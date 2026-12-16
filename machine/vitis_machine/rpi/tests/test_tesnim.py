@@ -266,9 +266,7 @@ class BoutEnBout(unittest.TestCase):
                         client.coupe()                        # mandrin desserré
                     self.assertEqual(ctx.exception.code, "E13")
                     client.mandrin_serrer()
-                    with self.assertRaises(vc.ErreurRPi) as ctx:
-                        client.coupe()                        # 80 mm : avant l'intermédiaire (150)
-                    self.assertEqual(ctx.exception.code, "E15")
+                    client.coupe()                            # 80 mm : permis (copie vitis_machine, zone libre)
                     client.translation_abs(200.0)             # entre l'intermédiaire et la coupe
                     client.coupe()
                     client.mandrin_desserrer()

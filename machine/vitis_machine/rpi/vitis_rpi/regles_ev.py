@@ -28,6 +28,8 @@ def refus_coupe(etat: dict, capteurs: dict) -> str | None:
         return None                                   # sur le galet de coupe : permis
     if not etat.get("origine_faite") or etat.get("position_douteuse") or etat.get("position_mm") is None:
         return "position du chariot inconnue (origine à faire) et galet de coupe non actionné"
+    if not getattr(cfg, "ZONE_COUPE_LIMITEE", True):   # copie vitis_machine : coupe permise partout dans la course
+        return None
     if cfg.POSITION_INTERMEDIAIRE_MM is None:
         return ("position du capteur intermédiaire inconnue (POSITION_INTERMEDIAIRE_MM, essai 5) "
                 "et galet de coupe non actionné")

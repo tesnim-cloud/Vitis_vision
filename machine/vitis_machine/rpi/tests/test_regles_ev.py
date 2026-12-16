@@ -17,6 +17,15 @@ class ZoneDeCoupe(unittest.TestCase):
         p = mock.patch.object(cfg, "POSITION_INTERMEDIAIRE_MM", 150.0)
         p.start()
         self.addCleanup(p.stop)
+        z = mock.patch.object(cfg, "ZONE_COUPE_LIMITEE", True, create=True)   # règle de Julien (ces tests)
+        z.start()
+        self.addCleanup(z.stop)
+
+    def test_copie_zone_libre(self):
+        """Copie vitis_machine : règle désactivée → coupe permise avant l'intermédiaire, position connue exigée."""
+        with mock.patch.object(cfg, "ZONE_COUPE_LIMITEE", False):
+            self.assertIsNone(r.refus_coupe(dict(SUR, position_mm=100.0), {}))
+            self.assertIsNotNone(r.refus_coupe({"origine_faite": False, "position_mm": 100.0}, {}))
 
     def test_sur_le_galet_de_coupe_toujours_permis(self):
         self.assertIsNone(r.refus_coupe({"origine_faite": False}, {r.CLE_ETAT_COUPE: True}))

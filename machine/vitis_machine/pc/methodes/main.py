@@ -50,7 +50,7 @@ import serveur_ihm              # LE MÊME module que celui utilisé par la visi
 POS_CHARGEMENT_MM = 1.0         # chargement = à l'origine (Tesnim 16/12 : DÉPART fait l'origine, branche posée là) ; 1,0 = limite basse RPi
 POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 10 mm)
 DECALAGE_CAM1_LAME_MM = 120.0   # centre de l'image caméra 1 → point de coupe de la lame (Tesnim 16/12 : 120 mm, valeur FIXE)
-ZONE_COUPE_MIN_MM = 135.8       # la RPi refuse la coupe avant le capteur intermédiaire (E15, config.py POSITION_INTERMEDIAIRE_MM)
+ZONE_COUPE_MIN_MM = 135.8       # information seulement : la règle E15 est désactivée dans la copie RPi (ZONE_COUPE_LIMITEE = False)
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
 # +1 : PROUVÉ sur la machine le 16/12 à 14:44 (corrections successives : 2,58 → 0,42 → 0,54 → … mm, l'écart diminue).
 SENS_IMAGE_X = +1.0             # +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
@@ -454,7 +454,7 @@ class Machine:
                           "soit SOUS la lame, puis REPERE LAME")
         elif ou == "lame":
             d = pos - self._reperes["cam1"]                             # information : la valeur utilisée reste 120 mm fixe
-            zone = "" if pos >= ZONE_COUPE_MIN_MM else f" ATTENTION : lame a {pos:.1f} mm < zone de coupe RPi {ZONE_COUPE_MIN_MM} mm"
+            zone = ""
             self.texte = (f"Mesure CAMERA 1 -> LAME = {d:.2f} mm (information ; valeur utilisee : {DECALAGE_CAM1_LAME_MM} mm).{zone} "
                           "Ensuite : avancer jusqu'a la camera 2, puis REPERE CAMERA 2")
         else:
@@ -711,10 +711,6 @@ class Machine:
             pos_coupe = round(haut, 3)
             if self.detection is not None:
                 self.detection["position_coupe_mm"] = pos_coupe
-        if pos_coupe < ZONE_COUPE_MIN_MM:                               # la RPi refuserait la coupe (E15) : on le dit tout de suite
-            raise ErreurValidation(f"coupe calculee a {pos_coupe:.2f} mm, avant la zone de coupe de la RPi "
-                                   f"({ZONE_COUPE_MIN_MM} mm, capteur intermediaire) : distance camera -> lame "
-                                   f"{DECALAGE_CAM1_LAME_MM} mm, a refaire (MAINTENANCE : REPERE CAM 1 puis REPERE LAME)")
         self._commande("vers_lame", f"Translation vers la lame ({pos_coupe:.2f} mm)",
                        lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, pos_coupe))

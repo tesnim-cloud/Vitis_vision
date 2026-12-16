@@ -209,6 +209,11 @@ SURCOURSE_GALET_MM = 10.0
 # Limites logicielles : cible autorisée dans [MARGE, course − MARGE]. [H] À VÉRIFIER.
 MARGE_LIMITE_LOGICIELLE_MM = 1.0
 
+# COPIE vitis_machine (Tesnim 16/12) : la règle de Julien « COUPE seulement entre le capteur intermédiaire
+# et le galet de coupe » (E15, regles_ev.py) est DÉSACTIVÉE : la lame est fixe, la coupe est permise partout
+# dans la course, à condition que la position soit connue (origine faite). True = règle de Julien.
+ZONE_COUPE_LIMITEE = False
+
 # Position du capteur intermédiaire dans le repère (mm). None = inconnue : pas de
 # contrôle de cohérence, et la coupe (ordre 7) est refusée.
 # Essai 3 du 15/12 par Tesnim, à 2 mm/s : actionné à 135,76 mm, relâché à 140,77 mm

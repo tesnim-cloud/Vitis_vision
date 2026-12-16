@@ -713,12 +713,17 @@ class Machine:
         # 5. point rouge au milieu du cadre (translation), nœud → périgée, + décalage caméra → lame = position de coupe.
         pos_coupe = self._aligner_noeud()
         bas, haut = self._limites()
-        if pos_coupe > haut:                                            # E11 sinon : on explique ce qu'il faut faire
-            manque = pos_coupe - haut
-            raise ErreurValidation(f"coupe a {pos_coupe:.2f} mm, au-dela de la course ({haut:.1f} mm) de {manque:.1f} mm : "
-                                   f"la coupe (perigee) est trop loin derriere le noeud pour cette machine ; "
-                                   f"camera -> lame {DECALAGE_CAM1_LAME_MM:.1f} mm, noeud -> perigee "
-                                   f"{(self.alignement or {}).get('noeud_perigee_mm')} mm")
+        if pos_coupe > haut:                                            # hors course (Tesnim 16/12) : coupe au BOUT de la course
+            manque = round(pos_coupe - haut, 3)
+            print(f"[cycle] coupe calculee a {pos_coupe:.2f} mm, hors course : coupe au bout de la course {haut:.2f} mm "
+                  f"(soit {manque:.2f} mm du cote du noeud par rapport a la perigee)")
+            self._erreur("PC", "BOUT_DE_COURSE", f"coupe calculee {pos_coupe:.2f} mm > course : coupe faite a {haut:.2f} mm, "
+                                                 f"{manque:.2f} mm avant la perigee (cote noeud)")
+            if self.alignement is not None:
+                self.alignement.update(position_coupe_calculee_mm=pos_coupe, ecart_bout_de_course_mm=manque)
+            pos_coupe = round(haut, 3)
+            if self.detection is not None:
+                self.detection["position_coupe_mm"] = pos_coupe
         if pos_coupe < ZONE_COUPE_MIN_MM:                               # la RPi refuserait la coupe (E15) : on le dit tout de suite
             raise ErreurValidation(f"coupe calculee a {pos_coupe:.2f} mm, avant la zone de coupe de la RPi "
                                    f"({ZONE_COUPE_MIN_MM} mm, capteur intermediaire) : distance camera -> lame "
@@ -727,7 +732,7 @@ class Machine:
                        lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, pos_coupe))
         self._commande("coupe", "Coupe", r.coupe, lambda res: self._verifier_egal(res, "lame", "haute"))
-        pos_cam2 = pos_coupe + DECALAGE_LAME_CAM2_MM
+        pos_cam2 = min(pos_coupe + DECALAGE_LAME_CAM2_MM, haut)        # jamais au-delà de la course (E11)
         self._commande("camera2", "Translation vers la camera 2",
                        lambda: r.translation_abs(pos_cam2, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, pos_cam2))

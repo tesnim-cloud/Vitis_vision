@@ -2293,11 +2293,12 @@ def main():
                 img = stab.ajouter(img)                               # image moyenne tant que la branche est immobile
             try:                                                  # une image ratée (branche qui bouge vite, flou…)
                                                                   # ne doit JAMAIS arrêter le programme
-                analyse_on = enreg_on = True                          # main.py coupe l'analyse hors cycle (Tesnim 16/12)
+                analyse_on = enreg_on = cam2_on = True                # main.py coupe l'analyse hors cycle (Tesnim 16/12)
                 try:
                     import serveur_ihm as _si
                     analyse_on = bool(_si.ANALYSE.get("active", True))
                     enreg_on = analyse_on and bool(_si.ANALYSE.get("enregistrer", True))   # pas d'image avant ANGLE OK
+                    cam2_on = bool(_si.ANALYSE.get("cam2", True))      # caméra 2 : seulement APRÈS la coupe
                 except ImportError:
                     pass
                 if analyse_on:
@@ -2310,7 +2311,8 @@ def main():
                     img2 = src2.lire()
                     if img2 is not None:
                         img2 = stab2.ajouter(img2)                        # même anti-vibration que la caméra 1
-                        mes2 = mesure_cam2(img2, calib2)
+                        if cam2_on or cal_px is not None:                 # analyse cam 2 après la coupe (ou calibration v)
+                            mes2 = mesure_cam2(img2, calib2)
                 if cal_px is not None:                                    # CALIBRATION en cours (touche c ou v)
                     if cal_cible == 1 and res.get("B") is not None:       # caméra 1 : tige étalon vue de côté
                         D = res["B"]["D"]                                 # diamètre brut sub-pixel, en PIXELS

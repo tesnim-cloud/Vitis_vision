@@ -31,12 +31,11 @@ public partial class MainWindow
         ("OK_CYCLE",          "OK ✔",      "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         // rotation (Tesnim 16/12) : essai AUTO 26 × 10°, retour à 0°, puis l'opérateur VALIDE
         ("ANGLE_OK",          "VALIDER ✔",        "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        // 1re fois : amener le nœud sous la lame, puis LAME ICI (distance caméra → lame enregistrée)
-        ("LAME_M10",          "− 10 mm",          "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        ("LAME_M1",           "− 1 mm",           "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        ("LAME_P1",           "+ 1 mm",           "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        ("LAME_P10",          "+ 10 mm",          "",     null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
-        ("LAME_ICI",          "LAME ICI ✔",       "vert", null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        // coupe hors course : l'opérateur décide (Tesnim 16/12)
+        ("COUPER_BOUT",       "OUI, COUPER ICI",    "vert",  null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        ("ANNULER_COUPE",     "NON, RETOUR ORIGINE", "",      null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
+        // après la coupe et l'analyse caméra 2
+        ("TERMINE",           "TERMINÉ ✔",          "vert",  null, new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("PAS_A_PAS",       "PAS À PAS",   "",      null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("SUIVANT",         "SUIVANT ▶",   "vert",  null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
         ("ORIGINE",         "ORIGINE",     "",      null,  new[] { ModeIhm.Operateur, ModeIhm.Admin }),
@@ -134,7 +133,7 @@ public partial class MainWindow
         foreach (var (nom, modes, b) in _btnMachine)                   // boutons d'attente : cachés hors de leur attente
             if (nom is "SERRER_BRANCHE" or "DESSERRER_BRANCHE" or "OK_CYCLE"
                     or "ANGLE_OK"
-                    or "LAME_M10" or "LAME_M1" or "LAME_P1" or "LAME_P10" or "LAME_ICI")
+                    or "COUPER_BOUT" or "ANNULER_COUPE" or "TERMINE")
                 b.IsVisible = modes.Contains(_mode) && actifs.Contains(nom);
         bool pasAPas = MBool(m, "pas_a_pas") == true;                  // texte du bouton = état actuel
         foreach (var (nom, _, b) in _btnMachine)

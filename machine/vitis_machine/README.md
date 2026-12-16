@@ -79,19 +79,22 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 | moteurs, électrovannes, galets, vitesses, course | `rpi/vitis_rpi/config.py` (Julien) |
 | un ordre du protocole (nouveau, modifié) | `protocole/` : Tesnim et Julien ensemble, puis les deux côtés |
 
-## CYCLE ACTUEL (16/12, version validée par Tesnim) — page OPÉRATEUR
+## CYCLE ACTUEL (16/12, version de Tesnim) — page OPÉRATEUR
 | # | Étape | Qui | Contrôle |
 |---|---|---|---|
-| 1 | DÉPART → ORIGINE, chariot au chargement | auto | position ±0,05 mm |
-| 2 | Mandrin à la main : SERRER / DESSERRER, puis OK | opérateur | OK refusé si la RPi n'a pas « serre » (sinon E13 à la coupe) |
-| 3 | Angle à 0, translation vers la caméra 1 (`POS_CAMERA1_MM`) | auto | angle 0, position |
-| 4 | ESSAI DE ROTATION : 26 × 10°, puis retour à 0° et compteur remis à 0 — **sans vision** | auto | chaque pas : +10° ± 0,1° ; retour : 0° |
-| 5 | **VALIDER** | opérateur | — |
-| 6 | Analyse caméra 1 démarre (détection + enregistrement de la branche) — **pas avant** | auto | — |
-| 7 | POINT ROUGE (milieu du nœud) amené au milieu du cadre 50 × 50 mm : UNE mesure, UNE correction de translation, puis la suite | auto | point rouge dans le cadre ; position atteinte ±0,05 mm |
-| 8 | 1re fois seulement : nœud amené SOUS la lame (±10 / ±1 mm), LAME ICI → `reglages_machine.json` | opérateur | distance > 0 |
-| 9 | Coupe = position + `DECALAGE_CAM1_LAME_MM` − (nœud → périgée) ; translation ; COUPE | auto | zone de coupe RPi ≥ 135,8 mm (E15) |
-| 10 | Caméra 2, retour au chargement, mandrin à la main, OK | auto + opérateur | — |
+| 1 | DÉPART → ORIGINE, chariot au chargement (1 mm). Analyse arrêtée | auto | position ±0,05 mm |
+| 2 | Mandrin à la main : SERRER / DESSERRER autant que voulu, puis OK | opérateur | OK refusé si la RPi n'a pas « serre » (E13 à la coupe sinon) |
+| 3 | Angle à 0 | auto | angle 0 |
+| 4 | Translation vers la caméra 1 (`POS_CAMERA1_MM`, 10 mm) | auto | position |
+| 5 | Essai de rotation : 26 × 10°, puis retour à 0° en un mouvement — sans vision | auto | chaque pas +10° ± 0,1° ; retour 0° |
+| 6 | VALIDER | opérateur | — |
+| 7 | Analyse caméra 1 démarre (détection + enregistrement) — pas avant | auto | — |
+| 8 | POINT ROUGE (milieu du nœud) amené au milieu du cadre 100 × 100 mm : UNE translation, sans autre contrôle | auto | point rouge dans le cadre ; position ±0,05 mm |
+| 9 | Déplacement vers la lame = 120 mm (centre caméra → point de coupe, FIXE) + distance point rouge → périgée | auto | zone de coupe RPi ≥ 135,8 mm (E15) |
+| 10 | Si > 267,6 mm : « OUI, COUPER ICI » (coupe à 267,6 mm, message : écart à la périgée) / « NON, RETOUR ORIGINE » (retour + desserrage) | opérateur | — |
+| 11 | Translation vers la lame, COUPE | auto | position ; lame « haute » après la coupe |
+| 12 | On RESTE là ; analyse caméra 2 (face coupée) — pas avant ; « Analyse terminée » + TERMINÉ | auto + opérateur | — |
+| 13 | TERMINÉ → retour à l'origine (1 mm), PUIS desserrage du mandrin | auto | position ; mandrin « desserre » |
 
 ## Changements du 16/12 (passation de Julien : rpi/GUIDE_TESNIM.md)
 - **Julien quitte le projet, la RPi est à Tesnim.** Choix de Tesnim : on GARDE la copie `vitis_machine/rpi/` (c'est elle que la RPi exécute).

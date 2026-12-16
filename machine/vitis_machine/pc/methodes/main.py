@@ -22,14 +22,14 @@ PAS À PAS (bouton à côté de DÉPART, ou touche l) : le cycle s'arrête aprè
 le bouton SUIVANT. Pour les premiers essais sur la machine. ARRÊT marche toujours.
 
 Cycle d'une branche (bouton DÉPART) :
-    DÉPART : ORIGINE (chariot au chargement) → MANDRIN À LA MAIN : SERRER / DESSERRER autant que voulu, puis OK
-    → ZÉRO ROTATION → TRANSLATION vers caméra 1 → ESSAI DE ROTATION AUTO 26 × 10° (sans vision, chaque pas vérifié)
-    → RETOUR À 0° → ATTENTE : VALIDER → l'analyse caméra 1 démarre ICI (détection + enregistrement)
-    → POINT ROUGE (milieu du nœud) amené au MILIEU du cadre 50 × 50 mm par la translation (corrections répétées)
-    → [1re fois : nœud amené SOUS la lame, LAME ICI = distance caméra → lame mesurée et enregistrée]
-    → position de coupe = position + DECALAGE_CAM1_LAME_MM − (nœud → périgée) → TRANSLATION vers la lame → COUPE → TRANSLATION vers caméra 2 → MESURE FACE COUPÉE (comparaison cam 1 / cam 2)
-    → TRANSLATION vers le chargement → MANDRIN À LA MAIN (retirer la branche) puis OK = fin du cycle.
-"""
+    DÉPART : ORIGINE (chariot au chargement) → MANDRIN À LA MAIN : SERRER / DESSERRER, puis OK
+    → ZÉRO ROTATION → TRANSLATION vers caméra 1 → ESSAI DE ROTATION AUTO 26 × 10° (sans vision) → RETOUR À 0°
+    → VALIDER → analyse caméra 1 (détection + enregistrement) → POINT ROUGE au milieu du cadre 100 × 100 mm
+      (UNE translation, sans autre contrôle) → coupe = position + 120 mm + distance point rouge → périgée
+    → si HORS COURSE : OUI = coupe au bout de la course / NON = retour origine + desserrage
+    → TRANSLATION vers la lame → COUPE → on RESTE là : analyse caméra 2 → « Analyse terminée » → TERMINÉ
+    → retour à l'origine → desserrage.
+    """
 
 import json                     # reglages_machine.json (distances mesurées avec les boutons REPÈRE)
 import os                       # dossier du programme
@@ -49,7 +49,7 @@ import serveur_ihm              # LE MÊME module que celui utilisé par la visi
 # =====================================================================================================
 POS_CHARGEMENT_MM = 1.0         # chargement = à l'origine (Tesnim 16/12 : DÉPART fait l'origine, branche posée là) ; 1,0 = limite basse RPi
 POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 10 mm)
-DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
+DECALAGE_CAM1_LAME_MM = 120.0   # centre de l'image caméra 1 → point de coupe de la lame (Tesnim 16/12 : 120 mm, valeur FIXE)
 ZONE_COUPE_MIN_MM = 135.8       # la RPi refuse la coupe avant le capteur intermédiaire (E15, config.py POSITION_INTERMEDIAIRE_MM)
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
 # +1 : PROUVÉ sur la machine le 16/12 à 14:44 (corrections successives : 2,58 → 0,42 → 0,54 → … mm, l'écart diminue).
@@ -64,12 +64,13 @@ CAM2_OBLIGATOIRE = False        # True = pas de comparaison caméra 2 → cycle 
 #   → REPÈRE CAMÉRA 2 (face coupée bien vue par la caméra 2). Les écarts de position sont écrits dans
 #   reglages_machine.json (à côté de ce fichier) et REMPLACENT les valeurs ci-dessus au lancement.
 FICHIER_REGLAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reglages_machine.json")
-REGLAGES_MESURABLES = ("POS_CAMERA1_MM", "DECALAGE_CAM1_LAME_MM", "DECALAGE_LAME_CAM2_MM", "SENS_IMAGE_X")
+# DECALAGE_CAM1_LAME_MM n'est PAS relu du fichier : c'est la valeur fixe de 120 mm (Tesnim 16/12).
+REGLAGES_MESURABLES = ("POS_CAMERA1_MM", "DECALAGE_LAME_CAM2_MM", "SENS_IMAGE_X")
 
 # ALIGNEMENT DU NŒUD (Tesnim 16/12) : après VALIDER ANGLE, le POINT ROUGE (milieu du nœud) est amené au MILIEU
 # du cadre de la caméra 1 par le moteur de translation, puis coupe = position + DECALAGE_CAM1_LAME_MM + (nœud → périgée).
-CADRE_CAMERA1_MM = 50.0         # cadre de 50 × 50 mm centré sur l'image caméra 1 : le point rouge doit y être
-TOLERANCE_ALIGNEMENT_MM = 0.10  # écart sous cette valeur : pas de correction (sinon UNE correction, puis la suite)
+CADRE_CAMERA1_MM = 100.0        # cadre de 100 × 100 mm centré sur l'image caméra 1 : le point rouge doit y être
+TOLERANCE_ALIGNEMENT_MM = 0.10  # écart sous cette valeur : pas de translation (sinon UNE translation, sans autre contrôle)
 ATTENTE_VISION_NOEUD_S = 20.0   # temps max pour voir le nœud (mesure STABLE) après chaque mouvement
 
 
@@ -151,9 +152,10 @@ ROTATION_TOLERANCE_DEG = 0.1    # écart max angle demandé / angle renvoyé (ar
 BOUTONS_OPERATEUR_ATTENTE = {"manuel": ("SERRER_BRANCHE", "DESSERRER_BRANCHE", "OK_CYCLE"),
                              # rotation (Tesnim 16/12) : essai AUTO 26 × 10°, retour à 0°, puis l'opérateur VALIDE
                              "angle": ("ANGLE_OK",),
-                             # 1re fois seulement : amener le nœud SOUS la lame, puis LAME ICI (distance caméra → lame)
-                             "lame": ("LAME_M10", "LAME_M1", "LAME_P1", "LAME_P10", "LAME_ICI")}
-PAS_LAME_BOUTONS = {"LAME_M10": -10.0, "LAME_M1": -1.0, "LAME_P1": +1.0, "LAME_P10": +10.0}
+                             # coupe calculée au-delà de la course : couper au bout de la course, ou non (retour origine)
+                             "hors_course": ("COUPER_BOUT", "ANNULER_COUPE"),
+                             # après la coupe et l'analyse caméra 2 : TERMINÉ → retour à l'origine, puis desserrage
+                             "fin": ("TERMINE",)}
 BOUTONS_OPERATEUR = {b for t in BOUTONS_OPERATEUR_ATTENTE.values() for b in t}
 
 
@@ -451,10 +453,9 @@ class Machine:
             self.texte = (f"REPERE CAMERA 1 note a {pos:.2f} mm. Avancer (+10 / +1 mm) jusqu'a ce que le repere "
                           "soit SOUS la lame, puis REPERE LAME")
         elif ou == "lame":
-            d = pos - self._reperes["cam1"]
-            enregistrer_reglage("DECALAGE_CAM1_LAME_MM", d)
+            d = pos - self._reperes["cam1"]                             # information : la valeur utilisée reste 120 mm fixe
             zone = "" if pos >= ZONE_COUPE_MIN_MM else f" ATTENTION : lame a {pos:.1f} mm < zone de coupe RPi {ZONE_COUPE_MIN_MM} mm"
-            self.texte = (f"DECALAGE CAMERA 1 -> LAME = {d:.2f} mm (enregistre).{zone} "
+            self.texte = (f"Mesure CAMERA 1 -> LAME = {d:.2f} mm (information ; valeur utilisee : {DECALAGE_CAM1_LAME_MM} mm).{zone} "
                           "Ensuite : avancer jusqu'a la camera 2, puis REPERE CAMERA 2")
         else:
             d = pos - self._reperes["lame"]
@@ -466,10 +467,11 @@ class Machine:
     _serre_obligatoire = True                                          # début du cycle : SERRER avant OK (E13 sinon)
 
     @staticmethod
-    def _analyse(active, enregistrer=False):
-        """Analyse caméra 1 : seulement à la caméra 1 (rotation), enregistrement auto seulement après ANGLE OK."""
+    def _analyse(active, enregistrer=False, cam2=False):
+        """Analyse caméra 1 (après VALIDER), enregistrement auto, et caméra 2 (seulement après la coupe)."""
         serveur_ihm.ANALYSE["active"] = bool(active)
         serveur_ihm.ANALYSE["enregistrer"] = bool(active and enregistrer)
+        serveur_ihm.ANALYSE["cam2"] = bool(active and cam2)
         print(f"[vision] analyse camera 1 : {'EN MARCHE' if active else 'ARRETEE'}"
               f"{' + enregistrement' if active and enregistrer else ''}")
 
@@ -508,26 +510,6 @@ class Machine:
                                        "branche revenue a 0 deg. VALIDER pour continuer")
         print("[cycle] rotation validee par l'operateur")
 
-    def _mesurer_lame(self, pos_noeud):
-        """1re fois (DECALAGE_CAM1_LAME_MM jamais mesuré) : le nœud est au milieu de la caméra 1 ; l'opérateur l'amène
-        SOUS la lame (+/-10, +/-1 mm) puis LAME ICI → distance caméra → lame enregistrée (reglages_machine.json)."""
-        r = self.rpi
-        while True:
-            choix = self._attendre_bouton("lame", "Distance camera -> lame pas encore mesuree (1 seule fois) : amener le "
-                                                  "MILIEU DU NOEUD juste SOUS la lame (+10 / +1 / -1 / -10 mm), puis LAME ICI")
-            if choix == "LAME_ICI":
-                d = round(r.etat.get("position_mm") - pos_noeud, 3)
-                if d <= 0:
-                    self._erreur("PC", "LAME", f"distance {d:.2f} mm : la lame doit etre plus loin que la camera 1")
-                    continue
-                enregistrer_reglage("DECALAGE_CAM1_LAME_MM", d)
-                self.texte = f"Distance camera 1 -> lame = {d:.2f} mm (mesuree et enregistree)"
-                print(f"[cycle] {self.texte}")
-                return d
-            pas = PAS_LAME_BOUTONS[choix]
-            self._commande("vers_lame", f"Translation {pas:+.0f} mm", lambda: r.translation_rel(pas), lambda res: res,
-                           pause=False)
-
     def _mesure_noeud(self, apres):
         """Attend une mesure caméra 1 STABLE avec le point rouge (milieu du nœud) et la périgée. Écarts en mm."""
         v = self._attendre_vision(lambda v: v["ok"] and v["stable"] and v["rouge_x"] is not None
@@ -561,36 +543,20 @@ class Machine:
         return 1.0, course - 1.0
 
     def _aligner_noeud(self):
-        """Amène le POINT ROUGE au MILIEU du cadre 50 × 50 mm de la caméra 1 : UNE mesure, UNE correction de
-        translation, puis on passe à la suite (Tesnim 16/12). L'écart nœud → périgée vient de cette même mesure
-        (il ne dépend pas de la translation)."""
+        """Amène le POINT ROUGE au MILIEU du cadre 100 × 100 mm de la caméra 1 : UNE mesure, UNE translation, sans
+        autre contrôle (Tesnim 16/12). La distance point rouge → périgée vient de cette même mesure (elle ne dépend
+        pas de la translation). Déplacement vers la lame = 120 mm + distance point rouge → périgée."""
         r = self.rpi
         self._etape("noeud", "Recherche du milieu du noeud (point rouge), camera 1")
         v, ecart, perigee_mm = self._mesure_noeud(time.time())
         if abs(ecart) > CADRE_CAMERA1_MM / 2:
             raise ErreurValidation(f"point rouge a {ecart:+.1f} mm du milieu : hors du cadre {CADRE_CAMERA1_MM:.0f} x "
                                    f"{CADRE_CAMERA1_MM:.0f} mm (POS_CAMERA1_MM ?)")
-        if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:                        # UNE correction
+        if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:                        # UNE translation, sans autre contrôle
             self._corriger(ecart)
-            # CONTRÔLE (une image, aucun mouvement) : si le point rouge s'est ÉLOIGNÉ, le sens de l'image est faux.
-            avant = ecart
-            v, ecart, perigee_mm = self._mesure_noeud(time.time())
-            if abs(ecart) > abs(avant) + 0.5:
-                global SENS_IMAGE_X
-                SENS_IMAGE_X = -SENS_IMAGE_X
-                enregistrer_reglage("SENS_IMAGE_X", SENS_IMAGE_X)
-                if "DECALAGE_CAM1_LAME_MM" in MESURES_FAITES:          # mesurée avec un nœud mal centré : fausse
-                    oublier_reglage("DECALAGE_CAM1_LAME_MM")
-                self._erreur("PC", "SENS_IMAGE", f"sens de l'image faux : corrige ({SENS_IMAGE_X:+.0f}, enregistre), "
-                                                 "distance camera -> lame a remesurer (LAME ICI)")
-                v, ecart, perigee_mm = self._mesure_noeud(time.time())   # même image, bon sens
-                self._corriger(ecart)                                   # la correction dans le bon sens
-                v, ecart, perigee_mm = self._mesure_noeud(time.time())
         pos = r.etat.get("position_mm")
-        if "DECALAGE_CAM1_LAME_MM" not in MESURES_FAITES:              # jamais mesurée : on la mesure maintenant (1 fois)
-            self._mesurer_lame(pos)
-        # Le milieu du cadre arrive sous la lame après +DECALAGE_CAM1_LAME_MM. La périgée est à perigee_mm du point
-        # rouge (+ = du côté de la lame) : il lui faut perigee_mm de MOINS pour arriver sous la lame.
+        # Le milieu du cadre arrive au point de coupe de la lame après +120 mm. La périgée est à perigee_mm du point
+        # rouge (négatif = côté mandrin, cas de Tesnim) : déplacement = 120 + |distance| = 120 − perigee_mm.
         pos_coupe = round(pos + DECALAGE_CAM1_LAME_MM - perigee_mm, 3)
         self.alignement = {"position_noeud_mm": pos, "ecart_corrige_mm": round(ecart, 3),
                            "noeud_perigee_mm": round(perigee_mm, 3), "position_coupe_mm": pos_coupe}
@@ -601,6 +567,15 @@ class Machine:
         print(f"[cycle] {self.texte}")
         self._pause()                                                   # pas à pas : regarder le calcul
         return pos_coupe
+
+    def _fin_de_branche(self, texte):
+        """Retour à l'origine (position de chargement), PUIS desserrage du mandrin (Tesnim 16/12)."""
+        r = self.rpi
+        self._analyse(False)                                            # plus d'analyse ni d'enregistrement
+        self._commande("retour", texte, lambda: r.translation_abs(POS_CHARGEMENT_MM),
+                       lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
+        self._commande("desserrage", "Desserrage du mandrin (branche a retirer)", r.mandrin_desserrer,
+                       lambda res: self._verifier_egal(res, "mandrin", "desserre"), pause=False)
 
     def _mandrin_manuel(self, texte):
         """Attente OBLIGATOIRE (avec ou sans pas à pas) : boutons SERRER / DESSERRER (autant de fois que voulu),
@@ -713,14 +688,19 @@ class Machine:
         # 5. point rouge au milieu du cadre (translation), nœud → périgée, + décalage caméra → lame = position de coupe.
         pos_coupe = self._aligner_noeud()
         bas, haut = self._limites()
-        if pos_coupe > haut:                                            # hors course (Tesnim 16/12) : coupe au BOUT de la course
+        if pos_coupe > haut:                                            # hors course : l'opérateur décide (Tesnim 16/12)
             manque = round(pos_coupe - haut, 3)
-            print(f"[cycle] coupe calculee a {pos_coupe:.2f} mm, hors course : coupe au bout de la course {haut:.2f} mm "
-                  f"(soit {manque:.2f} mm du cote du noeud par rapport a la perigee)")
-            self._erreur("PC", "BOUT_DE_COURSE", f"coupe calculee {pos_coupe:.2f} mm > course : coupe faite a {haut:.2f} mm, "
-                                                 f"{manque:.2f} mm avant la perigee (cote noeud)")
             if self.alignement is not None:
                 self.alignement.update(position_coupe_calculee_mm=pos_coupe, ecart_bout_de_course_mm=manque)
+            choix = self._attendre_bouton("hors_course",
+                                          f"Coupe calculee a {pos_coupe:.2f} mm : HORS COURSE (max {haut:.1f} mm). "
+                                          f"Couper au bout de la course ({haut:.1f} mm), soit a {manque:.2f} mm de la "
+                                          f"perigee (cote noeud) ? OUI = COUPER ICI, NON = retour a l'origine")
+            if choix == "ANNULER_COUPE":                                 # NON : retour à l'origine, puis desserrage
+                print(f"[cycle] coupe annulee par l'operateur ({manque:.2f} mm hors course)")
+                self._fin_de_branche("Coupe annulee (hors course) : retour a l'origine")
+                return
+            print(f"[cycle] coupe au bout de la course confirmee ({manque:.2f} mm de la perigee)")
             pos_coupe = round(haut, 3)
             if self.detection is not None:
                 self.detection["position_coupe_mm"] = pos_coupe
@@ -732,29 +712,19 @@ class Machine:
                        lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, pos_coupe))
         self._commande("coupe", "Coupe", r.coupe, lambda res: self._verifier_egal(res, "lame", "haute"))
-        pos_cam2 = min(pos_coupe + DECALAGE_LAME_CAM2_MM, haut)        # jamais au-delà de la course (E11)
-        self._commande("camera2", "Translation vers la camera 2",
-                       lambda: r.translation_abs(pos_cam2, stabilisation_s=STABILISATION_S),
-                       lambda res: self._verifier_position(res, pos_cam2))
-        self._etape("mesure2", "Mesure de la face coupee (camera 2)")
+        # 12. on RESTE à la position de coupe ; la caméra 2 démarre son analyse (face coupée), seulement maintenant.
+        self._etape("mesure2", "Analyse de la face coupee (camera 2)")
+        self._analyse(True, enregistrer=True, cam2=True)
         v2 = self._attendre_vision(lambda v: v["cmp_branche"] is not None and v["cmp_branche"] != cmp_avant,
-                                   ATTENTE_CAM2_S, t_done)
+                                   ATTENTE_CAM2_S, time.time())
         if v2 is None:
-            if CAM2_OBLIGATOIRE:
-                raise ErreurValidation("camera 2 : pas de comparaison (camera absente ou face non vue)")
-            self._erreur("vision", "CAM2", "pas de comparaison camera 2 (camera absente ou face non vue)")
+            fin = "Analyse terminee : pas de resultat camera 2 (face non vue ?)"
+            self._erreur("vision", "CAM2", "pas de resultat camera 2 (camera absente ou face non vue)")
         else:
-            self.texte = f"Comparaison : cam 1 {v2['cat1']} / cam 2 {v2['cat2']} : {v2['cmp_verdict']}"
-            print(f"[cycle] {self.texte}")
-        self._pause()                                                   # pas à pas : regarder la comparaison
-        self._commande("retour", "Retour au chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
-                       lambda res: self._verifier_position(res, POS_CHARGEMENT_MM))
-        self._analyse(False)                                            # branche finie : plus d'analyse ni d'enregistrement
-        self._serre_obligatoire = False                                 # fin du cycle : retirer la branche, OK libre
-        try:
-            self._mandrin_manuel("Retirer la branche : SERRER / DESSERRER a la main, puis OK pour finir le cycle")
-        finally:
-            self._serre_obligatoire = True
+            fin = f"Analyse terminee : cam 1 {v2['cat1']} / cam 2 {v2['cat2']} : {v2['cmp_verdict']}"
+        print(f"[cycle] {fin}")
+        self._attendre_bouton("fin", fin + ". TERMINE pour revenir a l'origine (le mandrin s'ouvre a l'arrivee)")
+        self._fin_de_branche("Retour a l'origine")
 
 
 def _borner(valeur, maxi):
@@ -792,7 +762,8 @@ def main():
     argv = [a for a in argv if a != "--sans-rpi"]
 
     rpi = None if sans_rpi else ClientRPi(ip, rpi_v1.RPI_PORT)
-    serveur_ihm.ANALYSE["active"] = sans_rpi                            # avec la machine : analyse seulement après VALIDER ANGLE
+    serveur_ihm.ANALYSE["active"] = sans_rpi                            # avec la machine : analyse seulement après VALIDER
+    serveur_ihm.ANALYSE["cam2"] = sans_rpi                              # caméra 2 : seulement après la coupe
     serveur_ihm.MACHINE = Machine(rpi)                                  # le serveur IHM connaît la machine
     if rpi is not None:
         threading.Thread(target=surveiller_liaison, args=(rpi,), name="rpi-liaison", daemon=True).start()

@@ -1,7 +1,6 @@
 # Vitis_vision : machine vision 1 de Vitis Optima
 
 Machine de préparation des greffons de vigne. Deux caméras repèrent l'endroit de la coupe sur chaque branche. Une Raspberry Pi 5 déplace la branche, la serre et la coupe.
-Responsable du projet : **Tesnim**, depuis le 15/12/2026. Julien (BEBL) a écrit le programme de la RPi et le schéma électrique jusqu'à cette date.
 
 ## La machine en une image
 ```
@@ -19,7 +18,7 @@ Cycle d'une branche : origine, serrage, vers la caméra 1, détection de la coup
 | Dossier | Contenu |
 |---|---|
 | [`machine/vitis_machine/`](machine/vitis_machine/README.md) | **Ce qui tourne sur la machine** : `pc/` (vision, IHM tactile, cycle, client de la RPi `rpi_v1.py`) et `protocole/` (`rpi_serveur_julien.py`, le serveur de la RPi). |
-| [`rpi/`](rpi/README.md) | **Le seul programme de la RPi** : matériel, réglages (`vitis_rpi/config.py`), lancement (`service.sh`), essais de banc, tests. Guide de reprise : [`rpi/GUIDE_TESNIM.md`](rpi/GUIDE_TESNIM.md). |
+| [`rpi/`](rpi/README.md) | **Le seul programme de la RPi** : matériel, réglages (`vitis_rpi/config.py`), lancement (`service.sh`), essais de banc, tests. |
 | `camera/` | Essais de vision numérotés (0 à 10), jusqu'au dernier essai avant la machine. |
 | `machine/` (autres sous-dossiers) | Versions précédentes de la vision et de l'IHM, gardées. |
 | `connection/`, `vitis_ihm/` | Premiers essais (liaison PC ↔ RPi, première IHM), gardés. |
@@ -36,7 +35,7 @@ Cycle d'une branche : origine, serrage, vers la caméra 1, détection de la coup
 | Positions caméra 1, lame, caméra 2 | `machine/vitis_machine/pc/methodes/main.py` |
 
 ## Démarrer
-**Sur la RPi** (depuis `/home/bebl/Desktop/Vitis_vision/rpi`, dépôt cloné en entier) :
+**Sur la RPi** (depuis le dossier `rpi/` du dépôt, cloné en entier) :
 ```
 sh service.sh installer    # une fois : démarre à chaque allumage
 sh service.sh maj          # après chaque git pull : vérifie, puis redémarre

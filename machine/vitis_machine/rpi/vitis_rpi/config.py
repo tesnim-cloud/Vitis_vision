@@ -312,6 +312,10 @@ ANTI_REBOND_KM1_S = 0.05          # [H] À VÉRIFIER
 # Relevé par essai_02 le 14/12 (Julien) : coupe GPA2, mandrin GPA3 ; relais activé =
 # mandrin serré, lame basse, comme la V3. (D 10/12 supposait mandrin GPA2, coupe GPA5.)
 EV_BIT = {EV_MANDRIN: 3, EV_COUPE: 2}
+# COPIE vitis_machine (Tesnim 16/12, sur la machine) : SERRER desserrait et DESSERRER serrait.
+# Niveau du relais du mandrin qui SERRE : 0 = relais coupé (avant : 1, relevé du 14/12).
+# Conséquence : programme arrêté, AU ou sécurité (relais à 0) = mandrin SERRÉ (la branche ne tombe pas).
+MANDRIN_RELAIS_SERRE = 0
 
 # Temporisations de la V3, base à corriger au banc (D 10/12). À VÉRIFIER.
 TEMPS_AVANT_COUPE_S = 0.2         # V3 l. 443

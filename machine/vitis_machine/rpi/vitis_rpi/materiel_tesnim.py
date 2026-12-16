@@ -143,8 +143,9 @@ class MaterielVitis:
 
     # ── 5. electrovanne_mandrin ─────────────────────────────────────────────
     def electrovanne_mandrin(self, serrer) -> None:
-        """Relais du mandrin : 1 = serré (relevé au banc le 14/12)."""
-        self.pcb.ecrire_relais(cfg.EV_BIT[cfg.EV_MANDRIN], 1 if serrer else 0)
+        """Relais du mandrin : niveau MANDRIN_RELAIS_SERRE = serré (copie vitis_machine, 16/12 : 0 ; Julien 14/12 : 1)."""
+        serre = getattr(cfg, "MANDRIN_RELAIS_SERRE", 1)
+        self.pcb.ecrire_relais(cfg.EV_BIT[cfg.EV_MANDRIN], serre if serrer else 1 - serre)
 
     # ── 6. electrovanne_lame ────────────────────────────────────────────────
     def electrovanne_lame(self, basse) -> None:

@@ -45,7 +45,7 @@ import serveur_ihm              # LE MÊME module que celui utilisé par la visi
 # RÉGLAGES MACHINE (repère de la RPi : mm, 0 = fin de course d'origine)       [BANC] = à mesurer au banc
 # =====================================================================================================
 POS_CHARGEMENT_MM = 1.0         # chargement = à l'origine (Tesnim 16/12 : DÉPART fait l'origine, branche posée là) ; 1,0 = limite basse RPi
-POS_CAMERA1_MM = 60.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 120 trop loin → 60 mm)
+POS_CAMERA1_MM = 20.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 120 trop loin → 60 mm)
 DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
 SENS_IMAGE_X = +1.0             # [BANC] +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes

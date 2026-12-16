@@ -45,8 +45,9 @@ import serveur_ihm              # LE MÊME module que celui utilisé par la visi
 # RÉGLAGES MACHINE (repère de la RPi : mm, 0 = fin de course d'origine)       [BANC] = à mesurer au banc
 # =====================================================================================================
 POS_CHARGEMENT_MM = 1.0         # chargement = à l'origine (Tesnim 16/12 : DÉPART fait l'origine, branche posée là) ; 1,0 = limite basse RPi
-POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 120 trop loin → 60 mm)
+POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 10 mm)
 DECALAGE_CAM1_LAME_MM = 60.0    # [BANC] déplacement qui amène le CENTRE de l'image caméra 1 sous la lame
+ZONE_COUPE_MIN_MM = 135.8       # la RPi refuse la coupe avant le capteur intermédiaire (E15, config.py POSITION_INTERMEDIAIRE_MM)
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
 SENS_IMAGE_X = +1.0             # [BANC] +1 si un point à DROITE dans l'image caméra 1 est vers les positions croissantes
 STABILISATION_S = 0.3           # [BANC] attente RPi après l'arrêt moteur, avant DONE (image nette)
@@ -349,6 +350,8 @@ class Machine:
         print(f"[cycle] operateur : {self._choix}")
         return self._choix
 
+    _serre_obligatoire = True                                          # début du cycle : SERRER avant OK (E13 sinon)
+
     def _mandrin_manuel(self, texte):
         """Attente OBLIGATOIRE (avec ou sans pas à pas) : boutons SERRER / DESSERRER (autant de fois que voulu),
         puis OK. Chaque appui = UN ordre à la RPi (5 ou 6), attendu jusqu'au DONE. Pas de contrôle « serre » / « desserre »
@@ -357,7 +360,14 @@ class Machine:
         while True:
             choix = self._attendre_bouton("manuel", texte)
             if choix == "OK_CYCLE":
-                print(f"[cycle] OK operateur, mandrin (selon la RPi) : {r.etat.get('mandrin')}")
+                m = r.etat.get("mandrin")
+                if self._serre_obligatoire and m != "serre":
+                    # La RPi refuse la COUPE si, pour ELLE, le mandrin n'est pas serré (E13) : on ne part pas pour rien.
+                    texte = (f"OK refuse : pour la RPi le mandrin est '{m}'. Appuyer sur SERRER (meme s'il est deja "
+                             "ferme), verifier la branche, puis OK")
+                    self._erreur("PC", "MANDRIN", texte)
+                    continue
+                print(f"[cycle] OK operateur, mandrin (selon la RPi) : {m}")
                 return
             ordre = r.mandrin_serrer if choix == "SERRER_BRANCHE" else r.mandrin_desserrer
             self._commande("mandrin", "Mandrin : " + ("SERRER" if choix == "SERRER_BRANCHE" else "DESSERRER"),
@@ -475,6 +485,10 @@ class Machine:
         cmp_avant = (self._vue or {}).get("cmp_branche")
         d = self._detection_position_coupe(res["position_mm"], t_done)  # vérifiée : sinon on n'avance pas
         pos_coupe = d["position_coupe_mm"]
+        if pos_coupe < ZONE_COUPE_MIN_MM:                               # la RPi refuserait la coupe (E15) : on le dit tout de suite
+            raise ErreurValidation(f"coupe calculee a {pos_coupe:.2f} mm, avant la zone de coupe de la RPi "
+                                   f"({ZONE_COUPE_MIN_MM} mm, capteur intermediaire) : mesurer DECALAGE_CAM1_LAME_MM "
+                                   f"(main.py, actuellement {DECALAGE_CAM1_LAME_MM} mm)")
         self._commande("vers_lame", f"Translation vers la lame ({pos_coupe:.2f} mm)",
                        lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, pos_coupe))
@@ -496,7 +510,11 @@ class Machine:
         self._pause()                                                   # pas à pas : regarder la comparaison
         self._commande("retour", "Retour au chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
                        lambda res: self._verifier_position(res, POS_CHARGEMENT_MM))
-        self._mandrin_manuel("Retirer la branche : SERRER / DESSERRER a la main, puis OK pour finir le cycle")
+        self._serre_obligatoire = False                                 # fin du cycle : retirer la branche, OK libre
+        try:
+            self._mandrin_manuel("Retirer la branche : SERRER / DESSERRER a la main, puis OK pour finir le cycle")
+        finally:
+            self._serre_obligatoire = True
 
 
 def _borner(valeur, maxi):

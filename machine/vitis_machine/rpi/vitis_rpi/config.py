@@ -261,8 +261,11 @@ STABILISATION_DEFAUT_S = 0.3             # P § 4.3 (exemple) ; [H] À VÉRIFIER
 # ═══════════════════════════════════════════════════════════════════════════
 
 VITESSE_ROTATION_DEFAUT_DEG_S = 20.0     # V3 l. 353 (croisière choisie sur machine)
-VITESSE_ROTATION_DEMARRAGE_DEG_S = 1.0   # V3 l. 354
-DUREE_RAMPE_ROTATION_S = 2.0             # V3 l. 355
+# COPIE vitis_machine (Tesnim 16/12) : à 1°/s (17,8 pas/s) la rampe finit par des trains d'UNE impulsion
+# de ~49 ms que lgpio ne rend pas finis à temps → E31 « train non terminé après 0.099 s » à chaque rotation.
+# Départ à 9°/s = 160 pas/s, comme la translation (qui marche), et rampe 0,5 s comme la translation.
+VITESSE_ROTATION_DEMARRAGE_DEG_S = 9.0   # avant : 1,0 (V3 l. 354)
+DUREE_RAMPE_ROTATION_S = 0.5             # avant : 2,0 (V3 l. 355)
 RAMPES_EN_S = True                       # V3 l. 360 (demi-cosinus)
 ANGLE_MAX_PAR_ORDRE_DEG = 3600.0         # [H] borne d'un ordre 4 (10 tours)
 

@@ -2293,17 +2293,18 @@ def main():
                 img = stab.ajouter(img)                               # image moyenne tant que la branche est immobile
             try:                                                  # une image ratée (branche qui bouge vite, flou…)
                                                                   # ne doit JAMAIS arrêter le programme
-                analyse_on = True                                     # main.py coupe l'analyse hors cycle (Tesnim 16/12)
+                analyse_on = enreg_on = True                          # main.py coupe l'analyse hors cycle (Tesnim 16/12)
                 try:
                     import serveur_ihm as _si
                     analyse_on = bool(_si.ANALYSE.get("active", True))
+                    enreg_on = analyse_on and bool(_si.ANALYSE.get("enregistrer", True))   # pas d'image avant ANGLE OK
                 except ImportError:
                     pass
                 if analyse_on:
                     res = analyser(img, calib)
                 else:                                                 # image brute : ni détection, ni dessin, ni enregistrement
                     res = {"img": calib.corriger(img), "P": {"contraste_min": CONTRASTE_MIN}, "ok": False,
-                           "msg": "Analyse en attente : VALIDER ANGLE", "masque": None, "contour": None}
+                           "msg": "Analyse en attente (camera 1 pas encore atteinte)", "masque": None, "contour": None}
                 mes2 = None                                               # CAMÉRA 2 : lue et mesurée à CHAQUE image
                 if src2 is not None:                                      # (affichée en direct à côté de la caméra 1)
                     img2 = src2.lire()
@@ -2373,7 +2374,7 @@ def main():
                 Fr1 = res.get("Fr") or {}                                 # FACE COUPÉE PRÉDITE par la caméra 1
                 face1 = {"S": Fr1.get("S"), "G": Fr1.get("D_G"), "P": Fr1.get("D_P")}   # surface, grand D, petit D
                 cat_d = categorie_diametre(face1["P"]) if calib.ok else None    # catégorie (petit D) en direct
-                if registre.voir(res, stable, calib, src, f"{stab.n}/{N_STAB}", dessin):   # 1 ligne par branche (auto)
+                if enreg_on and registre.voir(res, stable, calib, src, f"{stab.n}/{N_STAB}", dessin):   # 1 ligne par branche (auto)
                     comparateur.nouvelle_cam1(registre.n, face1, calib.ok)     # → attend la caméra 2
                 if mes2 is not None and cal_px is None:                   # caméra 2 → fin de la branche ?
                     comparateur.voir_cam2(mes2, stab2.n >= N_STAB, calib2.ok, lambda: vue_cam2(mes2))

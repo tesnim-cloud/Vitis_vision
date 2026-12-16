@@ -751,9 +751,11 @@ class Axes:
         if (attendue is None or position is None or not self._origine_faite
                 or self._position_douteuse):
             return None
-        if abs(position - attendue) > cfg.TOLERANCE_INTERMEDIAIRE_MM:
-            return ErreurAxe("E22", f"capteur intermédiaire vu à {position:.2f} mm, attendu à "
-                                    f"{attendue} ± {cfg.TOLERANCE_INTERMEDIAIRE_MM} mm",
+        largeur = getattr(cfg, "LARGEUR_INTERMEDIAIRE_MM", 0.0)   # copie vitis_machine : zone actionnée du galet
+        tol = cfg.TOLERANCE_INTERMEDIAIRE_MM
+        if not attendue - tol <= position <= attendue + largeur + tol:
+            return ErreurAxe("E22", f"capteur intermédiaire vu à {position:.2f} mm, attendu entre "
+                                    f"{attendue - tol:.1f} et {attendue + largeur + tol:.1f} mm",
                              origine_perdue=True)
         return None
 

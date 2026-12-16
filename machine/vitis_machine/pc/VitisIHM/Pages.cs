@@ -39,6 +39,7 @@ public partial class MainWindow
         BtnOperateur.Click += (_, _) => Aller(ModeIhm.Operateur);
         BtnAdmin.Click += (_, _) => OuvrirConnexion();
         BtnAccueil.Click += (_, _) => Aller(ModeIhm.Accueil);         // retour = déconnexion admin
+        BtnQuitter.Click += (_, _) => Quitter();                        // coin en haut à droite (accueil + opérateur)
         BtnAnnuler.Click += (_, _) => Connexion.IsVisible = false;
         BtnValider.Click += (_, _) => Valider();
         ChampUtilisateur.Click += (_, _) => { _champMdp = false; MajChamps(); };
@@ -58,6 +59,9 @@ public partial class MainWindow
         BarreAdmin.IsVisible = m == ModeIhm.Admin;                       // …mais les boutons seulement en Admin
         Connexion.IsVisible = false;
         BtnAccueil.IsVisible = m != ModeIhm.Accueil;
+        BtnQuitter.IsVisible = m is ModeIhm.Accueil or ModeIhm.Operateur;   // QUITTER : accueil + opérateur (Tesnim 16/12)
+        _quitterArme = DateTime.MinValue;                               // changer de page annule un 1er appui
+        BtnQuitter.Content = "QUITTER";
         PastilleCategorie.IsVisible = false;                           // catégorie : seulement sous chaque caméra (Tesnim 15/12)
         PastilleMode.IsVisible = m != ModeIhm.Accueil;
         (TxtMode.Text, PastilleMode.Background) = m switch
@@ -67,6 +71,31 @@ public partial class MainWindow
             ModeIhm.Admin => ("MAINTENANCE", new SolidColorBrush(Color.Parse("#5A2A2A"))),
             _ => ("", new SolidColorBrush(Color.Parse("#26313C"))),
         };
+    }
+
+    // =========================================================================================== QUITTER
+    private DateTime _quitterArme = DateTime.MinValue;      // heure du 1er appui sur QUITTER
+
+    /// <summary>
+    /// QUITTER : 1er appui = « APPUYER ENCORE » (écran tactile : pas d'arrêt par erreur) ; 2e appui en moins de 3 s =
+    /// ARRÊT machine (au cas où un cycle tourne), puis « q » à Python (vision + liaison RPi fermées), puis fermeture de l'IHM.
+    /// </summary>
+    private void Quitter()
+    {
+        if ((DateTime.Now - _quitterArme).TotalSeconds > 3)
+        {
+            _quitterArme = DateTime.Now;                                // 1er appui : on arme
+            BtnQuitter.Content = "APPUYER ENCORE";
+            Avalonia.Threading.DispatcherTimer.RunOnce(() =>           // pas de 2e appui en 3 s : on désarme
+            {
+                if ((DateTime.Now - _quitterArme).TotalSeconds >= 3) BtnQuitter.Content = "QUITTER";
+            }, TimeSpan.FromSeconds(3.1));
+            return;
+        }
+        BtnQuitter.Content = "ARRÊT…";
+        try { _client.EnvoyerLigne("B ARRET"); } catch { }             // la machine s'arrête d'abord
+        try { _client.EnvoyerTouche('q'); } catch { }                   // Python s'arrête (comme la touche q)
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => Close(), TimeSpan.FromSeconds(1));   // puis la fenêtre se ferme
     }
 
     // =========================================================================================== CONNEXION ADMIN

@@ -51,6 +51,9 @@
           </Border>
           <TextBlock x:Name="TxtFps" Width="70" TextAlignment="Right" Foreground="{StaticResource TexteDoux}"
                      VerticalAlignment="Center"/>
+          <!-- QUITTER (coin en haut à droite) : sur l'ACCUEIL et la page OPÉRATEUR. 2 appuis en 3 s (Pages.cs → Quitter) -->
+          <Button x:Name="BtnQuitter" Classes="tactile rouge" Content="QUITTER" MinWidth="170" MinHeight="48"
+                  Margin="12,0,0,0" IsVisible="False"/>
         </StackPanel>
       </Grid>
     </Border>

@@ -29,6 +29,7 @@ Cycle d'une branche (bouton DÉPART) :
     → TRANSLATION vers le chargement → MANDRIN À LA MAIN (retirer la branche) puis OK = fin du cycle.
 """
 
+import json                     # reglages_machine.json (distances mesurées avec les boutons REPÈRE)
 import os                       # dossier du programme
 import sys                      # options de lancement
 import threading                # fil du cycle, fil de la liaison RPi, fils des commandes manuelles
@@ -55,6 +56,43 @@ TOLERANCE_POSITION_MM = 0.05    # écart max accepté entre la position demandé
 ATTENTE_VISION_S = 20.0         # temps max pour une mesure STABLE caméra 1 (anti-vibration 30 images)
 ATTENTE_CAM2_S = 20.0           # temps max pour la mesure caméra 2 (comparaison)
 CAM2_OBLIGATOIRE = False        # True = pas de comparaison caméra 2 → cycle en erreur ; False = message seulement
+# MESURE SUR LA MACHINE (Tesnim 16/12) : en MAINTENANCE, un repère crayon sur la branche, puis
+#   REPÈRE CAMÉRA 1 (repère sur la ligne rouge du centre de l'image caméra 1) → REPÈRE LAME (repère sous la lame)
+#   → REPÈRE CAMÉRA 2 (face coupée bien vue par la caméra 2). Les écarts de position sont écrits dans
+#   reglages_machine.json (à côté de ce fichier) et REMPLACENT les valeurs ci-dessus au lancement.
+FICHIER_REGLAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reglages_machine.json")
+REGLAGES_MESURABLES = ("POS_CAMERA1_MM", "DECALAGE_CAM1_LAME_MM", "DECALAGE_LAME_CAM2_MM")
+
+
+def charger_reglages():
+    """Remplace les valeurs [BANC] par celles mesurées (reglages_machine.json), si le fichier existe."""
+    try:
+        with open(FICHIER_REGLAGES, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    lus = {k: float(d[k]) for k in REGLAGES_MESURABLES if isinstance(d.get(k), (int, float))}
+    globals().update(lus)                                               # POS_CAMERA1_MM, DECALAGE_… du module
+    if lus:
+        print(f"[machine] reglages mesures ({FICHIER_REGLAGES}) : {lus}")
+    return lus
+
+
+def enregistrer_reglage(nom, valeur):
+    """Écrit UNE valeur mesurée dans reglages_machine.json et l'applique tout de suite."""
+    try:
+        with open(FICHIER_REGLAGES, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    d[nom] = round(float(valeur), 3)
+    d["date_" + nom] = time.strftime("%Y-%m-%d %H:%M")
+    with open(FICHIER_REGLAGES, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+    globals()[nom] = d[nom]
+    print(f"[machine] {nom} = {d[nom]} mm (enregistre dans reglages_machine.json)")
+
+
 JOG_MAX_MM = 50.0               # [à confirmer avec Julien] déplacement manuel max en translation
 JOG_MAX_DEG = 90.0              # [à confirmer avec Julien] déplacement manuel max en rotation
 
@@ -92,6 +130,7 @@ class Machine:
         self.erreur = None                              # dernière erreur {source, code, texte}
         self.detection = None                           # dernier résultat de détection (caméra 1)
         self.rotation = None                            # dernière analyse en rotation (angles, meilleur angle)
+        self._reperes = {}                              # mesure des distances : positions notées par REPÈRE CAM1 / LAME / CAM2
         self.n_branches = 0                             # branches coupées dans cette session
         self._fil = None                                # fil du cycle
         self._stop = threading.Event()                  # ARRÊT demandé
@@ -171,6 +210,8 @@ class Machine:
         actifs += ["DEPART", "ORIGINE", "SERRER", "DESSERRER", "ZERO_ROTATION", "JOG_ROTATION"]
         if e.get("origine_faite"):
             actifs.append("JOG_TRANSLATION")
+            actifs += ["REPERE_CAM1"] + (["REPERE_LAME"] if self._reperes.get("cam1") is not None else []) \
+                      + (["REPERE_CAM2"] if self._reperes.get("lame") is not None else [])
         return actifs
 
     def etat_ihm(self):
@@ -255,6 +296,9 @@ class Machine:
             "ZERO_ROTATION": lambda: self._verifier_egal(r.zero_rotation(), "angle_deg", 0.0),
             "ACQUITTER": r.acquitter,
             "JOG_TRANSLATION": lambda: r.translation_rel(_borner(valeur, JOG_MAX_MM)),
+            "REPERE_CAM1": lambda: self._repere("cam1"),
+            "REPERE_LAME": lambda: self._repere("lame"),
+            "REPERE_CAM2": lambda: self._repere("cam2"),
             "JOG_ROTATION": lambda: r.rotation_rel(_borner(valeur, JOG_MAX_DEG)),
         }
         if nom in actions:
@@ -349,6 +393,29 @@ class Machine:
             raise CycleArrete()
         print(f"[cycle] operateur : {self._choix}")
         return self._choix
+
+    def _repere(self, ou):
+        """Bouton REPÈRE : note la position actuelle du chariot. CAM1 → LAME → CAM2 donne les 2 distances."""
+        pos = self.rpi.etat.get("position_mm")
+        if pos is None or not self.rpi.etat.get("origine_faite"):
+            raise ErreurValidation("origine a faire avant les reperes")
+        self._reperes[ou] = pos
+        if ou == "cam1":
+            self._reperes.pop("lame", None)
+            self.texte = (f"REPERE CAMERA 1 note a {pos:.2f} mm. Avancer (+10 / +1 mm) jusqu'a ce que le repere "
+                          "soit SOUS la lame, puis REPERE LAME")
+        elif ou == "lame":
+            d = pos - self._reperes["cam1"]
+            enregistrer_reglage("DECALAGE_CAM1_LAME_MM", d)
+            zone = "" if pos >= ZONE_COUPE_MIN_MM else f" ATTENTION : lame a {pos:.1f} mm < zone de coupe RPi {ZONE_COUPE_MIN_MM} mm"
+            self.texte = (f"DECALAGE CAMERA 1 -> LAME = {d:.2f} mm (enregistre).{zone} "
+                          "Ensuite : avancer jusqu'a la camera 2, puis REPERE CAMERA 2")
+        else:
+            d = pos - self._reperes["lame"]
+            enregistrer_reglage("DECALAGE_LAME_CAM2_MM", d)
+            self.texte = f"DECALAGE LAME -> CAMERA 2 = {d:.2f} mm (enregistre). Mesures finies."
+        print(f"[machine] {self.texte}")
+        return {"position_mm": pos}
 
     _serre_obligatoire = True                                          # début du cycle : SERRER avant OK (E13 sinon)
 
@@ -542,6 +609,7 @@ def surveiller_liaison(rpi):
 
 
 def main():
+    charger_reglages()                                                  # distances mesurées (boutons REPÈRE)
     argv = sys.argv[1:]
     sans_rpi = "--sans-rpi" in argv                                     # nos options, retirées avant la vision
     ip = rpi_v1.RPI_IP

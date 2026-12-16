@@ -225,6 +225,8 @@
                   </Grid>
                   <Panel Grid.Row="1" Background="#0B0E11">
                     <Image x:Name="ImageCamera" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <!-- ligne ROUGE = centre de l'image caméra 1 (image centrée par Stretch=Uniform) : repère pour REPÈRE CAM 1 -->
+                    <Border Width="2" Background="#FF3D00" Opacity="0.85" HorizontalAlignment="Center" IsHitTestVisible="False"/>
                     <TextBlock x:Name="TxtAttente" Text="Démarrage de la caméra…"
                                HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
                                Foreground="{StaticResource TexteDoux}"/>

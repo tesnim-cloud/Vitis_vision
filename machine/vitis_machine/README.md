@@ -88,7 +88,7 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 | 4 | ESSAI DE ROTATION : 26 × 10°, puis retour à 0° et compteur remis à 0 — **sans vision** | auto | chaque pas : +10° ± 0,1° ; retour : 0° |
 | 5 | **VALIDER** | opérateur | — |
 | 6 | Analyse caméra 1 démarre (détection + enregistrement de la branche) — **pas avant** | auto | — |
-| 7 | POINT ROUGE (milieu du nœud) amené au milieu du cadre 50 × 50 mm par la translation | auto | écart ≤ 0,1 mm, 5 corrections max ; sens de l'image corrigé seul si faux |
+| 7 | POINT ROUGE (milieu du nœud) amené au milieu du cadre 50 × 50 mm : UNE mesure, UNE correction de translation, puis la suite | auto | point rouge dans le cadre ; position atteinte ±0,05 mm |
 | 8 | 1re fois seulement : nœud amené SOUS la lame (±10 / ±1 mm), LAME ICI → `reglages_machine.json` | opérateur | distance > 0 |
 | 9 | Coupe = position + `DECALAGE_CAM1_LAME_MM` − (nœud → périgée) ; translation ; COUPE | auto | zone de coupe RPi ≥ 135,8 mm (E15) |
 | 10 | Caméra 2, retour au chargement, mandrin à la main, OK | auto + opérateur | — |

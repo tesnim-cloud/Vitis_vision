@@ -68,8 +68,7 @@ REGLAGES_MESURABLES = ("POS_CAMERA1_MM", "DECALAGE_CAM1_LAME_MM", "DECALAGE_LAME
 # ALIGNEMENT DU NŒUD (Tesnim 16/12) : après VALIDER ANGLE, le POINT ROUGE (milieu du nœud) est amené au MILIEU
 # du cadre de la caméra 1 par le moteur de translation, puis coupe = position + DECALAGE_CAM1_LAME_MM + (nœud → périgée).
 CADRE_CAMERA1_MM = 50.0         # cadre de 50 × 50 mm centré sur l'image caméra 1 : le point rouge doit y être
-TOLERANCE_ALIGNEMENT_MM = 0.10  # point rouge « au milieu » si l'écart est sous cette valeur
-ALIGNEMENT_ESSAIS_MAX = 5       # nombre max de corrections de translation
+TOLERANCE_ALIGNEMENT_MM = 0.10  # écart sous cette valeur : pas de correction (sinon UNE correction, puis la suite)
 ATTENTE_VISION_NOEUD_S = 20.0   # temps max pour voir le nœud (mesure STABLE) après chaque mouvement
 
 
@@ -513,40 +512,27 @@ class Machine:
         return v, rouge_mm, perigee_mm
 
     def _aligner_noeud(self):
-        """Amène le POINT ROUGE au MILIEU du cadre 50 × 50 mm de la caméra 1 avec la translation.
-        Si le premier mouvement ÉLOIGNE le point au lieu de le rapprocher, SENS_IMAGE_X est faux : il est inversé,
-        enregistré dans reglages_machine.json, et l'alignement continue."""
-        global SENS_IMAGE_X
+        """Amène le POINT ROUGE au MILIEU du cadre 50 × 50 mm de la caméra 1 : UNE mesure, UNE correction de
+        translation, puis on passe à la suite (Tesnim 16/12). L'écart nœud → périgée vient de cette même mesure
+        (il ne dépend pas de la translation)."""
         r = self.rpi
         self._etape("noeud", "Recherche du milieu du noeud (point rouge), camera 1")
         v, ecart, perigee_mm = self._mesure_noeud(time.time())
         if abs(ecart) > CADRE_CAMERA1_MM / 2:
             raise ErreurValidation(f"point rouge a {ecart:+.1f} mm du milieu : hors du cadre {CADRE_CAMERA1_MM:.0f} x "
                                    f"{CADRE_CAMERA1_MM:.0f} mm (POS_CAMERA1_MM ?)")
-        for essai in range(1, ALIGNEMENT_ESSAIS_MAX + 1):
-            if abs(ecart) <= TOLERANCE_ALIGNEMENT_MM:
-                break
-            avant = ecart
-            res = self._commande("alignement", f"Alignement {essai} : point rouge a {ecart:+.2f} mm du milieu",
-                                 lambda: r.translation_rel(-ecart, stabilisation_s=STABILISATION_S), lambda res: res,
-                                 pause=False)
-            v, ecart, perigee_mm = self._mesure_noeud(time.time())
-            if abs(ecart) > abs(avant) and essai == 1:                    # le point s'est éloigné : sens de l'image inversé
-                SENS_IMAGE_X = -SENS_IMAGE_X
-                enregistrer_reglage("SENS_IMAGE_X", SENS_IMAGE_X)
-                print(f"[cycle] SENS_IMAGE_X inverse -> {SENS_IMAGE_X:+.0f} (enregistre)")
-                v, ecart, perigee_mm = self._mesure_noeud(time.time())
-        else:
-            if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:
-                raise ErreurValidation(f"alignement impossible : point rouge encore a {ecart:+.2f} mm du milieu "
-                                       f"apres {ALIGNEMENT_ESSAIS_MAX} corrections")
+        if abs(ecart) > TOLERANCE_ALIGNEMENT_MM:                        # une seule correction
+            depart = r.etat.get("position_mm")
+            self._commande("alignement", f"Alignement : point rouge a {ecart:+.2f} mm du milieu",
+                           lambda: r.translation_abs(depart - ecart, stabilisation_s=STABILISATION_S),
+                           lambda res: self._verifier_position(res, depart - ecart), pause=False)
         pos = r.etat.get("position_mm")
         if "DECALAGE_CAM1_LAME_MM" not in MESURES_FAITES:              # jamais mesurée : on la mesure maintenant (1 fois)
             self._mesurer_lame(pos)
         # Le milieu du cadre arrive sous la lame après +DECALAGE_CAM1_LAME_MM. La périgée est à perigee_mm du point
         # rouge (+ = du côté de la lame) : il lui faut perigee_mm de MOINS pour arriver sous la lame.
         pos_coupe = round(pos + DECALAGE_CAM1_LAME_MM - perigee_mm, 3)
-        self.alignement = {"position_noeud_mm": pos, "ecart_final_mm": round(ecart, 3),
+        self.alignement = {"position_noeud_mm": pos, "ecart_corrige_mm": round(ecart, 3),
                            "noeud_perigee_mm": round(perigee_mm, 3), "position_coupe_mm": pos_coupe}
         self.detection = {"position_coupe_mm": pos_coupe, "ecart_mm": round(ecart, 3), "categorie": v["categorie"],
                           "grand_D": v["grand_D"], "petit_D": v["petit_D"], "surface": v["surface"]}

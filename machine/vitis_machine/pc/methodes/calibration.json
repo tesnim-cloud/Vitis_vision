@@ -1,11 +1,12 @@
 {
-  "mm_par_px": 0.035083863803229365,
+  "mm_par_px": 0.021389339310001136,
   "decalage_diametre_mm": 0.0,
-  "date": "2026-12-07 14:44",
+  "date": "2026-12-18 12:00",
+  "methode": "correction 1 point (Tesnim 18/12) : branche grand diametre 8.00 mm au pied a coulisse, vision 13.122 mm avec l'ancien a=0.035083863803229365 -> a = ancien x 8/13.122",
   "etalons": [
     {
-      "px": 285.03131969972844,
-      "mm": 10.0
+      "px": 374.0180977099837,
+      "mm": 8.0
     }
   ]
 }

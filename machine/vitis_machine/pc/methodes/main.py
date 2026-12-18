@@ -49,7 +49,7 @@ import serveur_ihm              # LE MÊME module que celui utilisé par la visi
 # =====================================================================================================
 POS_CHARGEMENT_MM = 1.0         # chargement = à l'origine (Tesnim 16/12 : DÉPART fait l'origine, branche posée là) ; 1,0 = limite basse RPi
 POS_CAMERA1_MM = 10.0           # [BANC] zone caméra 1 (Tesnim 16/12 : 10 mm)
-DECALAGE_CAM1_LAME_MM = 180.0   # centre de l'image caméra 1 → point de coupe de la lame (Tesnim 16/12 : 120 mm, valeur FIXE)
+DECALAGE_CAM1_LAME_MM = 200.0   # centre de l'image caméra 1 → point de coupe de la lame (Tesnim 16/12 : 120 mm, valeur FIXE)
 ZONE_COUPE_MIN_MM = 135.8       # information seulement : la règle E15 est désactivée dans la copie RPi (ZONE_COUPE_LIMITEE = False)
 DECALAGE_LAME_CAM2_MM = 40.0    # [BANC] déplacement qui amène la face coupée devant la caméra 2
 # +1 : PROUVÉ sur la machine le 16/12 à 14:44 (corrections successives : 2,58 → 0,42 → 0,54 → … mm, l'écart diminue).

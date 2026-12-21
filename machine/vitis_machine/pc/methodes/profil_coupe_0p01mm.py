@@ -216,7 +216,10 @@ PAS_ECHANT = 0.1           # le long de chaque ligne perpendiculaire, l'image es
 FEN_BORD = 0.08            # le bord est cherché à ± 0,08 × diamètre du bord lissé attendu
 MARGE_ZONE = 0.05          # on mesure aussi 0,05 × diamètre de part et d'autre du rectangle (bords de la face coupée)
 LISSE_PROFIL = False       # False : graphique des valeurs BRUTES ; True : moyenne glissante sur 1 pixel (touche g)
-REGLAGE = {"angle": ANGLE_DEPART, "coupe": ANGLE_COUPE, "sens": SENS_COUPE, "lisse": LISSE_PROFIL}   # valeurs actuelles (changées par les touches)
+REGLAGE = {"angle": ANGLE_DEPART, "coupe": ANGLE_COUPE, "sens": SENS_COUPE, "lisse": LISSE_PROFIL,   # valeurs actuelles (changées par les touches)
+           "lisse2": False,                 # caméra 2 : bord de la face brut (False) ou lissé (True) — touche % (Tesnim 21/12)
+           "expo1_ms": None, "expo2_ms": None}   # expositions affichées dans l'IHM (MAINTENANCE), mises à jour par + - < >
+LISSE2_RAYONS = 9          # lissage caméra 2 : moyenne glissante sur 9 rayons voisins (9 × 0,5° = 4,5°) — touche %
 BOUT_POS = 0.30            # d3 / d4 mesurés à 0,30 × diamètre du bout (on évite la face de coupe)…
 BOUT_LARG = 0.20           # … sur une petite bande de 0,20 × diamètre (médiane des colonnes de la bande)
 
@@ -1497,6 +1500,10 @@ def bord_face_subpixel(img, c, n=CAM2_RAYONS):
     if ok.sum() < 0.8 * n:
         return None                                                   # trop de rayons ratés : bord pas fiable
     r_b = np.where(ok, r_b, np.interp(th, th[ok], r_b[ok], period=2 * math.pi))   # trous bouchés
+    if REGLAGE.get("lisse2"):                                         # BRUIT / LISSÉ caméra 2 (touche %, Tesnim 21/12)
+        k = max(1, int(LISSE2_RAYONS)) | 1                            # nombre impair de rayons
+        r_b = np.convolve(np.concatenate([r_b[-(k // 2):], r_b, r_b[:k // 2]]),   # bouclé : le bord est fermé
+                          np.ones(k) / k, mode="valid")               # moyenne glissante → même nombre de rayons
     return np.column_stack([cx + r_b * np.cos(th), cy + r_b * np.sin(th)])
 
 
@@ -2232,6 +2239,8 @@ def main():
             src2 = ouvrir_source(cam2_arg)
         except SystemExit as e_:                                      # caméra 2 absente : on continue avec la caméra 1
             print("!! Caméra 2 non ouverte :", e_)
+    REGLAGE["expo1_ms"] = None if getattr(src, "expo", None) is None else src.expo / 1000      # affichées dans l'IHM
+    REGLAGE["expo2_ms"] = None if getattr(src2, "expo", None) is None else src2.expo / 1000
     fichier_cal2 = os.path.join(dossier, CALIB_CAM2)
     calib2 = Calibration(fichier_cal2)                                # calibration PROPRE à la caméra 2
     stab2, mes2 = Stabilisateur(), None                               # anti-vibration + dernière mesure de la caméra 2
@@ -2306,7 +2315,7 @@ def main():
                 else:                                                 # image brute : ni détection, ni dessin, ni enregistrement
                     res = {"img": calib.corriger(img), "P": {"contraste_min": CONTRASTE_MIN}, "ok": False,
                            "msg": "Analyse arretee (hors cycle, ou avant VALIDER)", "masque": None, "contour": None}
-                mes2 = None                                               # CAMÉRA 2 : lue et mesurée à CHAQUE image
+                mes2, img2 = None, None                                   # CAMÉRA 2 : lue et mesurée à CHAQUE image
                 if src2 is not None:                                      # (affichée en direct à côté de la caméra 1)
                     img2 = src2.lire()
                     if img2 is not None:
@@ -2408,6 +2417,8 @@ def main():
                     trame["operateur_jpeg"] = jpeg_base64(op)             # image dans le JSON (texte base64)
                     if mes2 is not None:                                  # CAMÉRA 2 EN DIRECT : image + mesure dessinée
                         trame["cam2_jpeg"] = jpeg_base64(reduire(vue_cam2(mes2)))
+                    elif img2 is not None:                                # analyse cam 2 arrêtée : image BRUTE quand même
+                        trame["cam2_jpeg"] = jpeg_base64(reduire(img2))   # (MAINTENANCE : régler EXPO CAM 2, Tesnim 21/12)
                     ok2 = bool(mes2 and mes2.get("ok"))
                     trame["cam2_direct"] = {                              # face RÉELLE vue par la caméra 2, en direct
                         "presente": src2 is not None, "ok": ok2, "unite": "mm" if calib2.ok else "px",
@@ -2495,10 +2506,23 @@ def main():
                         d.pop(cle, None)
                     json.dump(d, open(fichier_cal, "w", encoding="utf-8"), indent=2)
                 print("Calibration effacée → mesures en pixels.")
-            elif k in (ord('+'), ord('=')):
-                src.exposition(1.5); print(f"Exposition {src.expo / 1000:.2f} ms")
-            elif k == ord('-'):
-                src.exposition(1 / 1.5); print(f"Exposition {src.expo / 1000:.2f} ms")
+            elif k in (ord('+'), ord('='), ord('-')):                 # EXPO CAMÉRA 1 + / −
+                if getattr(src, "expo", None) is None:                # photo (essai) : pas d'exposition
+                    print("Caméra 1 : pas une caméra Basler, exposition impossible")
+                else:
+                    src.exposition(1 / 1.5 if k == ord('-') else 1.5)
+                    REGLAGE["expo1_ms"] = src.expo / 1000
+                    print(f"Exposition caméra 1 {src.expo / 1000:.2f} ms")
+            elif k in (ord('<'), ord('>')):                           # EXPO CAMÉRA 2 − / + (Tesnim 21/12)
+                if src2 is None or getattr(src2, "expo", None) is None:
+                    print("Pas de caméra 2 Basler : exposition caméra 2 impossible")
+                else:
+                    src2.exposition(1.5 if k == ord('>') else 1 / 1.5)
+                    REGLAGE["expo2_ms"] = src2.expo / 1000
+                    print(f"Exposition caméra 2 {src2.expo / 1000:.2f} ms")
+            elif k == ord('%'):                                       # BRUIT / LISSÉ caméra 2 (bord de la face)
+                REGLAGE["lisse2"] = not REGLAGE["lisse2"]
+                print("Caméra 2 : bord", "LISSÉ" if REGLAGE["lisse2"] else "BRUT")
             elif k == ord('a'):
                 moy = []; print(f"Moyenne sur {N_MOYENNE} images…")
             elif k == ord('s'):                                       # UNE LIGNE de plus dans le CSV de la session

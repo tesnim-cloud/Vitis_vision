@@ -62,9 +62,10 @@ public partial class MainWindow : Window
         Closed += (_, _) => _client.Dispose();
         KeyDown += ToucheAppuyee;
 
-        // boutons tactiles : chaque bouton envoie sa touche (Tag) à Python, comme le clavier
-        foreach (var b in Boutons.Children.OfType<Button>())
-            b.Click += (_, _) => EnvoyerCode(((string?)b.Tag ?? " ")[0]);
+        // boutons de réglage vision (page MAINTENANCE) : chaque bouton envoie sa touche (Tag) à Python, comme le clavier
+        foreach (var panneau in new[] { BoutonsCam1, BoutonsCam2, BoutonsVision })
+            foreach (var b in panneau.Children.OfType<Button>())
+                b.Click += (_, _) => EnvoyerCode(((string?)b.Tag ?? " ")[0]);
 
         // plein écran sur l'écran tactile (option --plein-ecran, lancée par Python)
         if (Program.PleinEcran) Opened += (_, _) => PleinEcranTactile();
@@ -131,6 +132,7 @@ public partial class MainWindow : Window
             bool ok = r.TryGetProperty("ok", out var okv) && okv.ValueKind == JsonValueKind.True;
             TxtMessage.Text = ok ? "" : (Texte(r, "message") ?? "");
             MajOperateur(r, m, ok);                                   // page OPÉRATEUR (Pages.cs)
+            MajReglages(r);                                           // page MAINTENANCE : état des réglages vision
             MajMachine(r);                                         // barre machine (Machine.cs)
 
             // --- barre du haut
@@ -181,6 +183,21 @@ public partial class MainWindow : Window
         {
             t.Json.Dispose();
         }
+    }
+
+    /// <summary>
+    /// MAINTENANCE : sous chaque caméra, l'état de ses réglages (« reglage » du JSON : angle de coupe, sens, périgée,
+    /// brut / lissé, expositions des 2 caméras).
+    /// </summary>
+    private void MajReglages(JsonElement r)
+    {
+        if (!r.TryGetProperty("reglage", out var g) || g.ValueKind != JsonValueKind.Object) return;
+        string N(string nom, string format) => g.TryGetProperty(nom, out var v) && v.ValueKind == JsonValueKind.Number
+            ? v.GetDouble().ToString(format, FR) : "—";
+        bool B(string nom) => g.TryGetProperty(nom, out var v) && v.ValueKind == JsonValueKind.True;
+        TxtReglage1.Text = $"coupe {N("coupe", "0")}° · sens {N("sens", "0")} · périgée {N("angle", "0")}° · "
+                         + $"{(B("lisse") ? "LISSÉ" : "BRUT")} · expo {N("expo1_ms", "0.00")} ms";
+        TxtReglage2.Text = $"bord {(B("lisse2") ? "LISSÉ" : "BRUT")} · expo {N("expo2_ms", "0.00")} ms";
     }
 
     private void AfficherConnexion(bool ok)

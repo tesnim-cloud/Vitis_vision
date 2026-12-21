@@ -1,9 +1,10 @@
 // Pages.cs — les MODES de l'IHM (suite de MainWindow, même classe « partial ») :
 //   • ACCUEIL    : 2 gros boutons, OPÉRATEUR et MAINTENANCE (Tesnim 15/12 ; RÉSULTATS n'est plus sur l'accueil) ;
 //   • MAINTENANCE = l'ancien ADMIN (même identifiant / mot de passe), nom affiché seulement ;
-//   • OPÉRATEUR  : face coupée prédite (surface, grand D, petit D) + caméra recadrée sur la coupe ;
+//   • OPÉRATEUR  : 2 caméras (avant / après coupe), sous chacune d · D · S + catégorie (dessin de Tesnim, 21/12) ;
 //   • RÉSULTATS  : tout l'affichage (cartes + graphiques), LECTURE SEULE (aucune touche envoyée à Python) ;
-//   • ADMIN      : tout l'affichage + barre de boutons (toutes les modifications), après identifiant + mot de passe.
+//   • ADMIN = MAINTENANCE : caméra 1 + face prédite + réglages │ machine manuelle + mesures │ caméra 2 + face réelle
+//                  + réglages (dessin de Tesnim, 21/12), après identifiant + mot de passe.
 // Le retour à l'accueil DÉCONNECTE l'admin.
 using System.Security.Cryptography;
 using System.Text;
@@ -56,17 +57,16 @@ public partial class MainWindow
         PageAccueil.IsVisible = m == ModeIhm.Accueil;
         PageOperateur.IsVisible = m == ModeIhm.Operateur;
         PageDetail.IsVisible = m is ModeIhm.Resultats or ModeIhm.Admin;    // même page pour Résultats et Admin…
-        BarreAdmin.IsVisible = m == ModeIhm.Admin;                       // …mais les boutons seulement en Admin
         Connexion.IsVisible = false;
         BtnAccueil.IsVisible = m != ModeIhm.Accueil;
-        BtnQuitter.IsVisible = m is ModeIhm.Accueil or ModeIhm.Operateur;   // QUITTER : accueil + opérateur (Tesnim 16/12)
+        BtnQuitter.IsVisible = true;                                    // QUITTER : en haut à droite, partout (Tesnim 21/12)
         _quitterArme = DateTime.MinValue;                               // changer de page annule un 1er appui
         BtnQuitter.Content = "QUITTER";
         PastilleCategorie.IsVisible = false;                           // catégorie : seulement sous chaque caméra (Tesnim 15/12)
         PastilleMode.IsVisible = m != ModeIhm.Accueil;
         (TxtMode.Text, PastilleMode.Background) = m switch
         {
-            ModeIhm.Operateur => ("OPÉRATEUR", new SolidColorBrush(Color.Parse("#1F3A24"))),
+            ModeIhm.Operateur => ("OPÉRATEUR", new SolidColorBrush(Color.Parse("#1F3A24"))),   // titre au milieu de la barre
             ModeIhm.Resultats => ("RÉSULTATS · LECTURE SEULE", new SolidColorBrush(Color.Parse("#26313C"))),
             ModeIhm.Admin => ("MAINTENANCE", new SolidColorBrush(Color.Parse("#5A2A2A"))),
             _ => ("", new SolidColorBrush(Color.Parse("#26313C"))),

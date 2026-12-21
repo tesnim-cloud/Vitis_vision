@@ -1,10 +1,11 @@
-// Comparaison.cs — CAMÉRA 2 et COMPARAISON (suite de MainWindow, même classe « partial ») :
-//   • caméra 2 EN DIRECT : image (contour de la face coupée) sur la page OPÉRATEUR ET sur la page RÉSULTATS,
-//     avec la surface, le grand et le petit diamètre de la face réelle ;
-//   • carte de comparaison (page OPÉRATEUR) :
-//       à gauche  : face PRÉDITE par la caméra 1 (surface, grand D, petit D, catégorie) ;
-//       au milieu : verdict  =  (même catégorie, vert) /  ≠  (différente, rouge) /  …  (en attente) ;
-//       à droite  : face RÉELLE vue par la caméra 2 (mêmes mesures) + image de la mesure.
+// Comparaison.cs — FACES et CATÉGORIES sous chaque caméra (suite de MainWindow, même classe « partial »).
+// Dessin de Tesnim (21/12/2026) : sous chaque caméra, « diamètre d / diamètre D / surface S » + « catégorie ».
+//   • page OPÉRATEUR :
+//       sous la caméra 1 : face PRÉDITE (avant la coupe) : d = petit diamètre, D = grand diamètre, S = surface ;
+//       sous la caméra 2 : face RÉELLE (après la coupe), mêmes mesures ;
+//       ligne en dessous : comparaison des 2 catégories (même / différente) + concordance de la session ;
+//   • page MAINTENANCE : face réelle caméra 2 EN DIRECT (Mt2…) + catégorie ; la face prédite est remplie par
+//     MainWindow.axaml.cs (TxtSurface…) et sa catégorie ici (MtCadre1…).
 // Catégorie = tranche du PETIT diamètre de la face. Les données viennent de Python (classification.py :
 // clé « comparaison » du JSON ; profil_coupe_0p01mm.py : clés « cam2_direct » et « cam2_jpeg ») ; ici on AFFICHE.
 using System.Text.Json;
@@ -18,14 +19,12 @@ public partial class MainWindow
 {
     // couleur de chaque catégorie (index = num) : 0 = aucune, 1 trop fin, 2 A, 3 B, 4 C, 5 trop gros
     private static readonly string[] CouleursDiam = { "#26313C", "#8A5A12", "#2E7D32", "#1565C0", "#6A1B9A", "#8A5A12" };
-    private int _cmpId = -1;                         // n° du dernier résultat affiché (l'image n'est rechargée que s'il change)
-    private Bitmap? _imageCam2;                      // image de la caméra 2 au moment de la comparaison
-    private Bitmap? _imageCam2Direct;                // image caméra 2 en direct (page opérateur + page résultats)
+    private Bitmap? _imageCam2Direct;                // image caméra 2 en direct (page opérateur + page maintenance)
 
-    /// <summary>Met à jour la caméra 2 et la carte de comparaison (appelé par MajOperateur, Pages.cs).</summary>
+    /// <summary>Met à jour les 2 cases « d · D · S + catégorie » (appelé par MajOperateur, Pages.cs).</summary>
     private void MajComparaison(JsonElement r)
     {
-        MajCam2Direct(r);                                        // image caméra 2 en direct (les 2 pages)
+        MajCam2Direct(r);                                        // image + face réelle caméra 2 en direct
         if (!r.TryGetProperty("comparaison", out var c) || c.ValueKind != JsonValueKind.Object)
             return;                                              // trame sans comparaison (image ratée) : on garde l'affichage
 
@@ -34,97 +33,86 @@ public partial class MainWindow
         bool calibre1 = Vrai(c, "calibre1"), calibre2 = Vrai(c, "calibre2");
         string u1 = calibre1 ? "mm" : "px", u2 = calibre2 ? "mm" : "px";
         Obj(c, "dernier", out var dernier);
+        Obj(r, "cam2_direct", out var direct2);
+        bool direct2Ok = Vrai(direct2, "ok");                    // la caméra 2 mesure une face en ce moment
 
-        // --- concordance (compteur de la session)
+        // ---------- CAMÉRA 1 (face prédite) : branche en cours, sinon dernière branche, sinon en direct
+        JsonElement face1 = default; string t1 = "FACE PRÉDITE (CAMÉRA 1)";
+        if (etat == "attente_cam2" && Obj(c, "attente", out var att) && Obj(att, "cam1", out face1))
+            t1 = $"FACE PRÉDITE · BRANCHE {Entier(att, "n")}";
+        else if (etat == "fait" && Obj(dernier, "cam1", out face1))
+            t1 = $"FACE PRÉDITE · BRANCHE {Entier(dernier, "n")}";
+        else Obj(c, "direct", out face1);
+        CmpTitre1.Text = t1;
+        Face(face1, Texte(dernier, "unite1") ?? u1, Op1d, Op1D, Op1S, CmpCadre1, CmpCode1, CmpNom1);
+        JsonElement direct1 = default;                           // MAINTENANCE : catégorie de la face prédite EN DIRECT
+        Obj(c, "direct", out direct1);
+        Categorie(direct1, MtCadre1, MtCode1, MtNom1);
+
+        // ---------- CAMÉRA 2 (face réelle) : résultat de la dernière comparaison, sinon la mesure en direct
+        if (etat == "fait" && Obj(dernier, "cam2", out var face2))
+            Face(face2, Texte(dernier, "unite2") ?? u2, Op2d, Op2D, Op2S, CmpCadre2, CmpCode2, CmpNom2);
+        else if (direct2Ok)
+            Face(direct2, Texte(direct2, "unite") ?? u2, Op2d, Op2D, Op2S, CmpCadre2, CmpCode2, CmpNom2);
+        else
+            Face(default, u2, Op2d, Op2D, Op2S, CmpCadre2, CmpCode2, CmpNom2);
+
+        // ---------- ligne de comparaison (sous les 2 cases)
         int n = Entier(c, "n"), ident = Entier(c, "identiques");
-        CmpConcordance.Text = n > 0 ? $"concordance {ident} / {n}  ({100.0 * ident / n:0} %)" : "";
-
-        if (etat == "attente_cam2" && Obj(c, "attente", out var att))      // branche vue par la cam 1, pas encore la cam 2
+        string concordance = n > 0 ? $"   ·   concordance {ident} / {n} ({100.0 * ident / n:0} %)" : "";
+        string info;
+        if (etat == "attente_cam2")
+            info = !cam2Presente ? "Caméra 2 absente : lancer avec l'option --cam2 (voir LISEZMOI)"
+                 : (Texte(c, "message_cam2") is { Length: > 0 } msg2 ? msg2 : "En attente de la face coupée (caméra 2)…");
+        else if (etat == "fait" && dernier.ValueKind == JsonValueKind.Object)
         {
-            CmpTitre1.Text = $"CAMÉRA 1 · BRANCHE {Entier(att, "n")}";
-            Carte(att, "cam1", u1, CmpCadre1, CmpCode1, CmpD1, CmpNom1);
-            Carte(default, "", u2, CmpCadre2, CmpCode2, CmpD2, CmpNom2, "…", "en attente");
-            Verdict("…", cam2Presente ? "ATTENTE CAMÉRA 2" : "PAS DE CAMÉRA 2", "#26313C");
-            string msg2 = Texte(c, "message_cam2") ?? "";
-            CmpInfo.Text = !cam2Presente ? "Caméra 2 absente : lancer avec l'option --cam2 (voir LISEZMOI)"
-                         : msg2 != "" ? msg2 : "La face coupée arrive devant la caméra 2…";
-        }
-        else if (etat == "fait" && dernier.ValueKind == JsonValueKind.Object)   // dernière comparaison terminée
-        {
-            CmpTitre1.Text = $"CAMÉRA 1 · BRANCHE {Entier(dernier, "n")}";
-            Carte(dernier, "cam1", Texte(dernier, "unite1") ?? u1, CmpCadre1, CmpCode1, CmpD1, CmpNom1);
-            Carte(dernier, "cam2", Texte(dernier, "unite2") ?? u2, CmpCadre2, CmpCode2, CmpD2, CmpNom2, "—",
-                  Vrai(dernier, "cam2_vue") ? "pas de catégorie" : "pas vue par la caméra 2");
             if (!dernier.TryGetProperty("identique", out var id) || id.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                Verdict("?", "PAS DE COMPARAISON", "#26313C");
+                info = "Pas de comparaison des catégories";
             else if (id.ValueKind == JsonValueKind.True)
-                Verdict("=", "MÊME CATÉGORIE", "#2E7D32");
+                info = "✔ MÊME CATÉGORIE caméra 1 / caméra 2";
             else
             {
                 int ecl = Entier(dernier, "ecart_classes");
-                Verdict("≠", $"DIFFÉRENTE\n{ecl:+0;-0} classe{(Math.Abs(ecl) > 1 ? "s" : "")}", "#C62828");
+                info = $"✖ CATÉGORIE DIFFÉRENTE ({ecl:+0;-0} classe{(Math.Abs(ecl) > 1 ? "s" : "")})";
             }
-            var lignes = new List<string>();
             double? eS = Nombre(dernier, "ecart_S_pct"), eG = Nombre(dernier, "ecart_G"), eP = Nombre(dernier, "ecart_P");
             if (eS != null || eG != null || eP != null)
-                lignes.Add($"écart caméra 2 − caméra 1 :  surface {SigneU(eS, 1, "%")}  ·  grand D {SigneU(eG, 3, "mm")}"
-                         + $"  ·  petit D {SigneU(eP, 3, "mm")}");
-            if (Vrai(dernier, "limite")) lignes.Add("petit D près d'une limite : catégorie fragile");
-            CmpInfo.Text = string.Join("   ·   ", lignes);
+                info += $"   ·   écart cam 2 − cam 1 : S {SigneU(eS, 1, "%")} · D {SigneU(eG, 3, "mm")} · d {SigneU(eP, 3, "mm")}";
+            if (Vrai(dernier, "limite")) info += "   ·   d près d'une limite : catégorie fragile";
         }
-        else                                                     // aucune branche encore : face prédite en direct
-        {
-            CmpTitre1.Text = "CAMÉRA 1 · EN DIRECT";
-            Carte(c, "direct", u1, CmpCadre1, CmpCode1, CmpD1, CmpNom1, "—", "pas de face prédite");
-            Carte(default, "", u2, CmpCadre2, CmpCode2, CmpD2, CmpNom2);
-            Verdict("…", "EN ATTENTE D'UNE BRANCHE", "#26313C");
-            CmpInfo.Text = "";
-        }
-
-        // --- calibration manquante : sans mm, pas de catégorie
-        if (!calibre1 || (cam2Presente && !calibre2))
-            CmpInfo.Text = (!calibre1 ? "Caméra 1 pas calibrée (touche c). " : "")
-                         + (cam2Presente && !calibre2 ? "Caméra 2 pas calibrée (touche v, disque étalon vu de face). " : "")
-                         + "Catégories en mm impossibles.";
-
-        // --- image de la caméra 2 au moment de la mesure : rechargée seulement quand un nouveau résultat arrive
-        int nId = Entier(c, "id");
-        string? b64 = Texte(c, "image_cam2");
-        if (nId != _cmpId && !string.IsNullOrEmpty(b64))
-        {
-            using var ms = new MemoryStream(Convert.FromBase64String(b64));
-            var nouvelle = new Bitmap(ms);
-            CmpImage2.Source = nouvelle;
-            _imageCam2?.Dispose();                               // libère l'ancienne image
-            _imageCam2 = nouvelle;
-            CmpAttenteImage.IsVisible = false;
-        }
-        _cmpId = nId;
+        else info = "En attente d'une branche";
+        if (!calibre1 || (cam2Presente && !calibre2))            // calibration manquante : pas de catégorie en mm
+            info = (!calibre1 ? "Caméra 1 pas calibrée. " : "")
+                 + (cam2Presente && !calibre2 ? "Caméra 2 pas calibrée (touche v, disque étalon vu de face). " : "")
+                 + "Catégories impossibles (valeurs en pixels).";
+        CmpInfo.Text = info + concordance;
     }
 
     /// <summary>
-    /// CAMÉRA 2 EN DIRECT : image (« cam2_jpeg » : contour vert, oblong jaune, grand D violet, petit D bleu)
-    /// + mesures de la face réelle (« cam2_direct »), sur la page OPÉRATEUR et sur la page RÉSULTATS.
+    /// CAMÉRA 2 EN DIRECT : image (« cam2_jpeg » : contour vert, oblong jaune, grand D violet, petit D bleu ; image
+    /// brute si l'analyse caméra 2 est arrêtée) + face réelle (« cam2_direct ») sur la page MAINTENANCE.
     /// </summary>
     private void MajCam2Direct(JsonElement r)
     {
         if (Obj(r, "cam2_direct", out var d))
         {
-            string texte, attente = "En attente de la caméra 2…";
+            string attente = "En attente de la caméra 2…";
             if (!Vrai(d, "presente"))                            // pas de caméra 2 ouverte par Python
-            {
-                texte = "";
                 attente = "Caméra 2 absente : lancer avec l'option --cam2 (voir LISEZMOI)";
-            }
-            else if (Vrai(d, "ok"))
+            string u = Texte(d, "unite") ?? "mm";
+            if (Vrai(d, "ok"))
             {
-                string u = Texte(d, "unite") ?? "mm";
-                texte = $"S {AvecU(Nombre(d, "S"), 2, u == "px" ? "px²" : "mm²")}  ·  "
-                      + $"G {Fmt(Nombre(d, "G"), 3)} × P {AvecU(Nombre(d, "P"), 3, u)}";   // catégorie : seulement SOUS la caméra
+                Mt2S.Text = $"S {AvecU(Nombre(d, "S"), 2, u == "px" ? "px²" : "mm²")}";
+                Mt2D.Text = $"D {AvecU(Nombre(d, "G"), 3, u)}";
+                Mt2d.Text = $"d {AvecU(Nombre(d, "P"), 3, u)}";
+                TxtCam2Detail.Text = "";
             }
-            else texte = Texte(d, "msg") ?? "";
-            TxtCam2Direct.Text = texte;
-            TxtCam2Detail.Text = texte;
+            else
+            {
+                Mt2S.Text = "S —"; Mt2D.Text = "D —"; Mt2d.Text = "d —";
+                TxtCam2Detail.Text = Texte(d, "msg") is { Length: > 0 } msg ? msg : "analyse caméra 2 arrêtée (après la coupe seulement)";
+            }
+            Categorie(d, MtCadre2, MtCode2, MtNom2);
             TxtAttenteCam2.Text = attente;
             TxtAttenteCam2Detail.Text = attente;
             if (!Vrai(d, "presente")) { TxtAttenteCam2.IsVisible = true; TxtAttenteCam2Detail.IsVisible = true; }
@@ -135,7 +123,7 @@ public partial class MainWindow
             using var ms = new MemoryStream(Convert.FromBase64String(b64));
             var nouvelle = new Bitmap(ms);
             ImageCam2Direct.Source = nouvelle;                   // page OPÉRATEUR (à droite de la caméra 1)
-            ImageCam2Detail.Source = nouvelle;                   // page RÉSULTATS (à droite de la caméra 1)
+            ImageCam2Detail.Source = nouvelle;                   // page MAINTENANCE (colonne de droite)
             _imageCam2Direct?.Dispose();                         // libère l'ancienne image
             _imageCam2Direct = nouvelle;
             TxtAttenteCam2.IsVisible = false;
@@ -143,38 +131,32 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>
-    /// Remplit un cadre avec la face parent[cle] = {S, G, P, cat:{num, code, nom, limite}} :
-    /// gros code de catégorie, surface, grand × petit diamètre, nom de la tranche.
-    /// </summary>
-    private void Carte(JsonElement parent, string cle, string u, Border cadre, TextBlock code, TextBlock d, TextBlock nom,
-                       string codeVide = "—", string texteVide = "")
+    /// <summary>Remplit « diamètre d / diamètre D / surface S » + la catégorie avec une face {S, G, P, cat}.</summary>
+    private void Face(JsonElement face, string u, TextBlock d, TextBlock D, TextBlock S, Border cadre, TextBlock code, TextBlock nom)
     {
-        if (parent.ValueKind == JsonValueKind.Object && Obj(parent, cle, out var face))
+        bool ok = face.ValueKind == JsonValueKind.Object;
+        d.Text = $"diamètre d : {(ok ? AvecU(Nombre(face, "P"), 3, u) : "—")}";       // petit diamètre
+        D.Text = $"diamètre D : {(ok ? AvecU(Nombre(face, "G"), 3, u) : "—")}";       // grand diamètre
+        S.Text = $"surface S : {(ok ? AvecU(Nombre(face, "S"), 2, u == "px" ? "px²" : "mm²") : "—")}";
+        Categorie(face, cadre, code, nom);
+    }
+
+    /// <summary>Case CATÉGORIE : gros code (A, B, C…), nom de la tranche, couleur ; « — » s'il n'y en a pas.</summary>
+    private static void Categorie(JsonElement face, Border cadre, TextBlock code, TextBlock nom)
+    {
+        if (face.ValueKind == JsonValueKind.Object && Obj(face, "cat", out var cat))
         {
-            bool aCat = Obj(face, "cat", out var cat);
-            int num = aCat ? Math.Clamp(Entier(cat, "num"), 0, CouleursDiam.Length - 1) : 0;
+            int num = Math.Clamp(Entier(cat, "num"), 0, CouleursDiam.Length - 1);
             cadre.Background = new SolidColorBrush(Color.Parse(CouleursDiam[num]));
-            code.Text = aCat ? (Texte(cat, "code") ?? "—") : codeVide;
-            d.Text = $"S {AvecU(Nombre(face, "S"), 2, u == "px" ? "px²" : "mm²")}";
-            nom.Text = $"G {Fmt(Nombre(face, "G"), 3)} × P {AvecU(Nombre(face, "P"), 3, u)}"
-                     + (aCat ? $"\n{Texte(cat, "nom")}" + (Vrai(cat, "limite") ? "  ·  près d'une limite" : "") : "");
+            code.Text = Texte(cat, "code") ?? "—";
+            nom.Text = (Texte(cat, "nom") ?? "") + (Vrai(cat, "limite") ? "\nprès d'une limite" : "");
         }
         else
         {
             cadre.Background = new SolidColorBrush(Color.Parse(CouleursDiam[0]));
-            code.Text = codeVide;
-            d.Text = "";
-            nom.Text = texteVide;
+            code.Text = "—";
+            nom.Text = "";
         }
-    }
-
-    /// <summary>Case du milieu : signe (= ≠ … ?), texte et couleur.</summary>
-    private void Verdict(string signe, string texte, string couleur)
-    {
-        CmpSigne.Text = signe;
-        CmpTexte.Text = texte;
-        CmpVerdict.Background = new SolidColorBrush(Color.Parse(couleur));
     }
 
     // ------------------------------------------------------------------ petites aides

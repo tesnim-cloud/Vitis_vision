@@ -70,6 +70,18 @@
     <Style Selector="Button.tactile.rouge">
       <Setter Property="Background" Value="#5A2A2A"/>
     </Style>
+    <!-- bouton que le cycle ATTEND maintenant (Machine.cs) : vert vif + bord blanc, pour que l'opérateur le voie -->
+    <Style Selector="Button.tactile.attendu">
+      <Setter Property="Background" Value="#3E8E35"/>
+      <Setter Property="BorderBrush" Value="White"/>
+      <Setter Property="BorderThickness" Value="3"/>
+    </Style>
+    <!-- boutons de réglage vision (page MAINTENANCE, sous chaque caméra) : un peu plus bas -->
+    <Style Selector="Button.tactile.reglage">
+      <Setter Property="MinHeight" Value="54"/>
+      <Setter Property="Margin" Value="3"/>
+      <Setter Property="FontSize" Value="14"/>
+    </Style>
     <!-- ACCUEIL : 3 très gros boutons -->
     <Style Selector="Button.accueil">
       <Setter Property="ClickMode" Value="Press"/>

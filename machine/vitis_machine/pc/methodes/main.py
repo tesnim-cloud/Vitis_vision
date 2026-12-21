@@ -23,11 +23,11 @@ le bouton SUIVANT. Pour les premiers essais sur la machine. ARRÊT marche toujou
 
 Cycle d'une branche (bouton DÉPART) :
     DÉPART : ORIGINE (chariot au chargement) → MANDRIN À LA MAIN : SERRER / DESSERRER, puis OK
-    → ZÉRO ROTATION → TRANSLATION vers caméra 1 → ESSAI DE ROTATION AUTO 26 × 10° (sans vision) → RETOUR À 0°
-    → VALIDER → analyse caméra 1 (détection + enregistrement) → POINT ROUGE au milieu du cadre 100 × 100 mm
+    → ZÉRO ROTATION → TRANSLATION vers caméra 1 → bouton ANGLE → ESSAI DE ROTATION AUTO 26 × 10° (sans vision)
+    → RETOUR À 0° → VALIDER → analyse caméra 1 (détection + enregistrement) → POINT ROUGE au milieu du cadre 100 × 100 mm
       (UNE translation, sans autre contrôle) → coupe = position + 120 mm + distance point rouge → périgée
     → si HORS COURSE : OUI = coupe au bout de la course / NON = retour origine + desserrage
-    → TRANSLATION vers la lame → COUPE → on RESTE là : analyse caméra 2 → « Analyse terminée » → TERMINÉ
+    → TRANSLATION vers la lame → bouton COUPE → COUPE → on RESTE là : analyse caméra 2 → « Analyse terminée » → TERMINÉ
     → retour à l'origine → desserrage.
     """
 
@@ -150,10 +150,14 @@ ROTATION_TOLERANCE_DEG = 0.1    # écart max angle demandé / angle renvoyé (ar
 # Boutons de l'opérateur pendant le cycle (Tesnim 16/12) : actifs seulement quand le cycle les attend.
 # Mandrin MANUEL (Tesnim 16/12) : l'opérateur serre / desserre lui-même autant qu'il veut, puis OK : le cycle continue.
 BOUTONS_OPERATEUR_ATTENTE = {"manuel": ("SERRER_BRANCHE", "DESSERRER_BRANCHE", "OK_CYCLE"),
+                             # branche devant la caméra 1 : l'opérateur lance l'essai de rotation (bouton ANGLE, Tesnim 21/12)
+                             "angle_depart": ("ANGLE",),
                              # rotation (Tesnim 16/12) : essai AUTO 26 × 10°, retour à 0°, puis l'opérateur VALIDE
                              "angle": ("ANGLE_OK",),
                              # coupe calculée au-delà de la course : couper au bout de la course, ou non (retour origine)
                              "hors_course": ("COUPER_BOUT", "ANNULER_COUPE"),
+                             # branche à la position de coupe : l'opérateur donne l'ordre de couper (bouton COUPE, 21/12)
+                             "coupe": ("COUPE_OK",),
                              # après la coupe et l'analyse caméra 2 : TERMINÉ → retour à l'origine, puis desserrage
                              "fin": ("TERMINE",)}
 BOUTONS_OPERATEUR = {b for t in BOUTONS_OPERATEUR_ATTENTE.values() for b in t}
@@ -504,7 +508,10 @@ class Machine:
                        lambda res: self._verifier_egal(res, "angle_deg", 0.0), pause=False)
 
     def _valider_angle(self):
-        """Essai de rotation automatique (26 × 10°, retour à 0°), puis UN bouton : VALIDER → la suite (Tesnim 16/12)."""
+        """Bouton ANGLE → essai de rotation automatique (26 × 10°, retour à 0°), puis VALIDER → la suite
+        (Tesnim 16/12 ; bouton ANGLE pour lancer l'essai : Tesnim 21/12)."""
+        self._attendre_bouton("angle_depart", "Branche devant la camera 1 : ANGLE pour lancer l'essai de rotation "
+                                              f"({ROTATION_NB_PAS} x {ROTATION_PAS_DEG:.0f} deg)")
         self._rotation_test()
         self._attendre_bouton("angle", f"Essai de rotation fini ({ROTATION_NB_PAS} x {ROTATION_PAS_DEG:.0f} deg), "
                                        "branche revenue a 0 deg. VALIDER pour continuer")
@@ -714,6 +721,7 @@ class Machine:
         self._commande("vers_lame", f"Translation vers la lame ({pos_coupe:.2f} mm)",
                        lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
                        lambda res: self._verifier_position(res, pos_coupe))
+        self._attendre_bouton("coupe", f"Branche a la lame ({pos_coupe:.2f} mm) : COUPE pour couper")   # Tesnim 21/12
         self._commande("coupe", "Coupe", r.coupe, lambda res: self._verifier_egal(res, "lame", "haute"))
         # 12. on RESTE à la position de coupe ; la caméra 2 démarre son analyse (face coupée), seulement maintenant.
         self._etape("mesure2", "Analyse de la face coupee (camera 2)")

@@ -59,7 +59,9 @@ public partial class MainWindow
         PageDetail.IsVisible = m is ModeIhm.Resultats or ModeIhm.Admin;    // même page pour Résultats et Admin…
         Connexion.IsVisible = false;
         BtnAccueil.IsVisible = m != ModeIhm.Accueil;
-        BtnQuitter.IsVisible = true;                                    // QUITTER : en haut à droite, partout (Tesnim 21/12)
+        BtnQuitter.IsVisible = true;
+        // dessin de Tesnim : en haut seulement ← ACCUEIL, le titre, QUITTER (les infos techniques : MAINTENANCE seulement)
+        TxtSession.IsVisible = PastilleUnite.IsVisible = TxtFps.IsVisible = m == ModeIhm.Admin;                                    // QUITTER : en haut à droite, partout (Tesnim 21/12)
         _quitterArme = DateTime.MinValue;                               // changer de page annule un 1er appui
         BtnQuitter.Content = "QUITTER";
         PastilleCategorie.IsVisible = false;                           // catégorie : seulement sous chaque caméra (Tesnim 15/12)

@@ -279,6 +279,15 @@ def lancer_ihm(dossier_csharp, port=5055, plein_ecran=True, ecran=None):
     if os.name == "nt":
         exe += ".exe"                                                 # Windows : VitisIHM.exe
     dotnet = shutil.which("dotnet") or os.path.expanduser("~/.dotnet/dotnet")   # dotnet installé par apt ou dans ~/.dotnet
+    # RECOMPILATION AUTOMATIQUE (Tesnim 21/12) : si un fichier de l'IHM (.cs, .axaml, .csproj) est plus récent que le
+    # programme compilé (après un git pull), on recompile AVANT de lancer : sinon c'est l'ANCIENNE IHM qui s'ouvre.
+    sources = [os.path.join(dossier, f) for f in os.listdir(dossier) if f.endswith((".cs", ".axaml", ".csproj"))]
+    t_exe = os.path.getmtime(exe) if os.path.isfile(exe) else 0.0
+    if os.path.isfile(dotnet) and sources and max(os.path.getmtime(f) for f in sources) > t_exe:
+        print("IHM modifiée depuis la dernière compilation → dotnet build -c Release (≈ 30 s)…")
+        r = subprocess.run([dotnet, "build", "-c", "Release", dossier])
+        if r.returncode != 0:
+            print("!! COMPILATION DE L'IHM RATÉE (erreurs ci-dessus) : c'est l'ancienne IHM qui va s'ouvrir")
     if os.path.isfile(exe) and (os.name == "nt" or os.access(exe, os.X_OK)):
         cmd = [exe] + options                                         # cas normal : on lance le programme compilé
     elif os.path.isfile(dotnet):

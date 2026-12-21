@@ -70,7 +70,7 @@ public partial class MainWindow
         "ANGLE_OK", "COUPE_OK", "PAS_A_PAS", "SUIVANT", "COUPER_BOUT", "ANNULER_COUPE", "TERMINE", "ACQUITTER",
     };
 
-    private readonly List<(Func<HashSet<string>, string?> cible, Button bouton)> _btnCycle = new();
+    private readonly List<(Func<HashSet<string>, string?> cible, int ligne, Button bouton)> _btnCycle = new();
     private readonly List<(string nom, Button bouton)> _btnMoment = new(), _btnManuel = new();
     private HashSet<string> _actifs = new();                 // boutons actifs (dernière trame de Python)
     private Grid _grilleCycle = new();
@@ -105,7 +105,7 @@ public partial class MainWindow
             Grid.SetColumn(b, col); Grid.SetRow(b, ligne); Grid.SetColumnSpan(b, span);
             b.Margin = new Thickness(4, 3);
             _grilleCycle.Children.Add(b);
-            _btnCycle.Add((cible, b));
+            _btnCycle.Add((cible, ligne, b));
             if (texte == "PAS À PAS") _btnPasAPas = b;
         }
         var moment = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center,
@@ -241,11 +241,15 @@ public partial class MainWindow
         // noms que le cycle ATTEND maintenant (attente opérateur + SUIVANT du pas à pas) → bouton en vert vif
         var attendus = new HashSet<string>(_actifs.Where(n => n is "SERRER_BRANCHE" or "DESSERRER_BRANCHE" or "OK_CYCLE"
                                                              or "ANGLE" or "ANGLE_OK" or "COUPE_OK" or "SUIVANT"));
-        foreach (var (cible, b) in _btnCycle)
+        bool maint = _mode == ModeIhm.Admin;
+        foreach (var (cible, ligne, b) in _btnCycle)
         {
-            b.IsVisible = pageCycle;
             string? nom = cible(_actifs);
+            // dessin de Tesnim : en MAINTENANCE une seule rangée (DÉPART … SUIVANT, en rouge) ; ORIGINE / VALIDER
+            // n'y apparaissent que quand le cycle les attend. En OPÉRATEUR : les 2 rangées, toujours.
+            b.IsVisible = pageCycle && (!maint || ligne == 0 || nom != null);
             b.IsEnabled = nom != null;
+            b.Classes.Set("rouge", maint);
             b.Classes.Set("attendu", nom != null && attendus.Contains(nom));
         }
         _btnPasAPas.Content = pasAPas ? "PAS À PAS : OUI" : "PAS À PAS : NON";  // texte = état actuel

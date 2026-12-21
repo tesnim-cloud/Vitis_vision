@@ -62,6 +62,8 @@ LARGEUR_MAX = 1920                  # image réduite si elle est plus large (moi
 MACHINE = None                      # objet Machine de main.py (None = vision seule, comme avant)
 # ANALYSE de la caméra 1 (détection nœud / périgée / coupe + enregistrement auto) : True = comme avant.
 # main.py (avec la RPi) la met à False au lancement et à True seulement après « VALIDER ANGLE » (Tesnim 16/12).
+IMAGE_CAM1 = (0.0, None)            # (heure, image BRUTE caméra 1) : posée par la vision à chaque image, lue par
+                                    # main.py pendant l'étape ANGLE (balayage du bourgeon, Tesnim 21/12)
 ANALYSE = {"active": True, "enregistrer": True,   # enregistrer : image / ligne CSV auto (après VALIDER)
            "cam2": True}                          # cam2 : analyse de la face coupée (main.py : seulement après la coupe)
 

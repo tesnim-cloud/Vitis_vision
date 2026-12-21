@@ -23,8 +23,8 @@ le bouton SUIVANT. Pour les premiers essais sur la machine. ARRÊT marche toujou
 
 Cycle d'une branche (bouton DÉPART) :
     DÉPART : ORIGINE (chariot au chargement) → MANDRIN À LA MAIN : SERRER / DESSERRER, puis OK
-    → ZÉRO ROTATION → TRANSLATION vers caméra 1 → bouton ANGLE → ESSAI DE ROTATION AUTO 26 × 10° (sans vision)
-    → RETOUR À 0° → VALIDER → analyse caméra 1 (détection + enregistrement) → POINT ROUGE au milieu du cadre 100 × 100 mm
+    → ZÉRO ROTATION → TRANSLATION vers caméra 1 → bouton ANGLE → BALAYAGE DU BOURGEON : 36 photos caméra 1 × 10°
+    (angle_bourgeon.py) → rotation : bourgeon face au vérin, angle remis à 0 → VALIDER → analyse caméra 1 (détection + enregistrement) → POINT ROUGE au milieu du cadre 100 × 100 mm
       (UNE translation, sans autre contrôle) → coupe = position + 120 mm + distance point rouge → périgée
     → si HORS COURSE : OUI = coupe au bout de la course / NON = retour origine + desserrage
     → TRANSLATION vers la lame → bouton COUPE → COUPE → on RESTE là : analyse caméra 2 → « Analyse terminée » → TERMINÉ
@@ -37,12 +37,15 @@ import sys                      # options de lancement
 import threading                # fil du cycle, fil de la liaison RPi, fils des commandes manuelles
 import time                     # délais d'attente de la vision
 
+import cv2                      # petite image de chaque photo du balayage du bourgeon
+
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, DOSSIER)     # rpi_v1, serveur_ihm, profil_coupe_0p01mm, classification : tous dans methodes/
 
 import rpi_v1                   # protocole RPi v1 (client)
 from rpi_v1 import ClientRPi, ErreurRPi, ErreurLiaison
 import serveur_ihm              # LE MÊME module que celui utilisé par la vision (un seul serveur IHM)
+import angle_bourgeon as AB     # étape ANGLE : où est le bourgeon (mesure + meilleur angle), Tesnim 21/12
 
 # =====================================================================================================
 # RÉGLAGES MACHINE (repère de la RPi : mm, 0 = fin de course d'origine)       [BANC] = à mesurer au banc
@@ -141,9 +144,11 @@ def oublier_reglage(nom):
 JOG_MAX_MM = 50.0               # [à confirmer avec Julien] déplacement manuel max en translation
 JOG_MAX_DEG = 90.0              # [à confirmer avec Julien] déplacement manuel max en rotation
 
-# ESSAI DE ROTATION (moteur 2) devant la caméra 1 : 26 × 10° = 260°, chaque pas vérifié, puis retour à 0° (Tesnim 16/12)
-ROTATION_PAS_DEG = 10.0         # pas de l'essai de rotation
-ROTATION_NB_PAS = 26            # 26 × 10° = 260°
+# ÉTAPE ANGLE (moteur 2) devant la caméra 1 : 1 tour de 10° en 10°, photo à chaque pas, bourgeon cherché (Tesnim 21/12)
+ROTATION_PAS_DEG = 10.0         # pas du balayage du bourgeon (étape ANGLE)
+ROTATION_NB_PAS = 36            # 36 photos × 10° = 1 tour complet (0, 10 … 350°) : le bourgeon peut être n'importe où
+PHOTO_APRES_S = 0.15            # photo caméra 1 prise au moins 0,15 s après la fin de chaque pas (branche immobile)
+ATTENTE_IMAGE_S = 3.0           # temps max pour recevoir cette photo de la vision
 ROTATION_TOLERANCE_DEG = 0.1    # écart max angle demandé / angle renvoyé (arrondi des pas : ~0,0125° par ordre)
 
 
@@ -152,7 +157,7 @@ ROTATION_TOLERANCE_DEG = 0.1    # écart max angle demandé / angle renvoyé (ar
 BOUTONS_OPERATEUR_ATTENTE = {"manuel": ("SERRER_BRANCHE", "DESSERRER_BRANCHE", "OK_CYCLE"),
                              # branche devant la caméra 1 : l'opérateur lance l'essai de rotation (bouton ANGLE, Tesnim 21/12)
                              "angle_depart": ("ANGLE",),
-                             # rotation (Tesnim 16/12) : essai AUTO 26 × 10°, retour à 0°, puis l'opérateur VALIDE
+                             # rotation : balayage du bourgeon (36 × 10°) + rotation face au vérin, puis l'opérateur VALIDE
                              "angle": ("ANGLE_OK",),
                              # coupe calculée au-delà de la course : couper au bout de la course, ou non (retour origine)
                              "hors_course": ("COUPER_BOUT", "ANNULER_COUPE"),
@@ -161,6 +166,11 @@ BOUTONS_OPERATEUR_ATTENTE = {"manuel": ("SERRER_BRANCHE", "DESSERRER_BRANCHE", "
                              # après la coupe et l'analyse caméra 2 : TERMINÉ → retour à l'origine, puis desserrage
                              "fin": ("TERMINE",)}
 BOUTONS_OPERATEUR = {b for t in BOUTONS_OPERATEUR_ATTENTE.values() for b in t}
+
+
+def COTE_VOULU_TXT():
+    """« en haut » / « en bas » : côté de l'image où le bourgeon doit dépasser (angle_bourgeon.COTE_VOULU)."""
+    return "en haut" if AB.COTE_VOULU == "haut" else "en bas"
 
 
 class CycleArrete(Exception):
@@ -479,43 +489,96 @@ class Machine:
         print(f"[vision] analyse camera 1 : {'EN MARCHE' if active else 'ARRETEE'}"
               f"{' + enregistrement' if active and enregistrer else ''}")
 
-    def _rotation_test(self):
-        """ESSAI DE ROTATION AUTOMATIQUE (moteur 2), SANS vision : 26 × 10° (= 260°), chaque pas vérifié
-        (l'angle renvoyé par la RPi doit avoir avancé de 10° ± ROTATION_TOLERANCE_DEG), puis RETOUR À 0° en un seul
-        mouvement (même nombre de pas en sens inverse) et remise à zéro du compteur d'angle."""
+    def _image_cam1(self, apres, delai=ATTENTE_IMAGE_S):
+        """Image BRUTE de la caméra 1 prise après « apres » (posée par la vision dans serveur_ihm.IMAGE_CAM1), ou None."""
+        fin = time.time() + delai
+        while time.time() < fin:
+            if self._stop.is_set():
+                raise CycleArrete()
+            t_img, img = getattr(serveur_ihm, "IMAGE_CAM1", (0.0, None))       # (heure, image) de la dernière image
+            if img is not None and t_img > apres:
+                return img
+            time.sleep(0.02)
+        return None
+
+    def _balayage_bourgeon(self):
+        """
+        ÉTAPE ANGLE (Tesnim 21/12, code du test 00rotation_test) : le MOTEUR de rotation fait un tour de 10° en 10°
+        (chaque pas vérifié : +10° ± ROTATION_TOLERANCE_DEG), la caméra 1 prend UNE photo à chaque angle
+        (0, 10 … 350°), angle_bourgeon.py trouve où le bourgeon dépasse le plus (COTE_VOULU), puis la branche est
+        tournée (plus court chemin) jusqu'à la CIBLE = meilleur angle + OFFSET_VERIN_DEG (bourgeon face au vérin),
+        et le compteur d'angle est remis à 0 (0° = bourgeon face au vérin). Résultats dans angle/<date>/.
+        Bourgeon pas trouvé : retour à l'angle de départ. Renvoie le texte à montrer à l'opérateur.
+        """
         r = self.rpi
         depart = float(r.etat.get("angle_deg") or 0.0)
         precedent = depart
+        res = []                                                        # [(angle, petite image, mesure)]
 
-        def pas_verifie(res):                                           # contrôle RELATIF : pas de cumul d'arrondi
-            nonlocal precedent
-            a = res.get("angle_deg")
-            if a is None or abs((a - precedent) - ROTATION_PAS_DEG) > ROTATION_TOLERANCE_DEG:
-                raise ErreurValidation(f"rotation : angle {a} deg apres un pas de {ROTATION_PAS_DEG} deg depuis {precedent} deg")
-            precedent = a
-            return res
+        def verifie(attendu):                                           # contrôle RELATIF d'un mouvement de rotation
+            def f(rep):
+                nonlocal precedent
+                a = rep.get("angle_deg")
+                if a is None or abs((a - precedent) - attendu) > ROTATION_TOLERANCE_DEG:
+                    raise ErreurValidation(f"rotation : angle {a} deg apres {attendu:+.2f} deg depuis {precedent} deg")
+                precedent = a
+                return rep
+            return f
 
-        for k in range(1, ROTATION_NB_PAS + 1):
-            self._commande("rotation", f"Essai de rotation {k}/{ROTATION_NB_PAS} "
-                                       f"({k * ROTATION_PAS_DEG:.0f} / {ROTATION_NB_PAS * ROTATION_PAS_DEG:.0f} deg)",
-                           lambda: r.rotation_rel(ROTATION_PAS_DEG, stabilisation_s=STABILISATION_S), pas_verifie,
-                           pause=False)
-        retour = -(precedent - depart)                                  # exactement le chemin parcouru, en sens inverse
-        self._commande("rotation", f"Retour a l'angle 0 ({retour:+.2f} deg)",
-                       lambda: r.rotation_rel(retour, stabilisation_s=STABILISATION_S),
-                       lambda res: self._verifier_angle(res, depart), pause=False)
+        def photo(angle):                                               # 1 photo caméra 1 + mesure du bourgeon
+            img = self._image_cam1(time.time() + PHOTO_APRES_S)
+            if img is None:
+                raise ErreurValidation(f"camera 1 : pas d'image en {ATTENTE_IMAGE_S:.0f} s pendant le balayage (angle {angle:.0f} deg)")
+            m = AB.mesurer_branche(img)
+            petite = cv2.resize(img, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)   # pour l'image du résultat
+            res.append((angle, petite, m))
+            self.texte = (f"Balayage du bourgeon : {angle:.0f} / {(ROTATION_NB_PAS - 1) * ROTATION_PAS_DEG:.0f} deg · "
+                          f"depasse {COTE_VOULU_TXT()} {m.get('dep_haut_px' if AB.COTE_VOULU == 'haut' else 'dep_bas_px', 0):.1f} px")
+
+        self._etape("angle", "Balayage du bourgeon (camera 1 + rotation)")
+        photo(0.0)
+        for k in range(1, ROTATION_NB_PAS):                             # 35 pas de 10° : photos à 10, 20 … 350°
+            self._commande("rotation", f"Balayage {k}/{ROTATION_NB_PAS - 1} ({k * ROTATION_PAS_DEG:.0f} deg)",
+                           lambda: r.rotation_rel(ROTATION_PAS_DEG, stabilisation_s=STABILISATION_S),
+                           verifie(ROTATION_PAS_DEG), pause=False)
+            photo(k * ROTATION_PAS_DEG)
+        parcouru = precedent - depart                                   # ≈ 350°
+        dossier = os.path.join(DOSSIER, AB.DOSSIER_SORTIE, time.strftime("%Y-%m-%d_%H-%M-%S"))
+        try:
+            meilleur, _, _ = AB.trouver_meilleur_angle(res)
+        except RuntimeError as e:                                       # bourgeon pas vu : retour au départ
+            meilleur, probleme = None, str(e)
+        if meilleur is None:
+            self._commande("rotation", f"Retour a l'angle de depart ({-parcouru:+.2f} deg)",
+                           lambda: r.rotation_rel(-parcouru, stabilisation_s=STABILISATION_S),
+                           verifie(-parcouru), pause=False)
+            texte = f"BOURGEON NON TROUVE ({probleme}) : branche revenue a l'angle de depart"
+        else:
+            cible = (meilleur + AB.OFFSET_VERIN_DEG) % 360.0            # bourgeon face au vérin
+            delta = round(((cible - parcouru + 180.0) % 360.0) - 180.0, 3)   # plus court chemin depuis la position actuelle
+            self._commande("rotation", f"Bourgeon a {meilleur:.1f} deg -> rotation vers {cible:.1f} deg ({delta:+.2f} deg)",
+                           lambda: r.rotation_rel(delta, stabilisation_s=STABILISATION_S),
+                           verifie(delta), pause=False)
+            texte = (f"Bourgeon trouve a {meilleur:.1f} deg (depasse {COTE_VOULU_TXT()}), branche tournee face au verin "
+                     f"(offset {AB.OFFSET_VERIN_DEG:+.1f} deg)")
         self._commande("zero", "Angle a zero", r.zero_rotation,
-                       lambda res: self._verifier_egal(res, "angle_deg", 0.0), pause=False)
+                       lambda rep: self._verifier_egal(rep, "angle_deg", 0.0), pause=False)
+        try:                                                            # un souci d'écriture n'arrête pas le cycle
+            AB.sauvegarder(res, meilleur, None if meilleur is None else (meilleur + AB.OFFSET_VERIN_DEG) % 360.0, dossier)
+            print(f"[cycle] balayage du bourgeon enregistre dans {dossier}")
+        except Exception as e:
+            print("[cycle] balayage non enregistre :", type(e).__name__, e)
+        print(f"[cycle] {texte}")
+        return texte
 
     def _valider_angle(self):
-        """Bouton ANGLE → essai de rotation automatique (26 × 10°, retour à 0°), puis VALIDER → la suite
-        (Tesnim 16/12 ; bouton ANGLE pour lancer l'essai : Tesnim 21/12)."""
-        self._attendre_bouton("angle_depart", "Branche devant la camera 1 : ANGLE pour lancer l'essai de rotation "
-                                              f"({ROTATION_NB_PAS} x {ROTATION_PAS_DEG:.0f} deg)")
-        self._rotation_test()
-        self._attendre_bouton("angle", f"Essai de rotation fini ({ROTATION_NB_PAS} x {ROTATION_PAS_DEG:.0f} deg), "
-                                       "branche revenue a 0 deg. VALIDER pour continuer")
-        print("[cycle] rotation validee par l'operateur")
+        """Bouton ANGLE → balayage du bourgeon (1 tour, photo tous les 10°) et rotation face au vérin, puis VALIDER
+        → la suite (Tesnim 16/12 ; bouton ANGLE : 21/12 ; balayage avec la caméra : 21/12)."""
+        self._attendre_bouton("angle_depart", "Branche devant la camera 1 : ANGLE pour chercher le bourgeon "
+                                              f"({ROTATION_NB_PAS} photos x {ROTATION_PAS_DEG:.0f} deg)")
+        texte = self._balayage_bourgeon()
+        self._attendre_bouton("angle", texte + ". VALIDER pour continuer")
+        print("[cycle] angle valide par l'operateur")
 
     def _mesure_noeud(self, apres):
         """Attend une mesure caméra 1 STABLE avec le point rouge (milieu du nœud) et la périgée. Écarts en mm."""
@@ -693,7 +756,7 @@ class Machine:
         res = self._commande("camera1", "Translation vers la camera 1",
                              lambda: r.translation_abs(POS_CAMERA1_MM, stabilisation_s=STABILISATION_S),
                              lambda res: self._verifier_position(res, POS_CAMERA1_MM))
-        # 4. essai de rotation AUTO 26 × 10° (sans vision) → retour à 0° → bouton VALIDER.
+        # 4. bouton ANGLE → balayage du bourgeon (caméra 1, 36 × 10°) → face au vérin → bouton VALIDER.
         self._valider_angle()
         # 5. SEULEMENT après VALIDER : l'analyse caméra 1 démarre (détection + enregistrement de la branche).
         cmp_avant = (self._vue or {}).get("cmp_branche")

@@ -86,7 +86,7 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 | 2 | Mandrin à la main : SERRER / DESSERRER autant que voulu, puis VALIDER (sous SERRER / DESSERRER) | opérateur | OK refusé si la RPi n'a pas « serre » (E13 à la coupe sinon) |
 | 3 | Angle à 0 | auto | angle 0 |
 | 4 | Translation vers la caméra 1 (`POS_CAMERA1_MM`, 10 mm) | auto | position |
-| 5 | Bouton ANGLE (21/12), puis essai de rotation : 26 × 10°, puis retour à 0° en un mouvement — sans vision | auto | chaque pas +10° ± 0,1° ; retour 0° |
+| 5 | Bouton ANGLE → BALAYAGE DU BOURGEON (21/12, `angle_bourgeon.py`, code du test 00rotation_test) : 1 tour de 10° en 10°, 1 photo caméra 1 à chaque pas, meilleur angle (bourgeon qui dépasse le plus en haut, parabole) → rotation (plus court chemin) jusqu'à meilleur + `OFFSET_VERIN_DEG` → angle remis à 0. Résultats : `pc/methodes/angle/<date>/` (CSV, image, courbe) | auto | chaque pas +10° ± 0,1° ; bourgeon ≥ 3 px, sinon retour à l'angle de départ + message |
 | 6 | VALIDER (sous ANGLE) | opérateur | — |
 | 7 | Analyse caméra 1 démarre (détection + enregistrement) — pas avant | auto | — |
 | 8 | POINT ROUGE (milieu du nœud) amené au milieu du cadre 100 × 100 mm : UNE translation, sans autre contrôle | auto | point rouge dans le cadre ; position ±0,05 mm |

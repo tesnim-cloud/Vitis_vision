@@ -5,6 +5,7 @@ VitisIHM/obj/
 methodes/csv/
 methodes/image/
 methodes/sessions/
+methodes/angle/
 
 # poste PC vitis_machine
 methodes/__pycache__/

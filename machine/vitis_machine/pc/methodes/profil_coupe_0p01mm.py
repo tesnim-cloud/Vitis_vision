@@ -2298,6 +2298,11 @@ def main():
                 if lire_touche() == ord('q'):
                     break
                 continue
+            try:                                                      # image BRUTE caméra 1 pour la machine : étape ANGLE
+                import serveur_ihm as _si_img                         # (balayage du bourgeon, main.py, Tesnim 21/12)
+                _si_img.IMAGE_CAM1 = (time.time(), img)
+            except ImportError:
+                pass
             if stab_actif:
                 img = stab.ajouter(img)                               # image moyenne tant que la branche est immobile
             try:                                                  # une image ratée (branche qui bouge vite, flou…)

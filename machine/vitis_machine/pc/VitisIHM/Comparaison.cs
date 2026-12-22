@@ -105,7 +105,7 @@ public partial class MainWindow
                 Mt2S.Text = $"S {AvecU(Nombre(d, "S"), 2, u == "px" ? "px²" : "mm²")}";
                 Mt2D.Text = $"D {AvecU(Nombre(d, "G"), 3, u)}";
                 Mt2d.Text = $"d {AvecU(Nombre(d, "P"), 3, u)}";
-                TxtCam2Detail.Text = "";
+                TxtCam2Detail.Text = Texte(d, "msg") ?? "";             // avertissement éventuel (ex. image trop claire)
             }
             else
             {

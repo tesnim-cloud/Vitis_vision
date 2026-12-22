@@ -194,10 +194,17 @@ CATEGORIES = [
 CAM2 = None                # None = pas de caméra 2 par défaut ; option --cam2 1 (n° Basler), --cam2 40123456 (n° de
                            # série, conseillé) ou --cam2 image.png (essai sur une photo)
 CAM2_RAYONS = 720          # bord sub-pixel de la face : 720 rayons depuis le centre (1 tous les 0,5°)
-CAM2_OBJET = "auto"        # segmentation de la FACE COUPÉE (Otsu classique) sur :
+CAM2_OBJET = "bois"        # segmentation de la FACE COUPÉE (Tesnim 22/12 : "bois" = nouvelle méthode, par défaut) :
+                           #   "bois"   = COULEUR du bois coupé (crème / jaune clair, comparé à la scène) + forme
+                           #              d'ellipse + netteté du contour → marche sous différents éclairages, sans
+                           #              prendre la table, l'ombre, le reflet ni l'écorce ;
+                           # anciennes méthodes (Otsu classique) :
                            #   "auto"   = écart au FOND (fond lu sur les bords de l'image) : face claire OU sombre ;
                            #   "sombre" = 255 − gris (comme la caméra 1 : face plus sombre que le fond) ;
                            #   "clair"  = gris (face plus claire que le fond, ex. fond noir + éclairage de face)
+CAM2_JAUNE_MAX = 25.0      # "bois" : jaune au-delà de 25 (Lab b*) = pas plus de bois (pull, carton jaune)
+CAM2_ECART_ELLIPSE = 0.08  # "bois" : rayon à plus de 8 % de l'ellipse ajustée = reflet / ombre / écorce → remplacé
+                           #   par l'ellipse (0 = jamais remplacé ; 0,15 = plus tolérant aux faces pas rondes)
 CALIB_CAM2 = "calibration_cam2.json"   # calibration px → mm de la CAMÉRA 2 (touche v) : pas la même que la caméra 1
 
 # ENREGISTREMENT AUTOMATIQUE : 1 ligne par BRANCHE, 1 fichier CSV par SESSION (= par lancement du programme)
@@ -1424,12 +1431,78 @@ def categorie_oblong(res):
     return None
 
 
+def score_bois(img):
+    """
+    CAMÉRA 2, méthode "bois" (Tesnim 22/12) : CARTE « c'est du bois coupé » (float, 0 = non), pixel par pixel.
+    Le bois coupé est CLAIR et un peu JAUNE ; la table, le fond, l'écorce, la peau et les tracés verts ne le sont pas.
+    Tout est RELATIF à la scène (médianes de l'image) → la même méthode marche si l'éclairage change.
+    """
+    lab = cv2.cvtColor(cv2.GaussianBlur(img, (5, 5), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
+    L, a, b = lab[..., 0], lab[..., 1] - 128.0, lab[..., 2] - 128.0  # L = clarté, a = vert→rouge, b = bleu→jaune
+    jaune = np.clip(b - np.median(b), 0, CAM2_JAUNE_MAX)             # plus jaune que la scène (plafonné)
+    teinte = np.clip(np.abs(a - np.median(a)) - 8, 0, None)          # trop rouge (peau) ou trop vert : pas du bois
+    Lm, L99 = float(np.median(L)), float(np.percentile(L, 99.5))
+    clair = np.clip((L - Lm) / max(L99 - Lm, 1.0), 0, 1)              # plus clair que la scène (bois blanc)
+    Ln = np.clip(L / max(L99, 1.0), 0, 1)                             # clarté relative : l'écorce sombre → ~0
+    return np.clip(jaune + 8.0 * clair - 2.0 * teinte, 0, None) * Ln ** 3
+
+
+def _face_bois(img, k=4):
+    """
+    Méthode "bois" : trouve la FACE COUPÉE dans la carte score_bois, en 1/4 de taille (rapide).
+    On essaie 7 seuils ; chaque forme reçoit une note = NETTETÉ de son contour (la face a un bord net partout :
+    bois clair / écorce sombre) × ressemblance à une ellipse (remplissage, convexité) ; formes très allongées
+    ou collées au bord de l'image pénalisées. Renvoie (masque plein taille, contour plein taille) ou (None, None).
+    """
+    H, W = img.shape[:2]
+    sp = cv2.resize(score_bois(img), (W // k, H // k), interpolation=cv2.INTER_AREA)
+    u8 = np.clip(sp / max(float(np.percentile(sp, 99.7)), 1e-6) * 255, 0, 255).astype(np.uint8)
+    gris = cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (W // k, H // k), interpolation=cv2.INTER_AREA)
+    gris = cv2.GaussianBlur(gris.astype(np.float32), (0, 0), 1.0)
+    gm = np.hypot(cv2.Sobel(gris, cv2.CV_32F, 1, 0), cv2.Sobel(gris, cv2.CV_32F, 0, 1))   # force des bords
+    gm = cv2.dilate(gm, np.ones((3, 3), np.uint8))                    # tolère 1 px d'écart contour / bord
+    e5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    e3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    a_min = AIRE_MIN / (k * k)                                        # même aire mini que l'ancienne méthode
+    meilleur, note_max = None, 0.0
+    for t in (40, 60, 85, 110, 140, 170, 200):                        # plusieurs seuils : pas de seuil unique à régler
+        m = cv2.morphologyEx((u8 >= t).astype(np.uint8) * 255, cv2.MORPH_CLOSE, e5)
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, e3)
+        for c in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+            A = cv2.contourArea(c)
+            if A < a_min or len(c) < 8:
+                continue
+            (_, _), (w, h), _ = cv2.fitEllipse(c)
+            Ae = math.pi * w * h / 4.0
+            rempl = A / Ae if Ae > 0 else 0.0                         # 1 = remplit exactement son ellipse
+            sol = A / max(cv2.contourArea(cv2.convexHull(c)), 1.0)    # 1 = convexe (pas de fuite)
+            allong = max(w, h) / max(min(w, h), 1.0)
+            x, y, ww, hh = cv2.boundingRect(c)
+            au_bord = x <= 1 or y <= 1 or x + ww >= m.shape[1] - 1 or y + hh >= m.shape[0] - 1
+            pts = c.reshape(-1, 2)
+            nette = float(np.median(gm[pts[:, 1], pts[:, 0]]))       # netteté médiane le long du contour
+            note = (nette * min(rempl, 1.0 / max(rempl, 1e-6)) ** 2 * sol ** 3
+                    * (1.0 if allong < 3 else 0.2) * (0.15 if au_bord else 1.0))
+            if note > note_max:
+                meilleur, note_max = c, note
+    if meilleur is None:
+        return None, None
+    c = (meilleur * k + k // 2).astype(np.int32)                      # retour en pixels pleine taille
+    masque = np.zeros((H, W), np.uint8)
+    cv2.drawContours(masque, [c], -1, 255, -1)
+    return masque, c
+
+
 def segmenter_face(img, P=None):
     """
-    CAMÉRA 2 : SEGMENTATION de la face coupée = même OTSU CLASSIQUE que la caméra 1 (flou 21×21 → seuil d'Otsu →
-    nettoyage 7×7 → plus grosse forme REMPLIE : la moelle et les cernes ne font pas de trous), mais sur une image
-    choisie par CAM2_OBJET (voir en haut). Renvoie (masque rempli, contour extérieur) ou (None, None).
+    CAMÉRA 2 : SEGMENTATION de la face coupée.
+      "bois" (défaut) : couleur du bois coupé + forme d'ellipse (_face_bois) ;
+      autres : même OTSU CLASSIQUE que la caméra 1 (flou 21×21 → seuil d'Otsu → nettoyage 7×7 → plus grosse forme
+               REMPLIE), sur une image choisie par CAM2_OBJET (voir en haut).
+    Renvoie (masque rempli, contour extérieur) ou (None, None).
     """
+    if CAM2_OBJET == "bois":
+        return _face_bois(img)
     g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
     if CAM2_OBJET == "sombre":
         e = 255.0 - g                                                 # face plus sombre que le fond
@@ -1440,6 +1513,100 @@ def segmenter_face(img, P=None):
         fond = float(np.median(np.concatenate([g[:b].ravel(), g[-b:].ravel(), g[:, :b].ravel(), g[:, -b:].ravel()])))
         e = np.abs(g - fond)                                          # 0 = fond, grand = face (claire ou sombre)
     return segmenter(e, 0.0, P)
+
+
+def _rayon_ellipse(e, cx, cy, th):
+    """Distance, depuis (cx, cy) et dans chaque direction th, jusqu'à l'ellipse e = ((ex, ey), (w, h), angle°)."""
+    (ex, ey), (w, h), ang = e
+    t = math.radians(ang)
+    C, S = math.cos(t), math.sin(t)
+    ue, ve = np.cos(th) * C + np.sin(th) * S, -np.cos(th) * S + np.sin(th) * C   # direction dans le repère ellipse
+    u0, v0 = (cx - ex) * C + (cy - ey) * S, -(cx - ex) * S + (cy - ey) * C          # départ dans le repère ellipse
+    A = (ue / (w / 2)) ** 2 + (ve / (h / 2)) ** 2
+    B = 2 * (u0 * ue / (w / 2) ** 2 + v0 * ve / (h / 2) ** 2)
+    Cc = (u0 / (w / 2)) ** 2 + (v0 / (h / 2)) ** 2 - 1
+    return (-B + np.sqrt(np.maximum(B * B - 4 * A * Cc, 0))) / (2 * A)   # racine positive
+
+
+def _ellipse_robuste(x, y, tours=4):
+    """Ellipse ajustée aux points (x, y) en ignorant les points aberrants (reflet, ombre, bout d'écorce)."""
+    ok = np.ones(len(x), bool)
+    e = None
+    for _ in range(tours):
+        if ok.sum() < 6:
+            break
+        e = cv2.fitEllipse(np.column_stack([x[ok], y[ok]]).astype(np.float32))
+        (cx, cy), (w, h), ang = e
+        t = math.radians(ang)
+        u = (x - cx) * math.cos(t) + (y - cy) * math.sin(t)
+        v = -(x - cx) * math.sin(t) + (y - cy) * math.cos(t)
+        res = np.abs(np.sqrt((u / (w / 2)) ** 2 + (v / (h / 2)) ** 2) - 1)   # 0 = sur l'ellipse
+        ok = res < max(3 * float(np.median(res[ok])), 0.04)           # garde les points proches
+    return e
+
+
+def _bord_bois(img, c, n):
+    """
+    Méthode "bois" : BORD SUB-PIXEL de la face sur la carte score_bois (bois = haut, dehors = bas).
+    Sur n rayons depuis le centre, de 0,6 à 1,7 × le rayon du contour guide (tous les ~0,25 % du rayon) :
+        bord = plus forte DESCENTE bois → dehors ; position = point à 50 % entre bois et dehors (interpolé) ;
+    puis ellipse robuste : un rayon raté ou à plus de CAM2_ECART_ELLIPSE de l'ellipse (reflet sur la table,
+    ombre, écorce) prend la valeur de l'ellipse. 2 passes (la 2e repart du centre et du bord de la 1re).
+    """
+    g = cv2.GaussianBlur(score_bois(img), (0, 0), 1.2)                # carte bois, bruit enlevé
+    mo = cv2.moments(c)
+    if mo["m00"] <= 0:
+        return None
+    cx, cy = mo["m10"] / mo["m00"], mo["m01"] / mo["m00"]
+    pts = c.reshape(-1, 2).astype(np.float64)
+    ang = np.arctan2(pts[:, 1] - cy, pts[:, 0] - cx)
+    o = np.argsort(ang)
+    th = np.linspace(-math.pi, math.pi, n, endpoint=False)
+    r_g = np.interp(th, ang[o], np.hypot(pts[:, 0] - cx, pts[:, 1] - cy)[o], period=2 * math.pi)   # rayon guide
+    f = np.linspace(0.6, 1.7, 441)                                    # positions relatives le long du rayon
+    for _ in range(2):
+        R = r_g[:, None] * f[None, :]
+        X = (cx + R * np.cos(th)[:, None]).astype(np.float32)
+        Y = (cy + R * np.sin(th)[:, None]).astype(np.float32)
+        P = cv2.remap(g, X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        haut = np.percentile(P[:, :80], 60, axis=1)                   # niveau BOIS (début du rayon)
+        bas = np.percentile(P[:, -80:], 20, axis=1)                   # niveau DEHORS (fin du rayon)
+        seuil_c = 0.25 * float(np.median(haut))                      # contraste mini bois / dehors
+        dP = np.diff(P, axis=1)
+        r_b = np.full(n, np.nan)
+        for i in range(n):
+            if haut[i] - bas[i] < seuil_c:
+                continue                                              # pas de contraste : rayon raté
+            mi = 0.5 * (haut[i] + bas[i])                             # niveau 50 %
+            p = P[i]
+            j = int(np.argmin(dP[i, 40:-40])) + 40                    # plus forte descente = le bord
+            jj = j
+            while jj > 0 and p[jj] < mi:                              # recule jusqu'au dernier point ≥ 50 %
+                jj -= 1
+            while jj < len(p) - 2 and p[jj + 1] >= mi:
+                jj += 1
+            if abs(jj - j) > 40:
+                jj = j                                                # 50 % trop loin de la descente : on garde la descente
+            t = min(max((p[jj] - mi) / max(p[jj] - p[jj + 1], 1e-9), 0.0), 1.0)   # sub-pixel entre jj et jj + 1
+            r_b[i] = R[i, jj] + t * (R[i, 1] - R[i, 0])
+        ok = np.isfinite(r_b)
+        if ok.sum() < 0.5 * n:
+            return None                                               # plus de la moitié ratée : pas fiable
+        xs, ys = cx + r_b * np.cos(th), cy + r_b * np.sin(th)
+        e = _ellipse_robuste(xs[ok], ys[ok])
+        if e is None:
+            return None
+        r_e = _rayon_ellipse(e, cx, cy, th)
+        mauvais = ~ok
+        if CAM2_ECART_ELLIPSE > 0:
+            mauvais |= np.abs(r_b - r_e) > CAM2_ECART_ELLIPSE * r_e  # reflet / ombre / écorce
+        r_b = np.where(mauvais, r_e, r_b)
+        xs, ys = cx + r_b * np.cos(th), cy + r_b * np.sin(th)
+        cx, cy = e[0]                                                 # 2e passe : depuis le centre de l'ellipse
+        ang = np.arctan2(ys - cy, xs - cx)
+        o = np.argsort(ang)
+        r_g = np.interp(th, ang[o], np.hypot(xs - cx, ys - cy)[o], period=2 * math.pi)
+    return cx, cy, th, r_g
 
 
 def bord_face_subpixel(img, c, n=CAM2_RAYONS):
@@ -1455,6 +1622,12 @@ def bord_face_subpixel(img, c, n=CAM2_RAYONS):
                 position interpolée entre 2 échantillons (sub-pixel).
     Renvoie les points du bord (n × 2, pixels image, float) ou None.
     """
+    if CAM2_OBJET == "bois":                                          # nouvelle méthode (Tesnim 22/12)
+        res = _bord_bois(img, c, n)
+        if res is None:
+            return None
+        cx, cy, th, r_b = res
+        return _lisser_cam2(cx, cy, th, r_b)
     g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 0.8)   # bruit seulement
     mo = cv2.moments(c)
     if mo["m00"] <= 0:
@@ -1500,6 +1673,11 @@ def bord_face_subpixel(img, c, n=CAM2_RAYONS):
     if ok.sum() < 0.8 * n:
         return None                                                   # trop de rayons ratés : bord pas fiable
     r_b = np.where(ok, r_b, np.interp(th, th[ok], r_b[ok], period=2 * math.pi))   # trous bouchés
+    return _lisser_cam2(cx, cy, th, r_b)
+
+
+def _lisser_cam2(cx, cy, th, r_b):
+    """Bord en points (n × 2) ; lissé si demandé (touche %)."""
     if REGLAGE.get("lisse2"):                                         # BRUIT / LISSÉ caméra 2 (touche %, Tesnim 21/12)
         k = max(1, int(LISSE2_RAYONS)) | 1                            # nombre impair de rayons
         r_b = np.convolve(np.concatenate([r_b[-(k // 2):], r_b, r_b[:k // 2]]),   # bouclé : le bord est fermé

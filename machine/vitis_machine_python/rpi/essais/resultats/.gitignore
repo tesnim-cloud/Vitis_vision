@@ -1,0 +1,4 @@
+# Rapports des essais : ils restent sur la RPi, jamais dans le dépôt (Julien, 15/12/2026).
+*
+!.gitignore
+!.gitkeep

@@ -1555,7 +1555,12 @@ def mesure_cam2(img, calib2):
                D_eq_px=2.0 * math.sqrt(S_px / math.pi), G_px=G_px, P_px=P_px, centre=tuple(ctr),
                g1=tuple(ctr - 0.5 * G_px * u), g2=tuple(ctr + 0.5 * G_px * u),          # grand diamètre (violet)
                p1=tuple(ctr - 0.5 * P_px * v), p2=tuple(ctr + 0.5 * P_px * v),          # petit diamètre (bleu)
-               oblong=contour_stade(ctr, u, v, G_px, P_px))
+               oblong=contour_stade(ctr, u, v, G_px, P_px),
+               # détails pour la MAINTENANCE (Tesnim 22/12) : angles des 2 axes (° image, 0 = horizontal, sens
+               # horaire car y vers le bas) et largeur de la face dans chaque direction (pied à coulisse, tous les 0,5°)
+               angle_G=float(math.degrees(math.atan2(u[1], u[0])) % 180.0),
+               angle_P=float(math.degrees(a_[iP]) % 180.0),
+               larg_angles=np.degrees(a_), larg=np.asarray(calib2.vd(larg), float))
     return out
 
 
@@ -1587,6 +1592,11 @@ def vue_cam2(m):
         cx, cy = (int(round(x)) for x in m["centre"])
         cv2.circle(out, (cx, cy), ep + 2, (0, 0, 255), -1, cv2.LINE_AA)          # centre (rouge)
     return out
+
+
+def tableau_court(v, dec):
+    """Tableau numpy → liste de nombres arrondis (NaN → None), pour le JSON envoyé à l'IHM."""
+    return [None if not math.isfinite(float(x)) else round(float(x), dec) for x in np.asarray(v, float)]
 
 
 def reduire(img, largeur=OP_LARGEUR_MAX):
@@ -2431,6 +2441,19 @@ def main():
                         "P": mes2["P"] if ok2 else None, "S_oblong": mes2["S_oblong"] if ok2 else None,
                         "cat": categorie_diametre(mes2["P"]) if (ok2 and calib2.ok) else None,
                         "msg": (mes2 or {}).get("msg", "")}
+                    if ok2:                                               # DÉTAILS de l'oblong caméra 2 (MAINTENANCE, 22/12)
+                        h2, w2 = mes2["img"].shape[:2]
+                        cx2, cy2 = mes2["centre"]
+                        k2 = calib2.vl(1.0)                               # mm par pixel (1 si pas calibrée)
+                        trame["cam2_direct"].update(
+                            G_px=round(mes2["G_px"], 2), P_px=round(mes2["P_px"], 2),
+                            rapport=round(mes2["G"] / mes2["P"], 3) if mes2["P"] else None,     # grand / petit
+                            D_eq=round(calib2.vd(mes2["D_eq_px"]), 4),                          # disque de même surface
+                            centre_px=[round(cx2, 1), round(cy2, 1)],                           # centre de l'oblong (pixels)
+                            decalage=[round((cx2 - w2 / 2) * k2, 3), round((cy2 - h2 / 2) * k2, 3)],   # / centre image
+                            angle_G=round(mes2["angle_G"], 2), angle_P=round(mes2["angle_P"], 2),
+                            larg_angle=tableau_court(mes2["larg_angles"][::4], 1),             # tous les 2°
+                            larg=tableau_court(mes2["larg"][::4], 4))
                     me = trame["mesures"]                                 # page RÉSULTATS : carte CAMÉRA 2
                     cd2 = trame["cam2_direct"]
                     me.update(cam2_surface=cd2["S"], cam2_grand_D=cd2["G"], cam2_petit_D=cd2["P"],

@@ -73,6 +73,7 @@ public partial class MainWindow : Window
         // pages Accueil / Opérateur / Résultats / Admin + connexion (Pages.cs)
         InitPages();
         InitMachine();                                         // barre machine (Machine.cs)
+        InitDetails();                                         // MAINTENANCE : détails de l'oblong cam 1 / cam 2 (Details.cs)
     }
 
     // =========================================================================================== PLEIN ÉCRAN
@@ -147,7 +148,7 @@ public partial class MainWindow : Window
 
             // --- carte « face coupée »
             string u2 = _u == "mm" ? "mm²" : "px²";
-            TxtTitreFace.Text = $"FACE COUPÉE PRÉDITE · COUPE {m.Nombre("angle_coupe_deg")?.ToString("0", FR) ?? "—"}°";
+            TxtTitreFace.Text = $"FACE PRÉDITE · COUPE {m.Nombre("angle_coupe_deg")?.ToString("0", FR) ?? "—"}°";
             TxtSurface.Text = Fmt(m.Nombre("face_surface"), 2);
             TxtSurfaceUnite.Text = u2;
             TxtGrandD.Text = AvecUnite(m.Nombre("face_grand_D"), 3);
@@ -164,6 +165,7 @@ public partial class MainWindow : Window
             // --- graphiques
             MajProfil(r);
             MajFace(r);
+            MajDetails(r, m);                                         // MAINTENANCE : détails de l'oblong (Details.cs)
 
             // --- images / seconde
             _nImages++;

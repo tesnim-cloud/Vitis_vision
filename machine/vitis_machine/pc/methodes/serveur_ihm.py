@@ -324,6 +324,7 @@ def trame_vision(res, calib, mesures, etat, session, reglage, t_image):
         mesures  : toutes les mesures (mêmes noms de colonnes que le fichier Excel) ;
         profil   : diamètre tous les 0,01 mm dans la zone de coupe (positions, diamètres, état) ;
         face     : largeur de la face coupée réelle et de l'ellipse le long de la ligne de coupe ;
+        branche  : diamètre le long de TOUTE la branche + nœud, centre de l'oblong, périgée, coupe (MAINTENANCE cam 1) ;
         etat     : lignes d'état (anti-vibration, moyenne, calibration…), session, réglages.
     """
     res = res or {}
@@ -339,6 +340,22 @@ def trame_vision(res, calib, mesures, etat, session, reglage, t_image):
         d["profil"] = {"pos": tableau(calib.vl(Z["l"][m]), 4), "D": tableau(calib.vd(Z["D"][m]), 5),
                        "etat": [int(e) for e in Z["etat"][m]], "pos_perigee": pos_pg,
                        "pas": Z["pas_mm"]}
+    B, N, O = res.get("B"), res.get("N"), res.get("O")
+    if B is not None and len(B["s"]) > 2:                            # DIAMÈTRE LE LONG DE TOUTE LA BRANCHE (Tesnim 22/12)
+        s0 = float(B["s"][0])                                          # 0 = bout gauche de la branche dans l'image
+        pas = max(1, len(B["s"]) // 400)                               # 400 points au plus : assez pour tracer
+        pos = lambda s_: None if s_ is None else round(float(calib.vl(float(s_) - s0)), 4)   # s (px) → position (mm)
+        O = O or {}
+        Pg, Cp = O.get("perigee"), O.get("coupe")
+        d["branche"] = {"s": tableau(calib.vl(B["s"][::pas] - s0), 4),            # position le long de la branche
+                        "D": tableau(calib.vd(B["D_lisse"][::pas]), 5),           # diamètre (lissé)
+                        "noeud_g": pos(N["s_g"]) if N and N.get("ok") else None,  # limites du nœud = de l'oblong
+                        "noeud_d": pos(N["s_d"]) if N and N.get("ok") else None,
+                        "pic": pos(N["s_pic"]) if N else None,                   # sommet du renflement
+                        "centre": pos(O["centre"][0]) if O.get("centre") is not None else None,   # centre de l'oblong
+                        "perigee": pos(Pg["s_p"]) if Pg else None,               # périgée
+                        "coupe": pos(Cp["M"][0]) if Cp else None,                # milieu de la coupe simulée
+                        "D_tige": round(float(calib.vd(N["base"])), 5) if N and N.get("base") is not None else None}
     if Fr is not None:
         d["face"] = {"lam": tableau(Fr["lam_mm"][::2], 4), "larg": tableau(Fr["larg_mm"][::2], 5),   # 1 point sur 2 :
                      "ellipse": tableau(Fr["larg_ell_mm"][::2], 5)}                                 # largement assez pour tracer

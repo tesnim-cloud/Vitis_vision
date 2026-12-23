@@ -2416,6 +2416,19 @@ def main():
     arg = next((a for i, a in enumerate(av) if not a.startswith("--")
                 and (i == 0 or av[i - 1] not in ("--ecran", "--cam2"))), "0")
     dossier = os.path.dirname(os.path.abspath(__file__))
+    # IHM C# lancée TOUT DE SUITE (Tesnim 23/12 : la fenêtre en ≈ 2 s, pas après l'ouverture des caméras).
+    # Elle affiche « Python déconnecté » puis se connecte seule (nouvel essai chaque seconde) dès que le serveur écoute.
+    proc_ihm = None
+    if IHM_CSHARP and IHM_LANCER_AUTO and "--sans-ihm" not in sys.argv:
+        try:
+            from serveur_ihm import lancer_ihm
+            ecran = IHM_ECRAN                                         # option --ecran N : numéro d'écran imposé
+            if "--ecran" in sys.argv[:-1]:
+                ecran = int(sys.argv[sys.argv.index("--ecran") + 1])
+            proc_ihm = lancer_ihm(os.path.join(dossier, IHM_DOSSIER), IHM_PORT,
+                                  plein_ecran=IHM_PLEIN_ECRAN and "--fenetre" not in sys.argv, ecran=ecran)
+        except (ImportError, OSError) as e:
+            print("Interface C# non disponible :", e)
     calib = Calibration(os.path.join(dossier, "calibration.json"))
     print("Calibration :", f"OK ({calib.a:.5f} mm/px)" if calib.ok else "absente → mesures en pixels")
     src = ouvrir_source(arg)                                          # caméra 1 : n°, n° de série ou image
@@ -2456,18 +2469,12 @@ def main():
     print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
     comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE)   # cam 1 ↔ cam 2
     print(f"Comparaison cam 1 / cam 2 : {comparateur.fichier}  (créé à la 1re branche)")
-    ihm, proc_ihm = None, None                                        # serveur TCP + processus de l'IHM C#
+    ihm = None                                                        # serveur TCP (proc_ihm : lancé au début de main)
     if IHM_CSHARP:                                                    # PONT vers l'interface C# (serveur_ihm.py)
         try:
             from serveur_ihm import ServeurIHM, trame_vision, jpeg_base64
             ihm = ServeurIHM(IHM_PORT)
-            if ihm_auto:                                              # lance l'IHM C# : elle se connecte toute seule
-                from serveur_ihm import lancer_ihm
-                ecran = IHM_ECRAN                                     # option --ecran N : numéro d'écran imposé
-                if "--ecran" in sys.argv[:-1]:
-                    ecran = int(sys.argv[sys.argv.index("--ecran") + 1])
-                proc_ihm = lancer_ihm(os.path.join(dossier, IHM_DOSSIER), IHM_PORT,
-                                      plein_ecran=IHM_PLEIN_ECRAN and "--fenetre" not in sys.argv, ecran=ecran)
+            # (l'IHM C# est déjà lancée tout au début de main() : voir proc_ihm plus haut — Tesnim 23/12)
         except (ImportError, OSError) as e:
             print("Interface C# non disponible :", e)
 

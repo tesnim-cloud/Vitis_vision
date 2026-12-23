@@ -89,7 +89,7 @@ echo "5/5  Démarrage automatique"
 if [ "$1" = "--demarrage-auto" ]; then
   mkdir -p "$(dirname "$AUTO")"
   sed '/^\[Desktop Action/,$d; /^Actions=/d' "$MENU" > "$AUTO"   # sans le menu clic droit
-  echo "X-GNOME-Autostart-Delay=5" >> "$AUTO"                     # 5 s après l'ouverture de session
+  echo "X-GNOME-Autostart-Delay=2" >> "$AUTO"                     # 2 s après l'ouverture de session
   echo "   L'IHM s'ouvrira toute seule à chaque ouverture de session."
 else
   rm -f "$AUTO"

@@ -62,7 +62,7 @@ if ! flock -n 9; then                                             # déjà lanc�
     exit 0
   fi
   if [ "$(age_lancement)" -lt 90 ]; then                          # lancé il y a moins de 90 s : il démarre encore
-    message info "démarrage en cours, patientez (jusqu'à 30 s)…"
+    message info "démarrage en cours…"
     exit 0
   fi
   arreter_tout                                                    # Python sans IHM depuis longtemps : on relance
@@ -73,12 +73,13 @@ fi
 
 ls -1t "$DOSSIER_LOG"/vitis_*.log 2>/dev/null | tail -n +21 | xargs -r rm -f   # garde les 20 derniers journaux
 JOURNAL="$DOSSIER_LOG/vitis_$(date +%Y%m%d_%H%M%S).log"
-message info "démarrage… (jusqu'à 30 s après une mise à jour)"
+message info "démarrage…"
 
 setsid "$ICI/lancer_vitis.sh" "$@" >"$JOURNAL" 2>&1 < /dev/null & # nouveau groupe : arrêt propre de tout d'un coup
 echo "$! $(date +%s)" > "$PIDS"                                   # n° de groupe + heure de lancement
 wait $!
 code=$?
+kill -TERM -- "-$(cut -d' ' -f1 "$PIDS")" 2>/dev/null          # ferme ce qui resterait (IHM orpheline si Python a planté)
 rm -f "$PIDS"
 
 # 0 = QUITTER ; 139 = « segfault à la sortie » (connu, sans conséquence) ; 143 / 137 = arrêté par --arreter

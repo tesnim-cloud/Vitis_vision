@@ -17,22 +17,27 @@ if [ -t 0 ]; then SSH_OPT=(-t); SUDO="sudo"; else SSH_OPT=(-o BatchMode=yes); SU
 
 rpi_repond() { timeout 2 bash -c "</dev/tcp/$RPI/5005" 2>/dev/null; }   # le port 5005 répond-il ?
 
-if [[ " $* " != *" --sans-rpi "* ]]; then
-  if ! rpi_repond; then
-    echo "RPi : programme pas joignable sur $RPI:5005 -> redémarrage du service à distance"
-    echo "      (mot de passe de $RPI_USER sur la RPi si demandé)"
-    ssh "${SSH_OPT[@]}" -o ConnectTimeout=5 "$RPI_USER@$RPI" "$SUDO systemctl restart vitis-rpi.service" \
-      || echo "!! SSH impossible : câble ? RPi allumée ? (voir README, « Installation une fois »)"
-    for i in $(seq 1 30); do rpi_repond && break; sleep 1; done   # 30 s : la RPi peut être en train de démarrer
-    if rpi_repond; then echo "RPi : programme démarré"; else
-      echo "!! RPi toujours pas joignable : journal sur la RPi :"
-      ssh -o BatchMode=yes -o ConnectTimeout=5 "$RPI_USER@$RPI" "journalctl -u vitis-rpi.service -n 15 --no-pager" 2>/dev/null
-      echo "   Le programme PC démarre quand même et se connectera dès que la RPi répond."
+# RPi vérifiée EN PARALLÈLE (Tesnim 23/12) : la vision et l'IHM démarrent tout de suite ;
+# le PC se connecte tout seul à la RPi dès qu'elle répond (nouvel essai chaque seconde).
+verifier_rpi() {
+  if [[ " $* " != *" --sans-rpi "* ]]; then
+    if ! rpi_repond; then
+      echo "RPi : programme pas joignable sur $RPI:5005 -> redémarrage du service à distance"
+      echo "      (mot de passe de $RPI_USER sur la RPi si demandé)"
+      ssh "${SSH_OPT[@]}" -o ConnectTimeout=5 "$RPI_USER@$RPI" "$SUDO systemctl restart vitis-rpi.service" \
+        || echo "!! SSH impossible : câble ? RPi allumée ? (voir README, « Installation une fois »)"
+      for i in $(seq 1 30); do rpi_repond && break; sleep 1; done   # 30 s : la RPi peut être en train de démarrer
+      if rpi_repond; then echo "RPi : programme démarré"; else
+        echo "!! RPi toujours pas joignable : journal sur la RPi :"
+        ssh -o BatchMode=yes -o ConnectTimeout=5 "$RPI_USER@$RPI" "journalctl -u vitis-rpi.service -n 15 --no-pager" 2>/dev/null
+        echo "   Le programme PC démarre quand même et se connectera dès que la RPi répond."
+      fi
+    else
+      echo "RPi : programme joignable ($RPI:5005)"
     fi
-  else
-    echo "RPi : programme joignable ($RPI:5005)"
   fi
-fi
+}
+verifier_rpi "$@" &
 
 cd "$(dirname "$0")/methodes" || exit 1
 exec python3 main.py "$CAM_COUPE" --cam2 "$CAM_OBLONG" "$@"

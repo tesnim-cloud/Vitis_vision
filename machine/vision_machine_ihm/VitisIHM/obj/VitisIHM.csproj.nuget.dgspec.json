@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Tesnim\\Desktop\\Vitis_vision\\machine\\vision_machine_ihm\\VitisIHM\\VitisIHM.csproj": {}
+    "/home/bebl/Desktop/vitis/Vitis_vision/machine/vision_machine_ihm/VitisIHM/VitisIHM.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Tesnim\\Desktop\\Vitis_vision\\machine\\vision_machine_ihm\\VitisIHM\\VitisIHM.csproj": {
+    "/home/bebl/Desktop/vitis/Vitis_vision/machine/vision_machine_ihm/VitisIHM/VitisIHM.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Tesnim\\Desktop\\Vitis_vision\\machine\\vision_machine_ihm\\VitisIHM\\VitisIHM.csproj",
+        "projectUniqueName": "/home/bebl/Desktop/vitis/Vitis_vision/machine/vision_machine_ihm/VitisIHM/VitisIHM.csproj",
         "projectName": "VitisIHM",
-        "projectPath": "C:\\Users\\Tesnim\\Desktop\\Vitis_vision\\machine\\vision_machine_ihm\\VitisIHM\\VitisIHM.csproj",
-        "packagesPath": "C:\\Users\\Tesnim\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Tesnim\\Desktop\\Vitis_vision\\machine\\vision_machine_ihm\\VitisIHM\\obj\\",
+        "projectPath": "/home/bebl/Desktop/vitis/Vitis_vision/machine/vision_machine_ihm/VitisIHM/VitisIHM.csproj",
+        "packagesPath": "/home/bebl/.nuget/packages/",
+        "outputPath": "/home/bebl/Desktop/vitis/Vitis_vision/machine/vision_machine_ihm/VitisIHM/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Tesnim\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "/home/bebl/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -87,7 +87,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.405/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "/home/bebl/.local/share/dotnetup/dotnet/sdk/10.0.404/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",

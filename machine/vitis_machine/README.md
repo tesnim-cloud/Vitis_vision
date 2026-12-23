@@ -67,6 +67,23 @@ cd pc/VitisIHM && dotnet build -c Release && cd ..      # après chaque changeme
 ./lancer_vitis.sh                                        # caméras + IHM + RPi (redémarre le service RPi s'il ne répond pas)
 ./lancer_vitis.sh --sans-rpi                             # vision seule
 ```
+Pour le client : l'icône « Vitis Optima » du bureau fait la même chose (voir « Livrer au client »).
+
+## Livrer au client : l'icône « Vitis Optima » (pas de terminal)
+Une seule fois, sur le mini PC, après `git pull` (Tesnim) :
+```
+cd pc
+bash installer_icone.sh                   # icône sur le bureau + dans le menu + dans le dock
+bash installer_icone.sh --demarrage-auto  # pareil + l'IHM s'ouvre toute seule à l'ouverture de session
+bash installer_icone.sh --desinstaller    # enlève tout
+```
+Ensuite le client **clique sur l'icône** : `pc/vitis_optima.sh` lance `lancer_vitis.sh` sans terminal.
+- 2e clic pendant que ça tourne : rien de neuf (« déjà ouvert »). Si l'IHM a disparu mais Python tient encore les caméras : arrêt de l'ancien et relance.
+- Erreur : une fenêtre montre les dernières lignes ; journaux dans `~/.local/share/vitis_optima/journaux/` (20 derniers).
+- Clic droit sur l'icône : **Forcer l'arrêt**, **Vision seule (sans la Raspberry Pi)**, **Ouvrir les journaux**.
+- La RPi démarre seule (service). Si elle ne répond pas, l'icône essaie de redémarrer son service par SSH sans mot de passe (clé SSH de « Installation une fois ») ; sinon l'IHM s'ouvre quand même et se connecte dès que la RPi répond.
+- Après une mise à jour du C#, le 1er clic recompile l'IHM (≈ 30 s) : faire `bash installer_icone.sh` après chaque `git pull` pour que le client n'attende pas.
+- Icône du bureau avec une croix : clic droit → « Autoriser le lancement ».
 
 ## Où changer quoi
 | Je veux changer… | Fichier |

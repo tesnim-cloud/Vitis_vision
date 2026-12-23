@@ -1,0 +1,82 @@
+#!/bin/bash
+# vitis_optima.sh — lancé par l'ICÔNE « Vitis Optima » du bureau (pas de terminal pour le client).
+# Fait la même chose que ./lancer_vitis.sh, plus :
+#   • un seul programme à la fois (2e clic pendant que ça tourne → rien de neuf, message) ;
+#   • si l'IHM a disparu mais que Python tourne encore (caméras bloquées) → on arrête l'ancien et on relance ;
+#   • messages à l'écran (démarrage, erreur) au lieu d'un terminal ;
+#   • journal de chaque lancement dans ~/.local/share/vitis_optima/journaux/ (les 20 derniers gardés).
+# Options : --arreter = arrête tout (menu clic droit de l'icône « Forcer l'arrêt »)
+#           les autres options passent à lancer_vitis.sh (ex. --sans-rpi).
+ICI="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"           # dossier pc/ (même si lancé par un lien)
+DOSSIER_LOG="$HOME/.local/share/vitis_optima/journaux"
+VERROU="${XDG_RUNTIME_DIR:-/tmp}/vitis_optima.lock"              # fichier verrou : 1 seul programme
+PIDS="${XDG_RUNTIME_DIR:-/tmp}/vitis_optima.pid"                 # n° du groupe de processus en cours
+mkdir -p "$DOSSIER_LOG"
+
+# Une icône lancée par le bureau n'a pas le PATH du terminal : on ajoute les endroits habituels
+export PATH="$HOME/.dotnet:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+[ -d "$HOME/.dotnet" ] && export DOTNET_ROOT="$HOME/.dotnet"     # dotnet installé dans ~/.dotnet
+
+message() {   # message <info|erreur> <texte> : fenêtre si zenity, sinon notification, sinon journal
+  local type="$1" texte="$2"
+  if command -v zenity >/dev/null; then
+    if [ "$type" = erreur ]; then zenity --error --title="Vitis Optima" --width=520 --text="$texte" 2>/dev/null
+    else zenity --notification --text="Vitis Optima : $texte" 2>/dev/null & fi
+  elif command -v notify-send >/dev/null; then
+    notify-send -a "Vitis Optima" $([ "$type" = erreur ] && echo "-u critical") "Vitis Optima" "$texte"
+  fi
+  echo "[$type] $texte"
+}
+
+ihm_ouverte() { pgrep -u "$(id -u)" -f "VitisIHM" >/dev/null; }      # la fenêtre C# tourne-t-elle ?
+
+arreter_tout() {   # arrête le programme en cours (tout son groupe : Python + IHM)
+  if [ -f "$PIDS" ]; then
+    local g; g=$(cat "$PIDS")
+    kill -TERM -- "-$g" 2>/dev/null; sleep 2; kill -KILL -- "-$g" 2>/dev/null
+    rm -f "$PIDS"
+  fi
+  pkill -u "$(id -u)" -f "methodes/main.py|python3 main.py" 2>/dev/null   # au cas où (lancé à la main)
+  pkill -u "$(id -u)" -f "VitisIHM" 2>/dev/null
+}
+
+if [ "$1" = "--arreter" ]; then                                   # menu clic droit « Forcer l'arrêt »
+  arreter_tout; message info "programme arrêté"; exit 0
+fi
+
+exec 9>"$VERROU"                                                  # prend le verrou (gardé jusqu'à la fin)
+if ! flock -n 9; then                                             # déjà lancé
+  if ihm_ouverte; then
+    command -v wmctrl >/dev/null && wmctrl -a "Vitis" 2>/dev/null # ramène la fenêtre devant (si wmctrl installé)
+    message info "déjà ouvert"
+    exit 0
+  fi
+  arreter_tout                                                    # Python sans IHM : on nettoie et on relance
+  sleep 1
+  flock -w 10 9 || { message erreur "Impossible d'arrêter l'ancien programme.
+Redémarrer le mini PC."; exit 1; }
+fi
+
+ls -1t "$DOSSIER_LOG"/vitis_*.log 2>/dev/null | tail -n +21 | xargs -r rm -f   # garde les 20 derniers journaux
+JOURNAL="$DOSSIER_LOG/vitis_$(date +%Y%m%d_%H%M%S).log"
+message info "démarrage… (jusqu'à 30 s après une mise à jour)"
+
+setsid "$ICI/lancer_vitis.sh" "$@" >"$JOURNAL" 2>&1 < /dev/null & # nouveau groupe : arrêt propre de tout d'un coup
+echo $! > "$PIDS"
+wait $!
+code=$?
+rm -f "$PIDS"
+
+# 0 = QUITTER ; 139 = « segfault à la sortie » (connu, sans conséquence) ; 143 / 137 = arrêté par --arreter
+case $code in
+  0|139|143|137) exit 0 ;;
+esac
+fin=$(tail -n 12 "$JOURNAL" | sed 's/&/et/g; s/</(/g; s/>/)/g')  # zenity lit du balisage : on neutralise < > &
+message erreur "Le programme s'est arrêté avec une erreur (code $code).
+
+Dernières lignes :
+$fin
+
+Journal complet :
+$JOURNAL"
+exit $code

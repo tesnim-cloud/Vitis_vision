@@ -1,0 +1,3 @@
+# scripts du mini PC : toujours en fins de ligne Linux (sinon « bad interpreter » sur Ubuntu)
+*.sh text eol=lf
+*.desktop text eol=lf

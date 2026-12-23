@@ -121,7 +121,8 @@ ENA_MOTEUR_LIBRE = 1
 # avec Tesnim, [H] 0 en attendant.
 DIR_SENS_POSITIF = {AXE_TRANSLATION: 1, AXE_ROTATION: 0}
 
-MOTEUR_LARGEUR_IMPULSION_US = 50   # V3 l. 284 : état haut de PUL (notice DM860T : mini 2,5 µs)
+MOTEUR_LARGEUR_IMPULSION_US = 20   # V3 l. 284 : état haut de PUL (notice DM860T : mini 2,5 µs)
+# COPIE (Tesnim 23/12) : 20 µs au lieu de 50 pour aller jusqu'à 20 000 pas/s (période 50 µs : haut 20 + bas 30)
 MOTEUR_DIR_AVANT_PAS_S = 0.005     # V3 l. 282 : DIR stable avant le 1er front
 MOTEUR_ENA_AVANT_DIR_S = 0.200     # notice DM860T § 10 : ENA avant DIR, mini 200 ms (V3 : 10 ms)
 
@@ -151,7 +152,9 @@ PAS_PAR_TOUR = {AXE_TRANSLATION: 6400, AXE_ROTATION: 6400}   # D 14/12
 # [H] Gardé à 8 000 pas/s (10 mm/s) : un arrêt sur galet arrive jusqu'à v x 0,1 s plus loin
 # (1 mm à 10 mm/s, 5 mm à 50 mm/s) et un galet d'origine ou de fin ne doit jamais être dépassé.
 # À monter seulement avec la surcourse des galets mesurée (rampe d'approche près des bouts).
-FREQUENCE_PAS_MAX_SPS = 8000
+# COPIE vitis_machine (Tesnim 23/12) : translation PLUS RAPIDE → plafond 20 000 pas/s (25 mm/s). Julien : pas de
+# saccade jusqu'à 40 000 pas/s ; arrêt sur galet jusqu'à 25 x 0,1 = 2,5 mm, moins que la moitié de la surcourse (5 mm).
+FREQUENCE_PAS_MAX_SPS = 20000   # avant : 8000 (10 mm/s)
 
 # Méthode d'émission des pas (impulsions.py) :
 #   "fil"   : un fil Python écrit PUL pas à pas (comme la V3, libs/moteur.py) ;
@@ -225,9 +228,9 @@ TOLERANCE_INTERMEDIAIRE_MM = 2.0     # [H] écart toléré avant E22. À VÉRIFI
 
 # Vitesses (mm/s). Toutes ≤ plafond (FREQUENCE_PAS_MAX_SPS = 8 000 pas/s = 10 mm/s à 8 mm/tr).
 # 15/12 : 8 mm/tr (800 pas/mm) et tx_pulse partout. [H]
-VITESSE_TRANSLATION_DEFAUT_MM_S = 5.0    # [H] ordre 2 / 3 sans vitesse (4 000 pas/s). À VÉRIFIER
+VITESSE_TRANSLATION_DEFAUT_MM_S = 20.0   # COPIE (Tesnim 23/12) : 20 mm/s = 16 000 pas/s ; avant 5,0. À VÉRIFIER
 VITESSE_TRANSLATION_DEMARRAGE_MM_S = 0.2   # [H] départ de la rampe (160 pas/s). À VÉRIFIER
-DUREE_RAMPE_TRANSLATION_S = 0.5          # [H] rampe en S montée et descente. À VÉRIFIER
+DUREE_RAMPE_TRANSLATION_S = 0.8          # COPIE (Tesnim 23/12) : rampe plus longue pour la vitesse plus haute ; avant 0,5
 
 # Prise d'origine (LOGIQUE.md § 5.2) : passe rapide, recul, passe lente.
 VITESSE_ORIGINE_RAPIDE_MM_S = 5.0        # [H] 4 000 pas/s ; arrêt jusqu'à 0,25 mm après le galet (15/12). À VÉRIFIER

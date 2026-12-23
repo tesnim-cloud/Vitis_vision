@@ -227,6 +227,7 @@ REGLAGE = {"angle": ANGLE_DEPART, "coupe": ANGLE_COUPE, "sens": SENS_COUPE, "lis
            "lisse2": True,                  # caméra 2 : bord de la face TOUJOURS lissé (Tesnim 23/12 ; avant : touche %)
            "expo1_ms": None, "expo2_ms": None}   # expositions affichées dans l'IHM (MAINTENANCE), mises à jour par + - < >
 LISSE2_RAYONS = 9          # lissage caméra 2 : moyenne glissante sur 9 rayons voisins (9 × 0,5° = 4,5°) — touche %
+SAUVER_BRUTE_CAM1 = False  # True = en plus, image caméra 1 SANS dessin dans image_brute/ (pour régler la détection, 23/12)
 MONTRER_D3_D4 = False      # d3 / d4 (diamètres aux 2 bouts) : plus dessinés ni affichés (Tesnim 23/12), toujours au CSV
 BOUT_POS = 0.30            # d3 / d4 mesurés à 0,30 × diamètre du bout (on évite la face de coupe)…
 BOUT_LARG = 0.20           # … sur une petite bande de 0,20 × diamètre (médiane des colonnes de la bande)
@@ -1854,7 +1855,8 @@ class Registre:
         a 30 images stables) est GARDÉE ; ecrire_branche() écrit tout (CSV + 2 images) à la FIN de la branche."""
         self.n += 1
         self.en_cours = {"res_d": dict(donnees_mesure(res, calib, self.n, src, stab_txt)), "cat": cat,
-                         "dessin": dessin.copy(), "heure": time.strftime("%Y-%m-%d %H:%M:%S")}
+                         "dessin": dessin.copy(), "heure": time.strftime("%Y-%m-%d %H:%M:%S"),
+                         "brute": res.get("img").copy() if (SAUVER_BRUTE_CAM1 and res.get("img") is not None) else None}
         print(f"Branche vue par la caméra 1 (image stable gardée) : catégorie {cat['num']} ({cat['nom']}, "
               f"d1/d2 = {cat['rapport']:.2f}) → écrite à la fin de la branche")
 
@@ -1912,6 +1914,10 @@ def ecrire_branche(registre, comparateur, numero, calib1_ok):
             cv2.putText(i2, txt, org, cv2.FONT_HERSHEY_SIMPLEX, h / 30, coul, max(1, h // 12), cv2.LINE_AA)
         img2 = f"{DOSSIER_IMAGE}/{base}_cam2.jpg"
         cv2.imwrite(os.path.join(registre.d_img, f"{base}_cam2.jpg"), i2, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    if b1 is not None and b1.get("brute") is not None:              # diagnostic (SAUVER_BRUTE_CAM1) : image SANS dessin
+        d_b = os.path.join(os.path.dirname(registre.d_img), "image_brute")
+        os.makedirs(d_b, exist_ok=True)
+        cv2.imwrite(os.path.join(d_b, f"{base}_cam1_brute.png"), b1["brute"])
     d1 = (b1 or {}).get("res_d") or {}
     cat1 = (b1 or {}).get("cat")
     f1, f2 = (d2 or {}).get("cam1") or {}, (d2 or {}).get("cam2") or {}
@@ -2565,6 +2571,7 @@ def main():
     branche_vue = None                                                # n° de branche donné par main.py (DÉPART), Tesnim 23/12
     dernier_bon = None                                                # dernière analyse caméra 1 OK + stable (image figée)
     fin_vue = None                                                    # dernier signal « fin de branche » traité
+    dernier_mes2 = None                                               # dernière mesure caméra 2 OK + stable (figer)
     print(f"Enregistrement : {registre.fichier}  (créé à la fin de la 1re branche)")
     comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE)   # cam 1 ↔ cam 2
     print("Fin de chaque branche (mandrin desserré) : 1 ligne dans ce CSV + 2 images (cam 1, cam 2) dans image/")
@@ -2615,13 +2622,13 @@ def main():
                             ecrire_branche(registre, comparateur, fin.split("_")[0], calib.ok)
                         except Exception as e_:                        # un souci d'écriture ne bloque pas la vision
                             print("!! branche non enregistrée :", type(e_).__name__, e_)
-                        dernier_bon = None                             # IHM : plus rien de la branche finie
+                        dernier_bon = dernier_mes2 = None              # IHM : plus rien de la branche finie
                         registre.en_cours = None
                     nb = _si.ANALYSE.get("branche")                    # NOUVELLE BRANCHE posée (DÉPART) : main.py
                     if nb is not None and nb != branche_vue:           # change ce n° → la vision le sait, même si
                         branche_vue = nb                               # l'analyse était coupée pendant le changement
                         registre.arme, registre.vide = True, 0         # → la prochaine branche stable = NOUVELLE ligne
-                        dernier_bon = None                             # rien de la branche d'avant à l'écran
+                        dernier_bon = dernier_mes2 = None              # rien de la branche d'avant à l'écran
                         registre.en_cours = None                       # (branche d'avant non finie : pas écrite)
                         comparateur.effacer()
                     figer = bool(_si.ANALYSE.get("figer", False))      # analyse arrêtée APRÈS la détection (23/12)
@@ -2641,6 +2648,10 @@ def main():
                         img2 = stab2.ajouter(img2)                        # même anti-vibration que la caméra 1
                         if cam2_on or cal_px is not None:                 # analyse cam 2 après la coupe (ou calibration v)
                             mes2 = mesure_cam2(img2, calib2)
+                            if mes2 and mes2.get("ok") and stab2.n >= N_STAB:
+                                dernier_mes2 = mes2                       # dernière face coupée stable (pour figer)
+                        elif figer and dernier_mes2 is not None:          # retour / desserrage (23/12) : la face
+                            mes2 = dernier_mes2                           # mesurée reste affichée, sans recalcul
                 if cal_px is not None:                                    # CALIBRATION en cours (touche c ou v)
                     if cal_cible == 1 and res.get("B") is not None:       # caméra 1 : tige étalon vue de côté
                         D = res["B"]["D"]                                 # diamètre brut sub-pixel, en PIXELS
@@ -2708,7 +2719,7 @@ def main():
                 cat_d = categorie_diametre(face1["P"]) if calib.ok else None    # catégorie (petit D) en direct
                 if enreg_on and registre.voir(res, stable, calib, src, f"{stab.n}/{N_STAB}", dessin):   # 1 ligne par branche (auto)
                     comparateur.nouvelle_cam1(registre.n, face1, calib.ok)     # → attend la caméra 2
-                if mes2 is not None and cal_px is None:                   # caméra 2 → fin de la branche ?
+                if mes2 is not None and cal_px is None and cam2_on:       # caméra 2 → fin de la branche ?
                     comparateur.voir_cam2(mes2, stab2.n >= N_STAB, calib2.ok, lambda: vue_cam2(mes2))
                 cat = categorie_oblong(res)                               # catégorie affichée en direct
                 etat.append(f"Categorie : {cat['num']} - {cat['nom']} (d1/d2 = {cat['rapport']:.2f})" if cat

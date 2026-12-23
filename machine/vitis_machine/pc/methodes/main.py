@@ -682,7 +682,9 @@ class Machine:
     def _fin_de_branche(self, texte):
         """Retour à l'origine (position de chargement), PUIS desserrage du mandrin (Tesnim 16/12)."""
         r = self.rpi
-        self._analyse(False)                                            # plus d'analyse ni d'enregistrement
+        # Tesnim 23/12 : les MESURES RESTENT à l'écran pendant le retour et le desserrage (caméras 1 et 2 figées,
+        # plus aucun calcul) ; elles ne sont effacées qu'APRÈS le desserrage, pour la branche suivante.
+        self._analyse(False, figer=True)
         self._commande("retour", texte, lambda: r.translation_abs(POS_CHARGEMENT_MM),
                        lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
         self._commande("desserrage", "Desserrage du mandrin (branche a retirer)", r.mandrin_desserrer,
@@ -690,6 +692,8 @@ class Machine:
         # mandrin desserré = FIN de la branche (Tesnim 23/12) : la vision écrit le CSV de la session + les 2 images
         # (caméra 1, caméra 2), puis efface l'IHM pour la branche suivante.
         serveur_ihm.ANALYSE["fin"] = f"{self.branche}_{time.time():.0f}"
+        self._analyse(False)                                            # plus rien de figé : écran vide
+        self.detection, self.alignement = None, None                    # barre MACHINE : plus de « Détection : … »
 
     def _mandrin_manuel(self, texte):
         """Attente OBLIGATOIRE (avec ou sans pas à pas) : boutons SERRER / DESSERRER (autant de fois que voulu),

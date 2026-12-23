@@ -65,7 +65,9 @@ MACHINE = None                      # objet Machine de main.py (None = vision se
 IMAGE_CAM1 = (0.0, None)            # (heure, image BRUTE caméra 1) : posée par la vision à chaque image, lue par
                                     # main.py pendant l'étape ANGLE (balayage du bourgeon, Tesnim 21/12)
 ANALYSE = {"active": True, "enregistrer": True,   # enregistrer : image / ligne CSV auto (après VALIDER)
-           "cam2": True}                          # cam2 : analyse de la face coupée (main.py : seulement après la coupe)
+           "cam2": True,                          # cam2 : analyse de la face coupée (main.py : seulement après la coupe)
+           "branche": None}                       # n° de la branche en cours (main.py, à chaque DÉPART) : un n° neuf =
+                                                  # la vision enregistre une NOUVELLE branche (Tesnim 23/12)
 
 # Touches MACHINE (clavier du C# en mode ADMIN, ou futurs boutons tactiles avec Tag="d", "x"…).
 # Lettres libres : la vision utilise déjà q u i o j k g f p c v r a s + = -.

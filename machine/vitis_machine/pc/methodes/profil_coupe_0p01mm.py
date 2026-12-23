@@ -2466,6 +2466,7 @@ def main():
     session = Session(dossier)                                        # NOUVELLE session à chaque lancement
     print(f"Session : {session.dossier}  (créée au 1er appui sur s)")
     registre = Registre(dossier)                                      # enregistrement AUTO : 1 ligne par branche
+    branche_vue = None                                                # n° de branche donné par main.py (DÉPART), Tesnim 23/12
     print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
     comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE)   # cam 1 ↔ cam 2
     print(f"Comparaison cam 1 / cam 2 : {comparateur.fichier}  (créé à la 1re branche)")
@@ -2508,6 +2509,10 @@ def main():
                     analyse_on = bool(_si.ANALYSE.get("active", True))
                     enreg_on = analyse_on and bool(_si.ANALYSE.get("enregistrer", True))   # pas d'image avant ANGLE OK
                     cam2_on = bool(_si.ANALYSE.get("cam2", True))      # caméra 2 : seulement APRÈS la coupe
+                    nb = _si.ANALYSE.get("branche")                    # NOUVELLE BRANCHE posée (DÉPART) : main.py
+                    if nb is not None and nb != branche_vue:           # change ce n° → la vision le sait, même si
+                        branche_vue = nb                               # l'analyse était coupée pendant le changement
+                        registre.arme, registre.vide = True, 0         # → la prochaine branche stable = NOUVELLE ligne
                 except ImportError:
                     pass
                 if analyse_on:

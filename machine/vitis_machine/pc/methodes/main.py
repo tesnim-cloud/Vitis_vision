@@ -158,7 +158,10 @@ BOUTONS_OPERATEUR_ATTENTE = {"manuel": ("SERRER_BRANCHE", "DESSERRER_BRANCHE", "
                              # branche devant la caméra 1 : l'opérateur lance l'essai de rotation (bouton ANGLE, Tesnim 21/12)
                              "angle_depart": ("ANGLE",),
                              # rotation : balayage du bourgeon (36 × 10°) + rotation face au vérin, puis l'opérateur VALIDE
-                             "angle": ("ANGLE_OK",),
+                             # puis VALIDER (la suite) ou ANGLE encore (REFAIRE le balayage, Tesnim 23/12)
+                             "angle": ("ANGLE_OK", "ANGLE"),
+                             # balayage raté (pas d'image caméra 1…) : ANGLE pour le refaire (Tesnim 23/12)
+                             "angle_erreur": ("ANGLE",),
                              # coupe calculée au-delà de la course : couper au bout de la course, ou non (retour origine)
                              "hors_course": ("COUPER_BOUT", "ANNULER_COUPE"),
                              # branche à la position de coupe : l'opérateur donne l'ordre de couper (bouton COUPE, 21/12)
@@ -191,6 +194,7 @@ class Machine:
         self.detection = None                           # dernier résultat de détection (caméra 1)
         self._reperes = {}                              # mesure des distances : positions notées par REPÈRE CAM1 / LAME / CAM2
         self.n_branches = 0                             # branches coupées dans cette session
+        self.branche = 0                                # n° de la branche EN COURS (+1 à chaque DÉPART, Tesnim 23/12)
         self._fil = None                                # fil du cycle
         self._stop = threading.Event()                  # ARRÊT demandé
         self.pas_a_pas = False                          # True = pause après chaque étape (bouton PAS À PAS)
@@ -283,7 +287,7 @@ class Machine:
                 "origine_faite": e.get("origine_faite"), "position_mm": e.get("position_mm"),
                 "angle_deg": e.get("angle_deg"), "mandrin": e.get("mandrin"), "lame": e.get("lame"),
                 "defauts": e.get("defauts"), "etape": self.etape, "texte": self.texte,
-                "cycle_en_cours": self.cycle_en_cours(), "n_branches": self.n_branches,
+                "cycle_en_cours": self.cycle_en_cours(), "n_branches": self.n_branches, "branche": self.branche,
                 "boutons_actifs": self.boutons_actifs(), "erreur": self.erreur, "detection": self.detection,
                 "pas_a_pas": self.pas_a_pas, "attente_suivant": self.attente_suivant,
                 "attente_operateur": self.attente_operateur}
@@ -573,11 +577,28 @@ class Machine:
 
     def _valider_angle(self):
         """Bouton ANGLE → balayage du bourgeon (1 tour, photo tous les 10°) et rotation face au vérin, puis VALIDER
-        → la suite (Tesnim 16/12 ; bouton ANGLE : 21/12 ; balayage avec la caméra : 21/12)."""
-        self._attendre_bouton("angle_depart", "Branche devant la camera 1 : ANGLE pour chercher le bourgeon "
-                                              f"({ROTATION_NB_PAS} photos x {ROTATION_PAS_DEG:.0f} deg)")
-        texte = self._balayage_bourgeon()
-        self._attendre_bouton("angle", texte + ". VALIDER pour continuer")
+        → la suite (Tesnim 16/12 ; bouton ANGLE : 21/12 ; balayage avec la caméra : 21/12).
+        REFAIRE (Tesnim 23/12) : après le balayage, ANGLE encore = nouveau balayage complet (autant de fois qu'il faut) ;
+        balayage raté (pas d'image caméra 1, bourgeon mal vu) : le cycle ne s'arrête plus, ANGLE pour refaire."""
+        self._attendre_bouton("angle_depart", f"Branche {self.branche} devant la camera 1 : ANGLE pour chercher le "
+                                              f"bourgeon ({ROTATION_NB_PAS} photos x {ROTATION_PAS_DEG:.0f} deg)")
+        essai = 0
+        while True:
+            essai += 1
+            try:
+                texte = self._balayage_bourgeon()
+            except ErreurValidation as e:                               # souci caméra / mesure : on peut refaire
+                if self._stop.is_set():
+                    raise CycleArrete()
+                print(f"[cycle] balayage {essai} rate : {e}")
+                self._attendre_bouton("angle_erreur", f"Balayage rate ({e}). Verifier la branche / la camera 1, "
+                                                      "puis ANGLE pour refaire")
+                continue
+            choix = self._attendre_bouton("angle", f"{texte} (essai {essai}). VALIDER pour continuer, "
+                                                   "ou ANGLE pour refaire le balayage")
+            if choix == "ANGLE_OK":
+                break
+            print(f"[cycle] angle refait a la demande de l'operateur (essai {essai + 1})")
         print("[cycle] angle valide par l'operateur")
 
     def _mesure_noeud(self, apres):
@@ -684,12 +705,17 @@ class Machine:
 
     def _cycle(self):
         debut = time.time()
+        self.branche += 1                                                # NOUVELLE branche à chaque DÉPART (Tesnim 23/12),
+                                                                         # même si la précédente a été arrêtée
+        self.detection, self.alignement = None, None                     # rien de la branche d'avant
+        serveur_ihm.ANALYSE["branche"] = f"{self.branche}_{debut:.0f}"   # n° neuf → la vision repart à zéro
+        print(f"[cycle] ===== BRANCHE {self.branche} =====")
         if self.rpi is not None:
             self._analyse(False)                                        # analyse seulement après VALIDER ANGLE
         try:
             self._une_branche()
             self.n_branches += 1
-            self._etape("fin", f"Branche {self.n_branches} terminee en {time.time() - debut:.0f} s")
+            self._etape("fin", f"Branche {self.branche} terminee en {time.time() - debut:.0f} s")
         except CycleArrete:
             self.etape, self.texte = "arrete", "Cycle arrete (ARRET)"
         except ErreurRPi as e:
@@ -749,7 +775,8 @@ class Machine:
         self._commande("chargement", "Position de chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
                        lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
         # 2. mandrin à la main (SERRER / DESSERRER), puis OK → la suite.
-        self._mandrin_manuel("Poser la branche : SERRER / DESSERRER a la main, puis OK quand la branche est bien tenue")
+        self._mandrin_manuel(f"Branche {self.branche} : la poser, SERRER / DESSERRER a la main, puis OK quand elle est "
+                             "bien tenue")
         # 3. la suite : rotation à zéro, caméra 1, analyse en rotation, détection, coupe, caméra 2, retour.
         self._commande("zero", "Angle a zero", r.zero_rotation,
                        lambda res: self._verifier_egal(res, "angle_deg", 0.0))

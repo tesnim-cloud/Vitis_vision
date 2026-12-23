@@ -15,7 +15,14 @@ mkdir -p "$DOSSIER_LOG"
 
 # Une icône lancée par le bureau n'a pas le PATH du terminal : on ajoute les endroits habituels
 export PATH="$HOME/.dotnet:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-[ -d "$HOME/.dotnet" ] && export DOTNET_ROOT="$HOME/.dotnet"     # dotnet installé dans ~/.dotnet
+# DOTNET_ROOT = dossier où .NET est VRAIMENT installé (sinon l'IHM dit « You must install .NET »).
+# ~/.dotnet existe souvent sans .NET dedans (cache, outils) : on ne s'y fie que s'il contient le programme dotnet.
+unset DOTNET_ROOT
+if [ -x "$HOME/.dotnet/dotnet" ]; then
+  export DOTNET_ROOT="$HOME/.dotnet"                              # .NET installé à la main dans ~/.dotnet
+elif command -v dotnet >/dev/null; then
+  export DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"   # .NET d'apt (ex. /usr/lib/dotnet)
+fi
 
 message() {   # message <info|erreur> <texte> : fenêtre si zenity, sinon notification, sinon journal
   local type="$1" texte="$2"

@@ -21,23 +21,26 @@ message() {   # message <info|erreur> <texte> : fenêtre si zenity, sinon notifi
   local type="$1" texte="$2"
   if command -v zenity >/dev/null; then
     if [ "$type" = erreur ]; then zenity --error --title="Vitis Optima" --width=520 --text="$texte" 2>/dev/null
-    else zenity --notification --text="Vitis Optima : $texte" 2>/dev/null & fi
+    else zenity --notification --text="Vitis Optima : $texte" 2>/dev/null 9>&- & fi   # 9>&- : ne garde pas le verrou
   elif command -v notify-send >/dev/null; then
     notify-send -a "Vitis Optima" $([ "$type" = erreur ] && echo "-u critical") "Vitis Optima" "$texte"
   fi
   echo "[$type] $texte"
 }
 
-ihm_ouverte() { pgrep -u "$(id -u)" -f "VitisIHM" >/dev/null; }      # la fenêtre C# tourne-t-elle ?
+ihm_ouverte() { pgrep -u "$(id -u)" -x "VitisIHM" >/dev/null; }      # la fenêtre C# tourne-t-elle ? (nom exact du programme)
+age_lancement() {   # secondes depuis le lancement en cours (grand nombre si inconnu)
+  local t; t=$(cut -d' ' -f2 "$PIDS" 2>/dev/null); [ -n "$t" ] && echo $(( $(date +%s) - t )) || echo 99999
+}
 
 arreter_tout() {   # arrête le programme en cours (tout son groupe : Python + IHM)
   if [ -f "$PIDS" ]; then
-    local g; g=$(cat "$PIDS")
+    local g; g=$(cut -d' ' -f1 "$PIDS")
     kill -TERM -- "-$g" 2>/dev/null; sleep 2; kill -KILL -- "-$g" 2>/dev/null
     rm -f "$PIDS"
   fi
   pkill -u "$(id -u)" -f "methodes/main.py|python3 main.py" 2>/dev/null   # au cas où (lancé à la main)
-  pkill -u "$(id -u)" -f "VitisIHM" 2>/dev/null
+  pkill -u "$(id -u)" -x "VitisIHM" 2>/dev/null
 }
 
 if [ "$1" = "--arreter" ]; then                                   # menu clic droit « Forcer l'arrêt »
@@ -51,7 +54,11 @@ if ! flock -n 9; then                                             # déjà lanc�
     message info "déjà ouvert"
     exit 0
   fi
-  arreter_tout                                                    # Python sans IHM : on nettoie et on relance
+  if [ "$(age_lancement)" -lt 90 ]; then                          # lancé il y a moins de 90 s : il démarre encore
+    message info "démarrage en cours, patientez (jusqu'à 30 s)…"
+    exit 0
+  fi
+  arreter_tout                                                    # Python sans IHM depuis longtemps : on relance
   sleep 1
   flock -w 10 9 || { message erreur "Impossible d'arrêter l'ancien programme.
 Redémarrer le mini PC."; exit 1; }
@@ -62,7 +69,7 @@ JOURNAL="$DOSSIER_LOG/vitis_$(date +%Y%m%d_%H%M%S).log"
 message info "démarrage… (jusqu'à 30 s après une mise à jour)"
 
 setsid "$ICI/lancer_vitis.sh" "$@" >"$JOURNAL" 2>&1 < /dev/null & # nouveau groupe : arrêt propre de tout d'un coup
-echo $! > "$PIDS"
+echo "$! $(date +%s)" > "$PIDS"                                   # n° de groupe + heure de lancement
 wait $!
 code=$?
 rm -f "$PIDS"

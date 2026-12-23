@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         KeyDown += ToucheAppuyee;
 
         // boutons de réglage vision (page MAINTENANCE) : chaque bouton envoie sa touche (Tag) à Python, comme le clavier
-        foreach (var panneau in new[] { BoutonsCam1, BoutonsCam2, BoutonsVision })
+        foreach (var panneau in new[] { BoutonsCam1, BoutonsCam2 })
             foreach (var b in panneau.Children.OfType<Button>())
                 b.Click += (_, _) => EnvoyerCode(((string?)b.Tag ?? " ")[0]);
 
@@ -73,7 +73,6 @@ public partial class MainWindow : Window
         // pages Accueil / Opérateur / Résultats / Admin + connexion (Pages.cs)
         InitPages();
         InitMachine();                                         // barre machine (Machine.cs)
-        InitDetails();                                         // MAINTENANCE : détails de l'oblong cam 1 / cam 2 (Details.cs)
     }
 
     // =========================================================================================== PLEIN ÉCRAN
@@ -165,7 +164,6 @@ public partial class MainWindow : Window
             // --- graphiques
             MajProfil(r);
             MajFace(r);
-            MajDetails(r, m);                                         // MAINTENANCE : détails de l'oblong (Details.cs)
 
             // --- images / seconde
             _nImages++;

@@ -16,7 +16,7 @@
 //   • boutons « du moment » (visibles seulement quand ils servent) : OUI COUPER ICI / NON RETOUR ORIGINE (coupe hors
 //     course), TERMINÉ (après l'analyse caméra 2), ACQUITTER (défaut), REPRENDRE / ABANDONNER (après ARRÊT ou un
 //     problème : l'étape arrêtée est refaite, sans recommencer la branche — Tesnim 23/12).
-// Page MAINTENANCE, colonne du milieu : ±1 / ±10 mm, ±10°, ZÉRO °, REPÈRE CAM 1 / LAME / CAM 2 (PanneauManuel).
+// Page MAINTENANCE : plus de boutons de mouvements manuels (Tesnim 23/12). ACQUITTER reste dans la barre (bouton du moment).
 using System.Globalization;
 using System.Text.Json;
 using Avalonia;
@@ -140,16 +140,7 @@ public partial class MainWindow
         BarreMachine.Child = pile;
         _txtMachineEtat.Text = "MACHINE : en attente de Python…";
 
-        // --- boutons MANUELS (page MAINTENANCE, colonne du milieu)
-        foreach (var (nom, texte, valeur) in BoutonsManuels)
-        {
-            var b = NouveauBouton(texte, "", 54);
-            b.Width = 170; b.Margin = new Thickness(3);
-            string n = nom; double? v = valeur;
-            b.Click += (_, _) => BoutonMachine(n, v);
-            PanneauManuel.Children.Add(b);
-            _btnManuel.Add((nom, b));
-        }
+        // boutons MANUELS de la MAINTENANCE : enlevés (Tesnim 23/12) ; BoutonsManuels n'est plus affiché
     }
 
     private static Button NouveauBouton(string texte, string style, double hauteur)

@@ -72,7 +72,7 @@ REGLAGES_MESURABLES = ("POS_CAMERA1_MM", "DECALAGE_LAME_CAM2_MM", "SENS_IMAGE_X"
 
 # ALIGNEMENT DU NŒUD (Tesnim 16/12) : après VALIDER ANGLE, le POINT ROUGE (milieu du nœud) est amené au MILIEU
 # du cadre de la caméra 1 par le moteur de translation, puis coupe = position + DECALAGE_CAM1_LAME_MM + (nœud → périgée).
-CADRE_CAMERA1_MM = 100.0        # cadre de 100 × 100 mm centré sur l'image caméra 1 : le point rouge doit y être
+CADRE_CAMERA1_MM = 150.0        # cadre de 150 × 150 mm (Tesnim 23/12) centré sur l'image caméra 1 : le point rouge doit y être
 TOLERANCE_ALIGNEMENT_MM = 0.10  # écart sous cette valeur : pas de translation (sinon UNE translation, sans autre contrôle)
 ATTENTE_VISION_NOEUD_S = 20.0   # temps max pour voir le nœud (mesure STABLE) après chaque mouvement
 

@@ -224,7 +224,7 @@ FEN_BORD = 0.08            # le bord est cherché à ± 0,08 × diamètre du bor
 MARGE_ZONE = 0.05          # on mesure aussi 0,05 × diamètre de part et d'autre du rectangle (bords de la face coupée)
 LISSE_PROFIL = False       # False : graphique des valeurs BRUTES ; True : moyenne glissante sur 1 pixel (touche g)
 REGLAGE = {"angle": ANGLE_DEPART, "coupe": ANGLE_COUPE, "sens": SENS_COUPE, "lisse": LISSE_PROFIL,   # valeurs actuelles (changées par les touches)
-           "lisse2": False,                 # caméra 2 : bord de la face brut (False) ou lissé (True) — touche % (Tesnim 21/12)
+           "lisse2": True,                  # caméra 2 : bord de la face TOUJOURS lissé (Tesnim 23/12 ; avant : touche %)
            "expo1_ms": None, "expo2_ms": None}   # expositions affichées dans l'IHM (MAINTENANCE), mises à jour par + - < >
 LISSE2_RAYONS = 9          # lissage caméra 2 : moyenne glissante sur 9 rayons voisins (9 × 0,5° = 4,5°) — touche %
 BOUT_POS = 0.30            # d3 / d4 mesurés à 0,30 × diamètre du bout (on évite la face de coupe)…
@@ -2746,9 +2746,8 @@ def main():
                     src2.exposition(1.5 if k == ord('>') else 1 / 1.5)
                     REGLAGE["expo2_ms"] = src2.expo / 1000
                     print(f"Exposition caméra 2 {src2.expo / 1000:.2f} ms")
-            elif k == ord('%'):                                       # BRUIT / LISSÉ caméra 2 (bord de la face)
-                REGLAGE["lisse2"] = not REGLAGE["lisse2"]
-                print("Caméra 2 : bord", "LISSÉ" if REGLAGE["lisse2"] else "BRUT")
+            elif k == ord('%'):                                       # bord caméra 2 : toujours lissé (Tesnim 23/12)
+                print("Caméra 2 : bord toujours LISSÉ (touche % désactivée)")
             elif k == ord('a'):
                 moy = []; print(f"Moyenne sur {N_MOYENNE} images…")
             elif k == ord('s'):                                       # UNE LIGNE de plus dans le CSV de la session

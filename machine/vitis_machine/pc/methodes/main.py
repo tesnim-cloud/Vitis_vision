@@ -231,6 +231,7 @@ class Machine:
             "cat1": me.get("cam1_categorie"), "cat2": me.get("cam2_categorie"),
             "rouge_x": me.get("point_rouge_x_px"),                     # milieu du nœud (point rouge), px image
             "perigee_x": me.get("perigee_x_px"),                        # milieu de la périgée, px image
+            "enregistree": bool((d.get("registre") or {}).get("deja")),  # branche déjà enregistrée (ligne CSV faite)
         }
         tx, bx = me.get("coupe_T_x_px"), me.get("coupe_B_x_px")         # 2 bouts de la ligne de coupe (px)
         if tx is not None and bx is not None:
@@ -494,13 +495,16 @@ class Machine:
     _serre_obligatoire = True                                          # début du cycle : SERRER avant OK (E13 sinon)
 
     @staticmethod
-    def _analyse(active, enregistrer=False, cam2=False):
-        """Analyse caméra 1 (après VALIDER), enregistrement auto, et caméra 2 (seulement après la coupe)."""
+    def _analyse(active, enregistrer=False, cam2=False, figer=False):
+        """Analyse caméra 1 (après VALIDER), enregistrement auto, et caméra 2 (seulement après la coupe).
+        figer (Tesnim 23/12) : caméra 1 ARRÊTÉE après la détection, l'écran garde l'image + les mesures de la détection.
+        cam2 ne dépend plus de la caméra 1 : la face coupée est analysée même caméra 1 arrêtée."""
         serveur_ihm.ANALYSE["active"] = bool(active)
         serveur_ihm.ANALYSE["enregistrer"] = bool(active and enregistrer)
-        serveur_ihm.ANALYSE["cam2"] = bool(active and cam2)
-        print(f"[vision] analyse camera 1 : {'EN MARCHE' if active else 'ARRETEE'}"
-              f"{' + enregistrement' if active and enregistrer else ''}")
+        serveur_ihm.ANALYSE["cam2"] = bool(cam2)
+        serveur_ihm.ANALYSE["figer"] = bool(figer and not active)
+        print(f"[vision] analyse camera 1 : {'EN MARCHE' if active else 'FIGEE (resultat de la detection)' if figer else 'ARRETEE'}"
+              f"{' + enregistrement' if active and enregistrer else ''}{' ; camera 2 EN MARCHE' if cam2 else ''}")
 
     def _image_cam1(self, apres, delai=ATTENTE_IMAGE_S):
         """Image BRUTE de la caméra 1 prise après « apres » (posée par la vision dans serveur_ihm.IMAGE_CAM1), ou None."""
@@ -874,6 +878,11 @@ class Machine:
                 if self.detection is not None:
                     self.detection["position_coupe_mm"] = pos_coupe
             b["pos_coupe"] = pos_coupe
+            # DÉTECTION FINIE (Tesnim 23/12) : on attend que la branche soit enregistrée (ligne CSV + attente de la
+            # caméra 2), puis l'analyse caméra 1 S'ARRÊTE ; l'écran garde l'image et les mesures de la détection.
+            if self._attendre_vision(lambda v: v["enregistree"], 3.0, 0.0) is None:
+                print("[cycle] branche pas encore enregistree apres 3 s (on continue)")
+            self._analyse(False, figer=True)
 
         def lame():
             p = b["pos_coupe"]
@@ -889,7 +898,7 @@ class Machine:
         def camera2():
             # on RESTE à la position de coupe ; la caméra 2 démarre son analyse (face coupée), seulement maintenant.
             self._etape("mesure2", "Analyse de la face coupee (camera 2)")
-            self._analyse(True, enregistrer=True, cam2=True)
+            self._analyse(False, cam2=True, figer=True)                 # caméra 2 seulement (caméra 1 reste figée)
             v2 = self._attendre_vision(lambda v: v["cmp_branche"] is not None and v["cmp_branche"] != b.get("cmp_avant"),
                                        ATTENTE_CAM2_S, time.time())
             if v2 is None:

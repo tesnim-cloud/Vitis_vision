@@ -2467,6 +2467,7 @@ def main():
     print(f"Session : {session.dossier}  (créée au 1er appui sur s)")
     registre = Registre(dossier)                                      # enregistrement AUTO : 1 ligne par branche
     branche_vue = None                                                # n° de branche donné par main.py (DÉPART), Tesnim 23/12
+    dernier_bon = None                                                # dernière analyse caméra 1 OK + stable (image figée)
     print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
     comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE)   # cam 1 ↔ cam 2
     print(f"Comparaison cam 1 / cam 2 : {comparateur.fichier}  (créé à la 1re branche)")
@@ -2504,6 +2505,7 @@ def main():
             try:                                                  # une image ratée (branche qui bouge vite, flou…)
                                                                   # ne doit JAMAIS arrêter le programme
                 analyse_on = enreg_on = cam2_on = True                # main.py coupe l'analyse hors cycle (Tesnim 16/12)
+                figer = False
                 try:
                     import serveur_ihm as _si
                     analyse_on = bool(_si.ANALYSE.get("active", True))
@@ -2513,10 +2515,14 @@ def main():
                     if nb is not None and nb != branche_vue:           # change ce n° → la vision le sait, même si
                         branche_vue = nb                               # l'analyse était coupée pendant le changement
                         registre.arme, registre.vide = True, 0         # → la prochaine branche stable = NOUVELLE ligne
+                        dernier_bon = None                             # rien de la branche d'avant à l'écran
+                    figer = bool(_si.ANALYSE.get("figer", False))      # analyse arrêtée APRÈS la détection (23/12)
                 except ImportError:
                     pass
                 if analyse_on:
                     res = analyser(img, calib)
+                elif figer and dernier_bon is not None:               # APRÈS la détection (Tesnim 23/12) : plus de calcul,
+                    res = dernier_bon                                 # l'écran garde l'image + les mesures de la détection
                 else:                                                 # image brute : ni détection, ni dessin, ni enregistrement
                     res = {"img": calib.corriger(img), "P": {"contraste_min": CONTRASTE_MIN}, "ok": False,
                            "msg": "Analyse arretee (hors cycle, ou avant VALIDER)", "masque": None, "contour": None}
@@ -2587,6 +2593,8 @@ def main():
                                 f"bord noeud {BORD_NOEUD_PCT:.0f} %, lissage {P.get('lissage_px', 0):.1f} px")
                 dessin = vue_camera(res)                                  # image pleine résolution (pour s)
                 stable = stab_actif and stab.n >= N_STAB                  # image figée = branche immobile
+                if analyse_on and stable and res.get("ok"):              # garde la dernière bonne analyse (pour figer)
+                    dernier_bon = res
                 Fr1 = res.get("Fr") or {}                                 # FACE COUPÉE PRÉDITE par la caméra 1
                 face1 = {"S": Fr1.get("S"), "G": Fr1.get("D_G"), "P": Fr1.get("D_P")}   # surface, grand D, petit D
                 cat_d = categorie_diametre(face1["P"]) if calib.ok else None    # catégorie (petit D) en direct

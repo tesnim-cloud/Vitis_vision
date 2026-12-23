@@ -66,7 +66,9 @@ IMAGE_CAM1 = (0.0, None)            # (heure, image BRUTE caméra 1) : posée pa
                                     # main.py pendant l'étape ANGLE (balayage du bourgeon, Tesnim 21/12)
 ANALYSE = {"active": True, "enregistrer": True,   # enregistrer : image / ligne CSV auto (après VALIDER)
            "cam2": True,                          # cam2 : analyse de la face coupée (main.py : seulement après la coupe)
-           "branche": None}                       # n° de la branche en cours (main.py, à chaque DÉPART) : un n° neuf =
+           "branche": None,                       # n° de la branche en cours (voir dessous)
+           "figer": False}                        # True : analyse caméra 1 arrêtée APRÈS la détection, l'écran garde
+                                                  # l'image et les mesures de la détection (Tesnim 23/12)                       # n° de la branche en cours (main.py, à chaque DÉPART) : un n° neuf =
                                                   # la vision enregistre une NOUVELLE branche (Tesnim 23/12)
 
 # Touches MACHINE (clavier du C# en mode ADMIN, ou futurs boutons tactiles avec Tag="d", "x"…).

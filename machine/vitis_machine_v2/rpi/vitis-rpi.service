@@ -1,0 +1,50 @@
+# vitis-rpi.service : lance le programme de la RPi au démarrage (machine vision 1).
+# Modèle : indus_V3/vitis-optima.service (memoire/10). Installation : rpi/README.md.
+#
+# User et WorkingDirectory sont remplacés par service.sh selon l'endroit
+# du dépôt (sur la RPi de la machine : bebl, /home/bebl/Desktop/Vitis_vision, relevé le 14/12/2026).
+#
+# Ne pas copier ce fichier à la main : sh service.sh installer (User et
+# WorkingDirectory sont remplis d'après l'endroit du dépôt). Ensuite :
+#   sh service.sh maj        après un git pull (vérifie, puis redémarre)
+#   sh service.sh etat       tourne ? journal
+#   sh service.sh arreter    avant un essai de banc ; sh service.sh demarrer après
+#   journalctl -u vitis-rpi.service -f        (journal en direct ; aussi rpi/logs/)
+
+[Unit]
+Description=Vitis Optima machine vision 1 : programme de la RPi (esclave du PC vision)
+# L'écoute se fait sur l'adresse Ethernet 192.168.10.2 : attendre le réseau.
+Wants=network-online.target
+After=network-online.target
+# Ne jamais abandonner les relances (câble absent au démarrage, I2C pas prêt...).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=bebl
+SupplementaryGroups=i2c gpio
+WorkingDirectory=/home/bebl/Desktop/Vitis_vision/machine/vitis_machine/rpi
+ExecStart=/usr/bin/python3 -m vitis_rpi.main --sans-console
+Environment=PYTHONUNBUFFERED=1
+
+# Relance sur erreur, toutes les 5 s, sans limite : bus I2C, adresse Ethernet pas
+# encore prête (4), essai de banc qui occupe le PCB (3 : le service revient seul
+# quand l'essai est fini ; il ne touche à rien tant que le PCB est pris).
+# Pas de relance sur config.py incorrect ou fichier de Tesnim incompatible (2) :
+# rien ne changerait sans intervention ; le journal dit pourquoi.
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=2
+
+# Arrêt : SIGTERM, main.py remet relais et moteurs en sécurité.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Filet : relancé par systemd après TOUT arrêt (crash, SIGKILL compris) : relais à 0,
+# moteurs libres. Les MCP23017 gardent sinon leur dernière sortie (revue N10).
+ExecStopPost=/usr/bin/python3 -m vitis_rpi.securite
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -90,7 +90,7 @@ public partial class MainWindow
         g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         var e = new TextBlock { Text = etiquette, FontSize = 12, Foreground = new SolidColorBrush(Avalonia.Media.Color.Parse("#8C98A6")),
                                 Margin = new Avalonia.Thickness(0, 1, 8, 1) };
-        var v = new TextBlock { Text = "—", FontSize = 12, FontWeight = FontWeight.SemiBold,
+        var v = new TextBlock { Text = "—", FontSize = 12, FontWeight = Avalonia.Media.FontWeight.SemiBold,
                                 Foreground = new SolidColorBrush(Avalonia.Media.Color.Parse("#E6EBF0")),
                                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Avalonia.Thickness(0, 1) };
         Grid.SetRow(e, i); Grid.SetRow(v, i); Grid.SetColumn(v, 1);

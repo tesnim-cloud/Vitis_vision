@@ -195,7 +195,7 @@ public partial class MainWindow : Window
         string N(string nom, string format) => g.TryGetProperty(nom, out var v) && v.ValueKind == JsonValueKind.Number
             ? v.GetDouble().ToString(format, FR) : "—";
         bool B(string nom) => g.TryGetProperty(nom, out var v) && v.ValueKind == JsonValueKind.True;
-        TxtReglage1.Text = $"coupe {N("coupe", "0")}° · sens {N("sens", "0")} · périgée {N("angle", "0")}° · "
+        TxtReglage1.Text = $"coupe {N("coupe", "0")}° · sens {N("sens", "0")} · point de coupe {N("angle", "0")}° · "
                          + $"{(B("lisse") ? "LISSÉ" : "BRUT")} · expo {N("expo1_ms", "0.00")} ms";
         TxtReglage2.Text = $"bord {(B("lisse2") ? "LISSÉ" : "BRUT")} · expo {N("expo2_ms", "0.00")} ms";
     }
@@ -246,13 +246,13 @@ public partial class MainWindow : Window
                 ("début / fin du rectangle", m => $"{Fmt(m.Nombre("zone_D_debut"), 3)} / {Fmt(m.Nombre("zone_D_fin"), 3)} {_u}"),
                 ("points vraiment mesurés", m => $"{Fmt(m.Nombre("zone_pct_points_mesures"), 0)} %"),
             }),
-            ("PÉRIGÉE & COUPE", new()
+            ("POINT DE COUPE & COUPE", new()
             {
-                ("d5 (diamètre à la périgée)", m => AvecUnite(m.Nombre("d5_perigee"), 3)),
-                ("angle périgée (j / k)", m => $"{Fmt(m.Nombre("angle_perigee_deg"), 0)}°"),
+                ("d5 (diamètre au point de coupe)", m => AvecUnite(m.Nombre("d5_perigee"), 3)),
+                ("angle point de coupe (j / k)", m => $"{Fmt(m.Nombre("angle_perigee_deg"), 0)}°"),
                 ("angle de coupe (u / i)", m => $"{Fmt(m.Nombre("angle_coupe_deg"), 0)}° · sens {Fmt(m.Nombre("sens_coupe"), 0)}"),
-                ("périgée → centre oblong", m => AvecUnite(m.Nombre("perigee_vers_centre_oblong"), 3)),
-                ("périgée dans le nœud ?", m => OuiNon(m.Bool("perigee_dans_noeud"))),
+                ("point de coupe → centre oblong", m => AvecUnite(m.Nombre("perigee_vers_centre_oblong"), 3)),
+                ("point de coupe dans le nœud ?", m => OuiNon(m.Bool("perigee_dans_noeud"))),
                 ("ellipse grand × petit D", m => $"{Fmt(m.Nombre("ellipse_grand_D"), 3)} × {Fmt(m.Nombre("ellipse_petit_D"), 3)}"),
             }),
             ("OBLONG", new()
@@ -260,8 +260,7 @@ public partial class MainWindow : Window
                 ("d1 (grand diamètre)", m => AvecUnite(m.Nombre("d1_grand_diametre"), 3)),
                 ("d2 (petit diamètre)", m => AvecUnite(m.Nombre("d2_petit_diametre"), 3)),
                 ("surface", m => $"{Fmt(m.Nombre("oblong_surface"), 2)} {(_u == "mm" ? "mm²" : "px²")}"),
-                ("d3 (bout d'entrée)", m => AvecUnite(m.Nombre("d3_exterieur_entree"), 3)),
-                ("d4 (autre bout)", m => AvecUnite(m.Nombre("d4_exterieur_autre_bout"), 3)),
+                // d3 / d4 (diamètres aux 2 bouts) : enlevés de l'affichage (Tesnim 23/12)
             }),
             ("NŒUD", new()
             {
@@ -367,7 +366,7 @@ public partial class MainWindow : Window
             var vl = p.Add.VerticalLine(pg.GetDouble());
             vl.Color = CJaune;
             vl.LineWidth = 2;
-            vl.LegendText = "périgée";
+            vl.LegendText = "point de coupe";
         }
         p.ShowLegend(Alignment.UpperRight);
         if (_autoProfil) p.Axes.AutoScale();

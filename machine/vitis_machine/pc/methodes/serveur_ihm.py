@@ -67,7 +67,9 @@ IMAGE_CAM1 = (0.0, None)            # (heure, image BRUTE caméra 1) : posée pa
 ANALYSE = {"active": True, "enregistrer": True,   # enregistrer : image / ligne CSV auto (après VALIDER)
            "cam2": True,                          # cam2 : analyse de la face coupée (main.py : seulement après la coupe)
            "branche": None,                       # n° de la branche en cours (voir dessous)
-           "figer": False}                        # True : analyse caméra 1 arrêtée APRÈS la détection, l'écran garde
+           "figer": False,
+           "fin": None}                           # « N_heure » : FIN de la branche N (mandrin desserré) → la vision écrit
+                                                  # le CSV + les 2 images, puis efface tout (Tesnim 23/12)                        # True : analyse caméra 1 arrêtée APRÈS la détection, l'écran garde
                                                   # l'image et les mesures de la détection (Tesnim 23/12)                       # n° de la branche en cours (main.py, à chaque DÉPART) : un n° neuf =
                                                   # la vision enregistre une NOUVELLE branche (Tesnim 23/12)
 

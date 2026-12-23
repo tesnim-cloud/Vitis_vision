@@ -233,8 +233,8 @@
               <Button Classes="tactile reglage" Tag="i" Content="COUPE +"/>
               <Button Classes="tactile reglage" Tag="o" Content="SENS COUPE"/>
               <Button Classes="tactile reglage" Tag="g" Content="BRUIT / LISSÉ"/>
-              <Button Classes="tactile reglage" Tag="j" Content="PÉRIGÉE −"/>
-              <Button Classes="tactile reglage" Tag="k" Content="PÉRIGÉE +"/>
+              <Button Classes="tactile reglage" Tag="j" Content="PT COUPE −"/>
+              <Button Classes="tactile reglage" Tag="k" Content="PT COUPE +"/>
               <Button Classes="tactile reglage" Tag="+" Content="EXPO CAM 1 +"/>
               <Button Classes="tactile reglage" Tag="-" Content="EXPO CAM 1 −"/>
             </UniformGrid>

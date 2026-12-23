@@ -165,7 +165,7 @@ N_STAB = 30                # STABILISATION : moyenne des images tant que la bran
 SEUIL_MVT = 12.0           # un pixel (image réduite 8×) a « bougé » si son gris change de plus de 12 niveaux…
 PART_MVT = 0.002           # … et la branche a bougé si plus de 0,2 % des pixels ont bougé → la moyenne repart de zéro
 ANGLE_COUPE = 30.0         # COUPE SIMULÉE : inclinaison (°) du plan de coupe par rapport à une coupe DROITE (touches u / i)
-SENS_COUPE = 1             # +1 / −1 : de quel côté la coupe penche (touche o)
+SENS_COUPE = -1            # +1 / −1 : de quel côté la coupe penche (touche o) — inversé (Tesnim 23/12, avant +1)
 ECORCE_MM = 0.0            # épaisseur de l'écorce (mm, au pied à coulisse) ; 0 = on ne calcule pas l'ellipse du cambium
 IHM_CSHARP = True          # True : envoie images + mesures à l'interface graphique C# (VitisIHM) par TCP local
 IHM_PORT = 5055            # port TCP (le même que dans VitisIHM → Parametres)
@@ -227,6 +227,7 @@ REGLAGE = {"angle": ANGLE_DEPART, "coupe": ANGLE_COUPE, "sens": SENS_COUPE, "lis
            "lisse2": True,                  # caméra 2 : bord de la face TOUJOURS lissé (Tesnim 23/12 ; avant : touche %)
            "expo1_ms": None, "expo2_ms": None}   # expositions affichées dans l'IHM (MAINTENANCE), mises à jour par + - < >
 LISSE2_RAYONS = 9          # lissage caméra 2 : moyenne glissante sur 9 rayons voisins (9 × 0,5° = 4,5°) — touche %
+MONTRER_D3_D4 = False      # d3 / d4 (diamètres aux 2 bouts) : plus dessinés ni affichés (Tesnim 23/12), toujours au CSV
 BOUT_POS = 0.30            # d3 / d4 mesurés à 0,30 × diamètre du bout (on évite la face de coupe)…
 BOUT_LARG = 0.20           # … sur une petite bande de 0,20 × diamètre (médiane des colonnes de la bande)
 
@@ -237,7 +238,12 @@ EXPO_US = 7000.0           # exposition (µs) — modifiable avec + / -
 FLOU = 10                  # flou 2×10+1 = 21×21 (pour le MASQUE seulement)
 MORPHO = 3                 # curseur « Morpho » = 3 → noyau 2×3+1 = 7×7
 AIRE_MIN = 5000            # curseur « Aire min x100 » = 50 → 5000 px²
-NOM_METHODE = "Otsu classique (gris)"   # la seule méthode de segmentation de ce fichier (n° 4)
+CAM1_ECART = "couleur"     # caméra 1 (Tesnim 23/12) : "couleur" = écart de COULEUR au fond (toutes couleurs de branche)
+                           #   ; "gris" = ancienne méthode (branche plus sombre que le fond seulement)
+CAM1_BANDE_FOND = 0.08     # "couleur" : 8 % de la hauteur en haut et en bas = échantillon du fond
+CAM1_POIDS_TEINTE = 2.0    # "couleur" : poids de la teinte (a, b) par rapport à la clarté (L)
+CAM1_GAIN_ECART = 2.0      # "couleur" : échelle de l'écart (pour rester entre 0 et 255)
+NOM_METHODE = "Otsu classique (ecart de couleur au fond)" if CAM1_ECART == "couleur" else "Otsu classique (gris)"   # la seule méthode de segmentation de ce fichier (n° 4)
 CONTRASTE_MIN = 15         # bord accepté si fond et branche diffèrent d'au moins 15 (1 = laisse passer des bords faux : bourgeon, vrille)
 
 
@@ -427,8 +433,23 @@ def plus_grande_composante(m):
 
 
 def ecart_gris(img_bgr):
-    """OTSU CLASSIQUE : e = 255 − gris (la branche, sombre, donne une valeur grande ; le fond clair une petite)."""
-    return 255.0 - cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32), 0.0
+    """
+    Carte « branche » pour la caméra 1 : 0 = fond, grand = branche.
+      CAM1_ECART = "couleur" (Tesnim 23/12, défaut) : DIFFÉRENCE DE COULEUR avec le fond (Lab : clarté + teinte).
+          La couleur du fond = médiane des bandes du HAUT et du BAS de l'image (la branche traverse de gauche à droite).
+          Marche quelle que soit la couleur de la branche : grise, brune, claire, verdâtre… (pas seulement « sombre »).
+      CAM1_ECART = "gris" : ancienne méthode, e = 255 − gris (seulement les branches plus sombres que le fond).
+    """
+    if CAM1_ECART != "couleur":
+        return 255.0 - cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32), 0.0
+    lab = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)     # L = clarté, a = vert/rouge, b = bleu/jaune
+    h = img_bgr.shape[0]
+    bande = max(4, int(h * CAM1_BANDE_FOND))                            # bandes du haut et du bas = fond
+    fond = np.median(np.concatenate([lab[:bande:4, ::4].reshape(-1, 3), lab[-bande::4, ::4].reshape(-1, 3)]), axis=0)
+    d = lab - fond
+    d[..., 1:] *= CAM1_POIDS_TEINTE                                     # la teinte compte plus (branche claire sur fond blanc)
+    e = np.sqrt((d * d).sum(axis=2))                                    # distance de couleur au fond
+    return np.clip(e * CAM1_GAIN_ECART, 0, 255), 0.0
 
 
 def segmenter(e, bruit_fond, P=None):
@@ -1328,7 +1349,7 @@ def vue_camera(res):
         for p in vers_image(R, [d["p1"], d["p2"]]):                                      # petites flèches = bouts du diamètre
             cv2.circle(out, tuple(int(v) for v in np.round(p * 16)), int(2.5 * ep * 16), coul, -1, cv2.LINE_AA, shift=4)
     D0, VI, tx = B["D0"], (lambda pts: vers_image(R, pts)), 0.45 * ep
-    for nom in ("d3", "d4"):                                                             # d3 / d4 : flèches noires aux bouts
+    for nom in (("d3", "d4") if MONTRER_D3_D4 else ()):                                 # d3 / d4 : flèches noires aux bouts
         d = O.get(nom)
         if d is not None:
             p1, p2 = VI([d["p1"], d["p2"]])
@@ -1346,7 +1367,7 @@ def vue_camera(res):
                   - [30 * ep if sens < 0 else 0, 0], (0, 0, 255), 0.8 * tx)
         n, H_, B_ = Pg["n"], np.array(Pg["haut"]), np.array(Pg["bas"])
         ligne(out, VI([H_ - 0.35 * D0 * n, B_ + 0.35 * D0 * n]), (0, 200, 240), ep + 1)  # PÉRIGÉE (jaune), ⟂ à la tige
-        etiquette(out, "perigee", VI([H_ - 0.45 * D0 * n])[0] - [28 * ep, 0], (0, 170, 230), tx)
+        etiquette(out, "point de coupe", VI([H_ - 0.45 * D0 * n])[0] - [28 * ep, 0], (0, 170, 230), tx)
         dec = sens * 0.12 * D0 * np.array([n[1], -n[0]])                                 # d5 juste à côté (côté entrée)
         p1, p2 = VI([H_ + dec, B_ + dec])
         fleche(out, p1, p2, (40, 170, 40), ep)
@@ -1811,6 +1832,7 @@ class Registre:
         self.n = 0                                                    # branches enregistrées dans cette session
         self.arme = True                                              # True = prêt à enregistrer la prochaine branche
         self.vide = 0                                                 # images sans branche d'affilée
+        self.en_cours = None                                          # branche vue par la caméra 1, pas encore écrite
 
     def voir(self, res, stable, calib, src, stab_txt, dessin):
         """Appelé à CHAQUE image. Enregistre la branche si elle est nouvelle et stable. Renvoie True si enregistrée."""
@@ -1828,6 +1850,16 @@ class Registre:
         return True
 
     def ecrire(self, res, cat, calib, src, stab_txt, dessin):
+        """Tesnim 23/12 : rien n'est écrit ici. La branche (mesures + image caméra 1 dessinée, prise quand l'anti-vibration
+        a 30 images stables) est GARDÉE ; ecrire_branche() écrit tout (CSV + 2 images) à la FIN de la branche."""
+        self.n += 1
+        self.en_cours = {"res_d": dict(donnees_mesure(res, calib, self.n, src, stab_txt)), "cat": cat,
+                         "dessin": dessin.copy(), "heure": time.strftime("%Y-%m-%d %H:%M:%S")}
+        print(f"Branche vue par la caméra 1 (image stable gardée) : catégorie {cat['num']} ({cat['nom']}, "
+              f"d1/d2 = {cat['rapport']:.2f}) → écrite à la fin de la branche")
+
+    def ecrire_ancien(self, res, cat, calib, src, stab_txt, dessin):
+        """Ancienne écriture immédiate (1 ligne dès la branche stable) — plus utilisée."""
         os.makedirs(self.d_csv, exist_ok=True)
         os.makedirs(self.d_img, exist_ok=True)
         self.n += 1
@@ -1848,6 +1880,70 @@ class Registre:
               f" → {self.fichier}")
 
 
+def ecrire_branche(registre, comparateur, numero, calib1_ok):
+    """
+    FIN DE LA BRANCHE (Tesnim 23/12) : appelé quand main.py a desserré le mandrin.
+      • csv/session_<date>_<heure>.csv : UNE ligne par branche, toutes les informations (caméra 1 + caméra 2 + écarts) ;
+      • image/ : 2 images seulement —
+          …_branche_NNN_cam1.jpg : caméra 1 au moment où l'anti-vibration (30 images) est stable, avec tous les dessins
+                                   de la MAINTENANCE (oblong, périgée, coupe, d1 / d2…) ;
+          …_branche_NNN_cam2.jpg : caméra 2 stable, avec les 2 diamètres (grand D violet, petit D bleu) écrits dessus.
+    Puis tout est effacé (IHM vide pour la branche suivante). Renvoie le chemin du CSV (ou None si rien à écrire).
+    """
+    b1, d2 = registre.en_cours, comparateur.dernier
+    if b1 is None and comparateur.image_cam2 is None:
+        return None
+    os.makedirs(registre.d_csv, exist_ok=True)
+    os.makedirs(registre.d_img, exist_ok=True)
+    base = f"session_{registre.debut}_branche_{int(numero):03d}"
+    img1 = img2 = ""
+    if b1 is not None:
+        img1 = f"{DOSSIER_IMAGE}/{base}_cam1.jpg"
+        cv2.imwrite(os.path.join(registre.d_img, f"{base}_cam1.jpg"), b1["dessin"], [cv2.IMWRITE_JPEG_QUALITY, 92])
+    if comparateur.image_cam2 is not None:
+        i2 = comparateur.image_cam2.copy()
+        m2 = comparateur.mesure_cam2 or {}
+        u2 = "mm" if m2.get("calibre") else "px"
+        h = max(30, i2.shape[0] // 22)                                # texte lisible quelle que soit la taille
+        for k, (txt, coul) in enumerate(((f"grand D = {m2.get('G') or 0:.3f} {u2}", (255, 0, 255)),
+                                         (f"petit D = {m2.get('P') or 0:.3f} {u2}", (255, 120, 0)))):
+            org = (h // 2, int(h * (1.3 + 1.2 * k)))
+            cv2.putText(i2, txt, org, cv2.FONT_HERSHEY_SIMPLEX, h / 30, (0, 0, 0), max(2, h // 6), cv2.LINE_AA)
+            cv2.putText(i2, txt, org, cv2.FONT_HERSHEY_SIMPLEX, h / 30, coul, max(1, h // 12), cv2.LINE_AA)
+        img2 = f"{DOSSIER_IMAGE}/{base}_cam2.jpg"
+        cv2.imwrite(os.path.join(registre.d_img, f"{base}_cam2.jpg"), i2, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    d1 = (b1 or {}).get("res_d") or {}
+    cat1 = (b1 or {}).get("cat")
+    f1, f2 = (d2 or {}).get("cam1") or {}, (d2 or {}).get("cam2") or {}
+    txt = lambda c: f"{c['code']} ({c['nom']})" if c else ""
+    titres = (["date_heure", "session", "branche", "heure_camera1"] + [c for c, _ in Registre.COLONNES]
+              + ["rapport_d1_d2", "categorie_oblong_cam1", "categorie_diametre_cam1",
+                 "surface_cam2", "grand_D_cam2", "petit_D_cam2", "categorie_cam2", "unite_cam2",
+                 "ecart_surface_pct", "ecart_grand_D_mm", "ecart_petit_D_mm", "meme_categorie", "ecart_classes",
+                 "pres_d_une_limite", "image_cam1", "image_cam2"])
+    ligne = ([time.strftime("%Y-%m-%d %H:%M:%S"), registre.debut, str(numero), (b1 or {}).get("heure", "")]
+             + [valeur_csv(d1.get(cle)) for _, cle in Registre.COLONNES]
+             + [valeur_csv(cat1["rapport"]) if cat1 else "", f"{cat1['num']} - {cat1['nom']}" if cat1 else "",
+                txt(f1.get("cat")),
+                valeur_csv(f2.get("S")), valeur_csv(f2.get("G")), valeur_csv(f2.get("P")), txt(f2.get("cat")),
+                (d2 or {}).get("unite2", ""),
+                valeur_csv((d2 or {}).get("ecart_S_pct")), valeur_csv((d2 or {}).get("ecart_G")),
+                valeur_csv((d2 or {}).get("ecart_P")),
+                "" if (d2 or {}).get("identique") is None else ("oui" if d2["identique"] else "non"),
+                "" if (d2 or {}).get("ecart_classes") is None else str(d2["ecart_classes"]),
+                "oui" if (d2 or {}).get("limite") else "non", img1, img2])
+    nouveau = not os.path.exists(registre.fichier)
+    with open(registre.fichier, "a", encoding="utf-8-sig" if nouveau else "utf-8", newline="") as f:
+        if nouveau:
+            f.write(";".join(titres) + "\n")
+        f.write(";".join(ligne) + "\n")                              # écrit tout de suite : rien n'est perdu
+    print(f"Branche {numero} ENREGISTRÉE : {registre.fichier}  +  {img1 or '(pas d image cam 1)'}  "
+          f"{img2 or '(pas d image cam 2)'}")
+    registre.en_cours = None
+    comparateur.effacer()
+    return registre.fichier
+
+
 def encart_coupe(res, calib, w=330, h=240):
     """Petit dessin de la face coupée : VRAIE face (beige, à partir des diamètres tous les 0,01 mm) + ellipse (pointillés)."""
     g = np.full((h, w, 3), 255, np.uint8)
@@ -1855,7 +1951,7 @@ def encart_coupe(res, calib, w=330, h=240):
     Cp, Fr = O.get("coupe"), res.get("Fr")
     cv2.rectangle(g, (0, 0), (w - 1, h - 1), (120, 120, 120), 1)
     if Cp is None or Fr is None:
-        cv2.putText(g, "Coupe : pas de perigee", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 200), 1, cv2.LINE_AA)
+        cv2.putText(g, "Coupe : pas de point de coupe", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 200), 1, cv2.LINE_AA)
         return g
     u = "mm" if calib.ok else "px"
     cx, cy = w // 2, 112
@@ -1929,7 +2025,7 @@ def graphique_profil(res, calib, w=TUILE_W, h=TUILE_H):
     g = np.full((h, w, 3), 255, np.uint8)
     Z, Fr = res.get("Z"), res.get("Fr")
     if Z is None:
-        cv2.putText(g, "Pas de zone de coupe (pas de noeud / perigee)", (20, 80), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+        cv2.putText(g, "Pas de zone de coupe (pas de noeud / point de coupe)", (20, 80), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
                     (0, 0, 200), 2, cv2.LINE_AA)
         return g
     u = "mm" if calib.ok else "px"
@@ -1957,7 +2053,7 @@ def graphique_profil(res, calib, w=TUILE_W, h=TUILE_H):
     p_pg = calib.vl(-(Z["l_pg"][m][0] - Z["l"][m][0]))                # position de la périgée dans la zone
     if 0 <= p_pg <= pmax:
         cv2.line(g, (int(X(p_pg)), y0), (int(X(p_pg)), y1), (0, 200, 240), 2)
-        cv2.putText(g, "perigee", (int(X(p_pg)) + 4, y0 + 13), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 150, 200), 1, cv2.LINE_AA)
+        cv2.putText(g, "point de coupe", (int(X(p_pg)) + 4, y0 + 13), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 150, 200), 1, cv2.LINE_AA)
     pas_txt = f"{Z['pas_mm']:g} mm" if Z["pas_mm"] else f"{PAS_SANS_CALIB:g} px (pas calibre)"
     cv2.putText(g, f"Diametre ({u}) tous les {pas_txt} dans la ZONE DE COUPE - {'LISSE 1 px' if REGLAGE.get('lisse') else 'BRUT'} (g)",
                 (x0, 52), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
@@ -2044,9 +2140,9 @@ def panneau_infos(res, calib, etat, w=TUILE_W, h=TUILE_H):
         if Pg is not None:
             L += [(f"PERIGEE ({Pg['angle']:.0f} deg, j/k) : d5", f"{calib.vd(Pg['d5']):9.3f} {u}", (40, 150, 40), 1)]
             if Pg["dans_noeud"]:
-                L.append(("ATTENTION : perigee DANS le noeud -> augmenter l'angle (k)", (0, 0, 220), 1))
+                L.append(("ATTENTION : point de coupe DANS le noeud -> augmenter l'angle (k)", (0, 0, 220), 1))
             if not Pg["fiable"]:
-                L.append(("ATTENTION : perigee au bout / bord de l'image -> d5 douteux", (0, 0, 220), 1))
+                L.append(("ATTENTION : point de coupe au bout / bord de l'image -> d5 douteux", (0, 0, 220), 1))
         else:
             L.append((f"PERIGEE : la ligne a {REGLAGE['angle']:.0f} deg ne touche pas le bord -> diminuer l'angle (j)",
                       (0, 0, 220), 1))
@@ -2087,13 +2183,13 @@ def panneau_infos(res, calib, etat, w=TUILE_W, h=TUILE_H):
 def mosaique(res, calib, etat):
     """Assemble les 4 fenêtres en une seule image (2 × 2), séparées par un trait sombre."""
     W, H = TUILE_W, TUILE_H
-    t1 = titre(cv2.resize(vue_camera(res), (W, H), interpolation=cv2.INTER_AREA), "1 - Camera : perigee, coupe et RECTANGLE de la zone (cyan)")
+    t1 = titre(cv2.resize(vue_camera(res), (W, H), interpolation=cv2.INTER_AREA), "1 - Camera : point de coupe, coupe et RECTANGLE de la zone (cyan)")
     t2 = titre(cv2.resize(vue_masque(res, res["img"].shape), (W, H), interpolation=cv2.INTER_AREA),
                "2 - Masque + face coupee (reelle / ellipse)")
     enc = encart_coupe(res, calib)                                    # encart en bas à droite de la fenêtre 2
     t2[H - enc.shape[0] - 6:H - 6, W - enc.shape[1] - 6:W - 6] = enc
     t3 = titre(graphique_profil(res, calib, W, H), "3 - Diametre tous les 0,01 mm dans la zone + face coupee")
-    t4 = titre(panneau_infos(res, calib, etat, W, H), "4 - Informations : zone de coupe, face, perigee, oblong")
+    t4 = titre(panneau_infos(res, calib, etat, W, H), "4 - Informations : zone de coupe, face, point de coupe, oblong")
     sep_v = np.full((H, 4, 3), 30, np.uint8)
     sep_h = np.full((4, 2 * W + 4, 3), 30, np.uint8)
     return np.vstack([np.hstack([t1, sep_v, t2]), sep_h, np.hstack([t3, sep_v, t4])])
@@ -2460,7 +2556,7 @@ def main():
     fichier_cal = os.path.join(dossier, "calibration.json")
     etalons, cal_px, ref_mm = [], None, None                          # calibration : étalons mesurés / mesure en cours
     print(f"Segmentation : {NOM_METHODE}")
-    print(f"Périgée : angle {REGLAGE['angle']:.0f}° en haut (j / k), entrée de la branche à {ENTREE}")
+    print(f"Point de coupe : angle {REGLAGE['angle']:.0f}° en haut (j / k), entrée de la branche à {ENTREE}")
     print("Touches : c calibrer · r effacer calibration · a moyenne · s enregistrer · p réglages · "
           "+/- exposition · q quitter")
     session = Session(dossier)                                        # NOUVELLE session à chaque lancement
@@ -2468,9 +2564,10 @@ def main():
     registre = Registre(dossier)                                      # enregistrement AUTO : 1 ligne par branche
     branche_vue = None                                                # n° de branche donné par main.py (DÉPART), Tesnim 23/12
     dernier_bon = None                                                # dernière analyse caméra 1 OK + stable (image figée)
-    print(f"Enregistrement auto : {registre.fichier}  (créé à la 1re branche stable)")
+    fin_vue = None                                                    # dernier signal « fin de branche » traité
+    print(f"Enregistrement : {registre.fichier}  (créé à la fin de la 1re branche)")
     comparateur = Comparateur(dossier, registre.debut, valeur_csv, DOSSIER_CSV, DOSSIER_IMAGE)   # cam 1 ↔ cam 2
-    print(f"Comparaison cam 1 / cam 2 : {comparateur.fichier}  (créé à la 1re branche)")
+    print("Fin de chaque branche (mandrin desserré) : 1 ligne dans ce CSV + 2 images (cam 1, cam 2) dans image/")
     ihm = None                                                        # serveur TCP (proc_ihm : lancé au début de main)
     if IHM_CSHARP:                                                    # PONT vers l'interface C# (serveur_ihm.py)
         try:
@@ -2511,11 +2608,22 @@ def main():
                     analyse_on = bool(_si.ANALYSE.get("active", True))
                     enreg_on = analyse_on and bool(_si.ANALYSE.get("enregistrer", True))   # pas d'image avant ANGLE OK
                     cam2_on = bool(_si.ANALYSE.get("cam2", True))      # caméra 2 : seulement APRÈS la coupe
+                    fin = _si.ANALYSE.get("fin")                       # FIN DE BRANCHE (mandrin desserré), 23/12
+                    if fin is not None and fin != fin_vue:
+                        fin_vue = fin
+                        try:
+                            ecrire_branche(registre, comparateur, fin.split("_")[0], calib.ok)
+                        except Exception as e_:                        # un souci d'écriture ne bloque pas la vision
+                            print("!! branche non enregistrée :", type(e_).__name__, e_)
+                        dernier_bon = None                             # IHM : plus rien de la branche finie
+                        registre.en_cours = None
                     nb = _si.ANALYSE.get("branche")                    # NOUVELLE BRANCHE posée (DÉPART) : main.py
                     if nb is not None and nb != branche_vue:           # change ce n° → la vision le sait, même si
                         branche_vue = nb                               # l'analyse était coupée pendant le changement
                         registre.arme, registre.vide = True, 0         # → la prochaine branche stable = NOUVELLE ligne
                         dernier_bon = None                             # rien de la branche d'avant à l'écran
+                        registre.en_cours = None                       # (branche d'avant non finie : pas écrite)
+                        comparateur.effacer()
                     figer = bool(_si.ANALYSE.get("figer", False))      # analyse arrêtée APRÈS la détection (23/12)
                 except ImportError:
                     pass

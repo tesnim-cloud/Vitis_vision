@@ -619,7 +619,7 @@ class Machine:
         v = self._attendre_vision(lambda v: v["ok"] and v["stable"] and v["rouge_x"] is not None
                                   and v["perigee_x"] is not None and v["largeur"], ATTENTE_VISION_NOEUD_S, apres)
         if v is None:
-            raise ErreurValidation(f"camera 1 : pas de noeud (point rouge) ni de perigee stables en {ATTENTE_VISION_NOEUD_S:.0f} s "
+            raise ErreurValidation(f"camera 1 : pas de noeud (point rouge) ni de point de coupe stables en {ATTENTE_VISION_NOEUD_S:.0f} s "
                                    "(branche dans le champ ? eclairage ? POS_CAMERA1_MM ?)")
         if not v["mm_par_px"]:
             raise ErreurValidation("camera 1 non calibree (touche c) : alignement en mm impossible")
@@ -672,7 +672,7 @@ class Machine:
                            "noeud_perigee_mm": round(perigee_mm, 3), "position_coupe_mm": pos_coupe}
         self.detection = {"position_coupe_mm": pos_coupe, "ecart_mm": round(ecart, 3), "categorie": v["categorie"],
                           "grand_D": v["grand_D"], "petit_D": v["petit_D"], "surface": v["surface"]}
-        self.texte = (f"Noeud a {pos:.2f} mm (ecart {ecart:+.2f} mm, reste {reste:+.2f} mm) ; noeud -> perigee "
+        self.texte = (f"Noeud a {pos:.2f} mm (ecart {ecart:+.2f} mm, reste {reste:+.2f} mm) ; noeud -> point de coupe "
                       f"{perigee_mm:+.2f} mm ; coupe a {pos:.2f} + {DECALAGE_CAM1_LAME_MM:.2f} - ({reste:+.2f}) "
                       f"- ({perigee_mm:+.2f}) = {pos_coupe:.2f} mm")
         print(f"[cycle] {self.texte}")
@@ -687,6 +687,9 @@ class Machine:
                        lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
         self._commande("desserrage", "Desserrage du mandrin (branche a retirer)", r.mandrin_desserrer,
                        lambda res: self._verifier_egal(res, "mandrin", "desserre"), pause=False)
+        # mandrin desserré = FIN de la branche (Tesnim 23/12) : la vision écrit le CSV de la session + les 2 images
+        # (caméra 1, caméra 2), puis efface l'IHM pour la branche suivante.
+        serveur_ihm.ANALYSE["fin"] = f"{self.branche}_{time.time():.0f}"
 
     def _mandrin_manuel(self, texte):
         """Attente OBLIGATOIRE (avec ou sans pas à pas) : boutons SERRER / DESSERRER (autant de fois que voulu),
@@ -867,13 +870,13 @@ class Machine:
                     self.alignement.update(position_coupe_calculee_mm=pos_coupe, ecart_bout_de_course_mm=manque)
                 choix = self._attendre_bouton("hors_course",
                                               f"Coupe calculee a {pos_coupe:.2f} mm : HORS COURSE (max {haut:.1f} mm). "
-                                              f"Couper au bout de la course ({haut:.1f} mm), soit a {manque:.2f} mm de "
-                                              f"la perigee (cote noeud) ? OUI = COUPER ICI, NON = retour a l'origine")
+                                              f"Couper au bout de la course ({haut:.1f} mm), soit a {manque:.2f} mm du "
+                                              f"point de coupe (cote noeud) ? OUI = COUPER ICI, NON = retour a l'origine")
                 if choix == "ANNULER_COUPE":                            # NON : retour à l'origine, puis desserrage
                     print(f"[cycle] coupe annulee par l'operateur ({manque:.2f} mm hors course)")
                     self._fin_de_branche("Coupe annulee (hors course) : retour a l'origine")
                     return "fin"
-                print(f"[cycle] coupe au bout de la course confirmee ({manque:.2f} mm de la perigee)")
+                print(f"[cycle] coupe au bout de la course confirmee ({manque:.2f} mm du point de coupe)")
                 pos_coupe = round(haut, 3)
                 if self.detection is not None:
                     self.detection["position_coupe_mm"] = pos_coupe

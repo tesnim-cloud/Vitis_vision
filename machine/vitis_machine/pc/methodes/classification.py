@@ -85,6 +85,9 @@ def face_cat(face, calibre):
     return f
 
 
+ECRIRE_CSV_COMPARAISON = False   # True = ancien fichier comparaison_<session>.csv en plus (Tesnim 23/12 : un seul CSV)
+
+
 class Comparateur:
     """
     Suit chaque branche de la caméra 1 à la caméra 2.
@@ -114,6 +117,14 @@ class Comparateur:
         self.n, self.n_identiques = 0, 0                              # branches comparées / dont la catégorie est égale
         self.id = 0                                                   # +1 à chaque nouveau résultat (l'IHM recharge l'image)
         self.image_b64 = ""                                           # dernière image caméra 2 (JPEG base64)
+        self.image_cam2 = None                                        # image caméra 2 dessinée (stable), pour la fin
+        self.mesure_cam2 = None                                       # face réelle mesurée (S, G, P, cat)
+
+    def effacer(self):
+        """Fin de branche (Tesnim 23/12) : plus rien de la branche précédente dans l'IHM."""
+        self.attente, self.dernier = None, None
+        self.image_b64, self.image_cam2, self.mesure_cam2 = "", None, None
+        self.id += 1                                                  # l'IHM efface l'image caméra 2
 
     @property
     def attend_cam2(self):
@@ -146,15 +157,13 @@ class Comparateur:
             return False                                              # image immobile depuis avant : pas cette branche
         face2 = face_cat(mesure2, calibre2)
         face2["calibre"] = bool(calibre2)
-        nom_img = ""
         if callable(image_dessin):                                    # dessin fait SEULEMENT maintenant (gain de temps)
             image_dessin = image_dessin()
-        if image_dessin is not None:                                  # image de ce que la cam 2 a mesuré
-            os.makedirs(self.d_img, exist_ok=True)
-            nom_img = f"comparaison_{self.debut}_branche_{a['n']:03d}_cam2.jpg"
-            cv2.imwrite(os.path.join(self.d_img, nom_img), image_dessin, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        if image_dessin is not None:                                  # image de ce que la cam 2 a mesuré (stable)
+            self.image_cam2 = image_dessin                            # écrite À LA FIN de la branche (Tesnim 23/12)
+            self.mesure_cam2 = dict(face2)
             self.image_b64 = self._b64(image_dessin)
-        self._ecrire(a, face2, f"{self.dossier_image}/{nom_img}" if nom_img else "")
+        self._ecrire(a, face2, "")
         self.attente = None
         return True
 
@@ -177,9 +186,11 @@ class Comparateur:
                         "ecart_G": dif("G"), "ecart_P": dif("P"), "ecart_classes": ecart_cl, "limite": limite,
                         "cam2_vue": f2 is not None, "unite1": "mm" if a["calibre"] else "px",
                         "unite2": "mm" if (f2 and f2.get("calibre")) else "px"}
+        txt = lambda c: f"{c['code']} ({c['nom']})" if c else ""
+        if not ECRIRE_CSV_COMPARAISON:                                # Tesnim 23/12 : UN seul CSV, écrit à la fin de la
+            return                                                    # branche (profil_coupe_0p01mm.py, ecrire_branche)
         os.makedirs(self.d_csv, exist_ok=True)
         nouveau = not os.path.exists(self.fichier)
-        txt = lambda c: f"{c['code']} ({c['nom']})" if c else ""
         v = lambda f, k, cal: self.valeur_csv(f.get(k)) if (f and cal) else ""   # en mm seulement (sinon vide)
         ligne = [time.strftime("%Y-%m-%d %H:%M:%S"), str(a["n"]),
                  v(f1, "S", a["calibre"]), v(f1, "G", a["calibre"]), v(f1, "P", a["calibre"]), txt(c1),

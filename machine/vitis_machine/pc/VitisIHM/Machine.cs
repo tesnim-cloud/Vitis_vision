@@ -14,7 +14,8 @@
 //   • VALIDER (sous SERRER / DESSERRER) = OK_CYCLE (branche bien tenue) ; ANGLE = lancer l'essai de rotation 26 × 10° ;
 //     VALIDER (sous ANGLE) = ANGLE_OK ; COUPE = COUPE_OK (ordre de couper) ;
 //   • boutons « du moment » (visibles seulement quand ils servent) : OUI COUPER ICI / NON RETOUR ORIGINE (coupe hors
-//     course), TERMINÉ (après l'analyse caméra 2), ACQUITTER (défaut).
+//     course), TERMINÉ (après l'analyse caméra 2), ACQUITTER (défaut), REPRENDRE / ABANDONNER (après ARRÊT ou un
+//     problème : l'étape arrêtée est refaite, sans recommencer la branche — Tesnim 23/12).
 // Page MAINTENANCE, colonne du milieu : ±1 / ±10 mm, ±10°, ZÉRO °, REPÈRE CAM 1 / LAME / CAM 2 (PanneauManuel).
 using System.Globalization;
 using System.Text.Json;
@@ -50,6 +51,9 @@ public partial class MainWindow
         ("ANNULER_COUPE", "NON, RETOUR ORIGINE", ""),
         ("TERMINE",       "TERMINÉ ✔",           "vert"),
         ("ACQUITTER",     "ACQUITTER",           ""),
+        // après ARRÊT ou un problème (nœud pas trouvé…) : on corrige, puis on REFAIT l'étape, ou on abandonne (23/12)
+        ("REPRENDRE",     "REPRENDRE ▶",         "vert"),
+        ("ABANDONNER",    "ABANDONNER (ORIGINE)", ""),
     };
     // boutons MANUELS de la page MAINTENANCE (nom envoyé, texte, valeur)
     private static readonly (string nom, string texte, double? valeur)[] BoutonsManuels =
@@ -68,6 +72,7 @@ public partial class MainWindow
     {
         "DEPART", "ORIGINE", "SERRER", "DESSERRER", "SERRER_BRANCHE", "DESSERRER_BRANCHE", "OK_CYCLE", "ANGLE",
         "ANGLE_OK", "COUPE_OK", "PAS_A_PAS", "SUIVANT", "COUPER_BOUT", "ANNULER_COUPE", "TERMINE", "ACQUITTER",
+        "REPRENDRE", "ABANDONNER",
     };
 
     private readonly List<(Func<HashSet<string>, string?> cible, int ligne, Button bouton)> _btnCycle = new();

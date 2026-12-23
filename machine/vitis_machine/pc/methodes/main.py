@@ -167,7 +167,11 @@ BOUTONS_OPERATEUR_ATTENTE = {"manuel": ("SERRER_BRANCHE", "DESSERRER_BRANCHE", "
                              # branche à la position de coupe : l'opérateur donne l'ordre de couper (bouton COUPE, 21/12)
                              "coupe": ("COUPE_OK",),
                              # après la coupe et l'analyse caméra 2 : TERMINÉ → retour à l'origine, puis desserrage
-                             "fin": ("TERMINE",)}
+                             "fin": ("TERMINE",),
+                             # après ARRÊT ou un problème (nœud pas trouvé, image floue, défaut RPi…) : l'opérateur
+                             # corrige (branche, éclairage, exposition, SERRER / DESSERRER, ±mm, ±°), puis REPRENDRE =
+                             # l'étape arrêtée est REFAITE ; ABANDONNER = retour à l'origine + desserrage (Tesnim 23/12)
+                             "reprise": ("REPRENDRE", "ABANDONNER")}
 BOUTONS_OPERATEUR = {b for t in BOUTONS_OPERATEUR_ATTENTE.values() for b in t}
 
 
@@ -271,6 +275,11 @@ class Machine:
         actifs += list(BOUTONS_OPERATEUR_ATTENTE.get(self.attente_operateur, ()))   # SERRER BRANCHE / BRANCHE OK / OUVRIR
         if e.get("mode") == "DEFAUT":
             return actifs + ["ACQUITTER"]
+        if self.attente_operateur == "reprise" and e.get("mode") == "PRET":   # cycle en pause : corriger à la main
+            actifs += ["SERRER", "DESSERRER", "ZERO_ROTATION", "JOG_ROTATION"]
+            if e.get("origine_faite"):
+                actifs.append("JOG_TRANSLATION")
+            return actifs
         if self.cycle_en_cours() or e.get("mode") != "PRET":
             return actifs
         actifs += ["DEPART", "ORIGINE", "SERRER", "DESSERRER", "ZERO_ROTATION", "JOG_ROTATION"]
@@ -717,25 +726,68 @@ class Machine:
             self.n_branches += 1
             self._etape("fin", f"Branche {self.branche} terminee en {time.time() - debut:.0f} s")
         except CycleArrete:
-            self.etape, self.texte = "arrete", "Cycle arrete (ARRET)"
-        except ErreurRPi as e:
-            if e.code == "E23":                                         # ordre interrompu par ARRÊT
-                self.etape, self.texte = "arrete", "Cycle arrete (ARRET)"
-            else:
-                self.etape, self.texte = "erreur", f"Cycle arrete a l'etape {self.etape} ({e.code})"
-                self._erreur("RPi", e.code, e.texte)
-        except ErreurLiaison as e:
-            self.etape, self.texte = "erreur", f"Liaison RPi perdue a l'etape {self.etape}"
-            self._erreur("liaison", "LIAISON", str(e))
-        except ErreurValidation as e:
-            self.etape, self.texte = "erreur", f"Resultat refuse a l'etape {self.etape}"
-            self._erreur("PC", "VALIDATION", str(e))
-        except Exception as e:
+            self.etape, self.texte = "arrete", f"Branche {self.branche} abandonnee"
+        except Exception as e:                                          # bug du programme : on ne peut pas reprendre
             self.etape, self.texte = "erreur", "Erreur du programme PC"
             self._erreur("PC", type(e).__name__, str(e))
         finally:
             if self.rpi is not None:
-                self._analyse(False)                                    # ARRÊT / erreur : l'analyse s'arrête aussi
+                self._analyse(False)                                    # fin / abandon : l'analyse s'arrête aussi
+
+    def _probleme(self, e):
+        """Texte du problème qui a arrêté une étape (ARRÊT, défaut RPi, liaison, résultat refusé). None = bug."""
+        if isinstance(e, CycleArrete) or (isinstance(e, ErreurRPi) and e.code == "E23"):
+            return "ARRET demande"
+        if isinstance(e, ErreurRPi):
+            self._erreur("RPi", e.code, e.texte)
+            return f"defaut RPi {e.code} : {e.texte}" + (" (ACQUITTER d'abord)" if self._etat_rpi().get("mode") == "DEFAUT" else "")
+        if isinstance(e, ErreurLiaison):
+            self._erreur("liaison", "LIAISON", str(e))
+            return f"liaison RPi perdue ({e})"
+        if isinstance(e, ErreurValidation):
+            self._erreur("PC", "VALIDATION", str(e))
+            return str(e)
+        return None
+
+    def _executer_etapes(self, etapes):
+        """
+        Exécute les ÉTAPES de la branche dans l'ordre (Tesnim 23/12). Si une étape est arrêtée (ARRÊT) ou échoue
+        (nœud pas trouvé, image floue, défaut RPi, liaison…), le cycle NE s'arrête PAS : il attend l'opérateur.
+          • pendant l'attente : SERRER / DESSERRER, ±mm, ±°, ZÉRO °, ACQUITTER, exposition / réglages vision ;
+          • REPRENDRE  → la MÊME étape est refaite (pas de retour au début de la branche) ;
+          • ABANDONNER → retour à l'origine + desserrage, la branche est finie ;
+          • ARRÊT pendant l'attente → la branche est abandonnée sur place (rien ne bouge).
+        Une étape renvoie "fin" pour terminer la branche avant la dernière étape (ex. coupe hors course annulée).
+        """
+        i = 0
+        while i < len(etapes):
+            nom, fonction = etapes[i]
+            try:
+                if fonction() == "fin":
+                    return
+                i += 1
+                continue
+            except Exception as e:                                      # ARRÊT, défaut, liaison, résultat refusé
+                probleme = self._probleme(e)
+                if probleme is None:
+                    raise                                               # bug : _cycle l'affiche
+            print(f"[cycle] etape '{nom}' interrompue : {probleme}")
+            self._stop.clear()                                          # l'ARRÊT est pris : on peut repartir
+            choix = self._attendre_bouton("reprise", f"Branche {self.branche}, etape '{nom}' arretee : {probleme}. "
+                                                     "Corriger (branche, eclairage, exposition...), puis REPRENDRE "
+                                                     "pour refaire cette etape, ou ABANDONNER")
+            if choix == "ABANDONNER":
+                print(f"[cycle] branche {self.branche} abandonnee a l'etape '{nom}'")
+                self.erreur = None
+                self._stop.clear()
+                try:
+                    self._fin_de_branche("Branche abandonnee : retour a l'origine")
+                except Exception as e2:                                 # retour impossible : on le dit, rien d'autre
+                    p2 = self._probleme(e2) or f"{type(e2).__name__} : {e2}"
+                    print(f"[cycle] retour a l'origine impossible : {p2}")
+                raise CycleArrete()
+            print(f"[cycle] REPRENDRE : etape '{nom}' refaite")
+            self.erreur = None                                          # on repart : le message d'erreur s'efface
 
     @staticmethod
     def _verifier_angle(res, attendu):
@@ -768,64 +820,92 @@ class Machine:
         return d
 
     def _une_branche(self):
+        """La branche en ÉTAPES (Tesnim 23/12) : chacune peut être refaite seule après ARRÊT ou un problème."""
         r = self.rpi
-        # 1. DÉPART : ORIGINE (le chariot va au galet d'origine = chargement). Le mandrin n'est PAS touché :
-        #    son sens dépend de l'état au lancement (Tesnim 16/12) → c'est l'opérateur qui serre / desserre.
-        self._commande("origine", "Prise d'origine", r.origine, self._verifier_origine, pause=False)
-        self._commande("chargement", "Position de chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
-                       lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
-        # 2. mandrin à la main (SERRER / DESSERRER), puis OK → la suite.
-        self._mandrin_manuel(f"Branche {self.branche} : la poser, SERRER / DESSERRER a la main, puis OK quand elle est "
-                             "bien tenue")
-        # 3. la suite : rotation à zéro, caméra 1, analyse en rotation, détection, coupe, caméra 2, retour.
-        self._commande("zero", "Angle a zero", r.zero_rotation,
-                       lambda res: self._verifier_egal(res, "angle_deg", 0.0))
-        res = self._commande("camera1", "Translation vers la camera 1",
-                             lambda: r.translation_abs(POS_CAMERA1_MM, stabilisation_s=STABILISATION_S),
-                             lambda res: self._verifier_position(res, POS_CAMERA1_MM))
-        # 4. bouton ANGLE → balayage du bourgeon (caméra 1, 36 × 10°) → face au vérin → bouton VALIDER.
-        self._valider_angle()
-        # 5. SEULEMENT après VALIDER : l'analyse caméra 1 démarre (détection + enregistrement de la branche).
-        cmp_avant = (self._vue or {}).get("cmp_branche")
-        self._analyse(True, enregistrer=True)
-        t_done = time.time()
-        # 5. point rouge au milieu du cadre (translation), nœud → périgée, + décalage caméra → lame = position de coupe.
-        pos_coupe = self._aligner_noeud()
-        bas, haut = self._limites()
-        if pos_coupe > haut:                                            # hors course : l'opérateur décide (Tesnim 16/12)
-            manque = round(pos_coupe - haut, 3)
-            if self.alignement is not None:
-                self.alignement.update(position_coupe_calculee_mm=pos_coupe, ecart_bout_de_course_mm=manque)
-            choix = self._attendre_bouton("hors_course",
-                                          f"Coupe calculee a {pos_coupe:.2f} mm : HORS COURSE (max {haut:.1f} mm). "
-                                          f"Couper au bout de la course ({haut:.1f} mm), soit a {manque:.2f} mm de la "
-                                          f"perigee (cote noeud) ? OUI = COUPER ICI, NON = retour a l'origine")
-            if choix == "ANNULER_COUPE":                                 # NON : retour à l'origine, puis desserrage
-                print(f"[cycle] coupe annulee par l'operateur ({manque:.2f} mm hors course)")
-                self._fin_de_branche("Coupe annulee (hors course) : retour a l'origine")
-                return
-            print(f"[cycle] coupe au bout de la course confirmee ({manque:.2f} mm de la perigee)")
-            pos_coupe = round(haut, 3)
-            if self.detection is not None:
-                self.detection["position_coupe_mm"] = pos_coupe
-        self._commande("vers_lame", f"Translation vers la lame ({pos_coupe:.2f} mm)",
-                       lambda: r.translation_abs(pos_coupe, stabilisation_s=STABILISATION_S),
-                       lambda res: self._verifier_position(res, pos_coupe))
-        self._attendre_bouton("coupe", f"Branche a la lame ({pos_coupe:.2f} mm) : COUPE pour couper")   # Tesnim 21/12
-        self._commande("coupe", "Coupe", r.coupe, lambda res: self._verifier_egal(res, "lame", "haute"))
-        # 12. on RESTE à la position de coupe ; la caméra 2 démarre son analyse (face coupée), seulement maintenant.
-        self._etape("mesure2", "Analyse de la face coupee (camera 2)")
-        self._analyse(True, enregistrer=True, cam2=True)
-        v2 = self._attendre_vision(lambda v: v["cmp_branche"] is not None and v["cmp_branche"] != cmp_avant,
-                                   ATTENTE_CAM2_S, time.time())
-        if v2 is None:
-            fin = "Analyse terminee : pas de resultat camera 2 (face non vue ?)"
-            self._erreur("vision", "CAM2", "pas de resultat camera 2 (camera absente ou face non vue)")
-        else:
-            fin = f"Analyse terminee : cam 1 {v2['cat1']} / cam 2 {v2['cat2']} : {v2['cmp_verdict']}"
-        print(f"[cycle] {fin}")
-        self._attendre_bouton("fin", fin + ". TERMINE pour revenir a l'origine (le mandrin s'ouvre a l'arrivee)")
-        self._fin_de_branche("Retour a l'origine")
+        b = {}                                                          # ce que les étapes se passent
+
+        def origine():
+            # DÉPART : ORIGINE (le chariot va au galet d'origine = chargement). Le mandrin n'est PAS touché :
+            # son sens dépend de l'état au lancement (Tesnim 16/12) → c'est l'opérateur qui serre / desserre.
+            self._commande("origine", "Prise d'origine", r.origine, self._verifier_origine, pause=False)
+            self._commande("chargement", "Position de chargement", lambda: r.translation_abs(POS_CHARGEMENT_MM),
+                           lambda res: self._verifier_position(res, POS_CHARGEMENT_MM), pause=False)
+
+        def pose():                                                     # mandrin à la main, puis OK
+            self._mandrin_manuel(f"Branche {self.branche} : la poser, SERRER / DESSERRER a la main, puis OK quand "
+                                 "elle est bien tenue")
+
+        def camera1():                                                  # rotation à zéro, puis devant la caméra 1
+            self._analyse(False)
+            self._commande("zero", "Angle a zero", r.zero_rotation,
+                           lambda res: self._verifier_egal(res, "angle_deg", 0.0))
+            self._commande("camera1", "Translation vers la camera 1",
+                           lambda: r.translation_abs(POS_CAMERA1_MM, stabilisation_s=STABILISATION_S),
+                           lambda res: self._verifier_position(res, POS_CAMERA1_MM))
+
+        def angle():                                                    # ANGLE → balayage → VALIDER (ou refaire)
+            self._analyse(False)
+            self._valider_angle()
+
+        def noeud():
+            # SEULEMENT après VALIDER : l'analyse caméra 1 démarre (détection + enregistrement de la branche).
+            # Point rouge au milieu du cadre (translation), nœud → périgée, + décalage caméra → lame = position de coupe.
+            # Nœud pas trouvé (branche mal placée, flou, éclairage) : REPRENDRE refait SEULEMENT cette étape ;
+            # l'analyse reste allumée pendant l'attente → on voit en direct si la correction marche.
+            if "cmp_avant" not in b:
+                b["cmp_avant"] = (self._vue or {}).get("cmp_branche")
+            self._analyse(True, enregistrer=True)
+            pos_coupe = self._aligner_noeud()
+            bas, haut = self._limites()
+            if pos_coupe > haut:                                        # hors course : l'opérateur décide (16/12)
+                manque = round(pos_coupe - haut, 3)
+                if self.alignement is not None:
+                    self.alignement.update(position_coupe_calculee_mm=pos_coupe, ecart_bout_de_course_mm=manque)
+                choix = self._attendre_bouton("hors_course",
+                                              f"Coupe calculee a {pos_coupe:.2f} mm : HORS COURSE (max {haut:.1f} mm). "
+                                              f"Couper au bout de la course ({haut:.1f} mm), soit a {manque:.2f} mm de "
+                                              f"la perigee (cote noeud) ? OUI = COUPER ICI, NON = retour a l'origine")
+                if choix == "ANNULER_COUPE":                            # NON : retour à l'origine, puis desserrage
+                    print(f"[cycle] coupe annulee par l'operateur ({manque:.2f} mm hors course)")
+                    self._fin_de_branche("Coupe annulee (hors course) : retour a l'origine")
+                    return "fin"
+                print(f"[cycle] coupe au bout de la course confirmee ({manque:.2f} mm de la perigee)")
+                pos_coupe = round(haut, 3)
+                if self.detection is not None:
+                    self.detection["position_coupe_mm"] = pos_coupe
+            b["pos_coupe"] = pos_coupe
+
+        def lame():
+            p = b["pos_coupe"]
+            self._commande("vers_lame", f"Translation vers la lame ({p:.2f} mm)",
+                           lambda: r.translation_abs(p, stabilisation_s=STABILISATION_S),
+                           lambda res: self._verifier_position(res, p))
+
+        def coupe():
+            p = b["pos_coupe"]
+            self._attendre_bouton("coupe", f"Branche {self.branche} a la lame ({p:.2f} mm) : COUPE pour couper")
+            self._commande("coupe", "Coupe", r.coupe, lambda res: self._verifier_egal(res, "lame", "haute"))
+
+        def camera2():
+            # on RESTE à la position de coupe ; la caméra 2 démarre son analyse (face coupée), seulement maintenant.
+            self._etape("mesure2", "Analyse de la face coupee (camera 2)")
+            self._analyse(True, enregistrer=True, cam2=True)
+            v2 = self._attendre_vision(lambda v: v["cmp_branche"] is not None and v["cmp_branche"] != b.get("cmp_avant"),
+                                       ATTENTE_CAM2_S, time.time())
+            if v2 is None:
+                fin = "Analyse terminee : pas de resultat camera 2 (face non vue ?)"
+                self._erreur("vision", "CAM2", "pas de resultat camera 2 (camera absente ou face non vue)")
+            else:
+                fin = f"Analyse terminee : cam 1 {v2['cat1']} / cam 2 {v2['cat2']} : {v2['cmp_verdict']}"
+            print(f"[cycle] {fin}")
+            self._attendre_bouton("fin", fin + ". TERMINE pour revenir a l'origine (le mandrin s'ouvre a l'arrivee)")
+
+        def retour():
+            self._fin_de_branche("Retour a l'origine")
+
+        self._executer_etapes([("origine", origine), ("pose", pose), ("camera 1", camera1), ("angle", angle),
+                               ("noeud", noeud), ("vers la lame", lame), ("coupe", coupe),
+                               ("camera 2", camera2), ("retour", retour)])
 
 
 def _borner(valeur, maxi):
